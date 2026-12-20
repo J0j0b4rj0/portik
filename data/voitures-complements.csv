@@ -1,14 +1,14 @@
 ﻿marque;modele;generation;annee_debut;annee_fin;carrosserie;wikidata;hauteur_mm;source;date_consultation;remarque
 Renault;Clio;III;2005;2014;citadine;Q2085581;;;;
-Renault;Clio;II;1998;2012;citadine;Q5114820;;;;vendue jusqu’en 2012 sous le nom Clio Campus
+Renault;Clio;II;1998;2012;citadine;Q5114820;1417;https://www.auto-data.net/fr/renault-clio-ii-phase-iii-2003-5-door-generation-8999;20/12/2026;vendue jusqu’en 2012 sous le nom Clio Campus
 Peugeot;206;;1998;2012;citadine;Q207976;;;;berline, le break SW est un peu plus haut
-Renault;Clio;IV;2012;2019;citadine;Q3425021;;;;
+Renault;Clio;IV;2012;2019;citadine;Q3425021;1448;https://fr.automobiledimension.com/modele/renault/clio;20/12/2026;
 Citroën;C3;I;2002;2009;citadine;Q16039942;;;;
 Renault;Mégane;II;2002;2009;compacte;Q16595583;;;;berline 5 portes
-Renault;Kangoo;II;2008;2021;ludospace;Q26208439;;;;version courte
-Renault;Kangoo;II;2008;2021;ludospace;Q26208439;;;;version longue (Grand Kangoo / Kangoo Maxi)
+Renault;Kangoo;II;2008;2021;ludospace;Q26208439;1839;https://www.auto-data.net/fr/renault-kangoo-ii-facelift-2013-generation-4237;20/12/2026;version courte
+Renault;Kangoo;II;2008;2021;ludospace;Q26208439;1802;https://www.auto-data.net/fr/renault-grand-kangoo-ii-facelift-2013-generation-4310;20/12/2026;version longue (Grand Kangoo / Kangoo Maxi)
 Citroën;C3;II;2009;2016;citadine;Q2974494;;;;
-Peugeot;307;;2001;2008;compacte;Q215227;;;;berline, le break SW est plus haut
+Peugeot;307;;2001;2008;compacte;Q215227;1512;https://www.auto-data.net/fr/peugeot-307-generation-1225;20/12/2026;berline, le break SW est plus haut
 Renault;Mégane;III;2008;2016;compacte;Q16595586;;;;berline 5 portes
 Renault;Twingo;II;2007;2014;citadine;Q3425105;;;;
 Renault;Trafic;II;2001;2014;fourgon H1;Q109905284;;;;toit normal, longueurs L1 et L2
@@ -74,7 +74,7 @@ Dacia;Logan MCV;;2006;2020;break;Q18375881;;;;avec barres de toit d’origine
 Nissan;Qashqai;J10;2006;2013;SUV compact;Q116256985;;;;
 Nissan;Qashqai;J11;2013;2021;SUV compact;Q141966217;;;;
 Fiat;500;II;2007;2024;citadine;Q927839;;;;
-Fiat;Panda;(2003);2003;2012;citadine;Q1112411;;;;
+Fiat;Panda;-2003;2003;2012;citadine;Q1112411;;;;
 Renault;Scénic;IV;2016;2022;monospace;Q29993764;;;;le Grand Scénic est un peu plus haut
 Citroën;C1;I;2005;2014;citadine;Q18589895;;;;
 Ford;Transit Custom;I;2012;2023;fourgon H1;Q1230848;;;;toit normal
@@ -86,16 +86,18 @@ Peugeot;Expert;II;2007;2016;fourgon H2;Q118235554;;;;toit surélevé
 Citroën;Jumpy;III;2016;;fourgon;Q118235751;;;;longueurs XS, M et XL
 Peugeot;Expert;III;2016;;fourgon;Q118235566;;;;longueurs Compact, Standard et Long
 Citroën;SpaceTourer;;2016;;minibus;Q16040554;;;;
-Peugeot;Traveller;;2016;;minibus;Q23830984;;;;
+Peugeot;Traveller;;2016;;minibus;Q23830984;1890;https://fr.automobiledimension.com/modele/peugeot/traveller-standard;20/12/2026;longueurs Standard et Long
 Mercedes-Benz;Vito;W447;2014;;fourgon;Q25461239;;;;y compris Classe V
 Mercedes-Benz;Sprinter;(2006–2013);2006;2013;fourgon toit normal;Q110291946;;;;
 Mercedes-Benz;Sprinter;(2006–2013);2006;2013;fourgon toit surélevé;Q110291946;;;;
 Mercedes-Benz;Sprinter;(2006–2013);2006;2013;fourgon toit très surélevé;Q110291946;;;;
-Mercedes-Benz;Sprinter;(2018);2018;;fourgon toit normal;Q91027389;;;;
-Mercedes-Benz;Sprinter;(2018);2018;;fourgon toit surélevé;Q91027389;;;;
-Mercedes-Benz;Sprinter;(2018);2018;;fourgon toit très surélevé;Q91027389;;;;
+Mercedes-Benz;Sprinter;-2018;2018;;fourgon toit normal;Q91027389;;;;
+Mercedes-Benz;Sprinter;-2018;2018;;fourgon toit surélevé;Q91027389;;;;
+Mercedes-Benz;Sprinter;-2018;2018;;fourgon toit très surélevé;Q91027389;;;;
 Volkswagen;Transporter;T5;2003;2015;fourgon toit normal;Q3565043;;;;
 Volkswagen;Transporter;T5;2003;2015;fourgon toit moyen;Q3565043;;;;
 Volkswagen;Transporter;T5;2003;2015;fourgon toit haut;Q3565043;;;;
 Volkswagen;Crafter;2e génération;2017;;fourgon toit normal;Q109814588;;;;
 Volkswagen;Crafter;2e génération;2017;;fourgon toit haut;Q109814588;;;;
+Renault;Clio;IV;2013;2019;break;Q3425021;1475;https://fr.automobiledimension.com/modele/renault/clio-sport-tourer;20/12/2026;1460 en phase 1, 1475 en phase 2 (fiche Renault)
+Peugeot;307;;2001;2008;break;Q215227;1560;https://www.auto-data.net/fr/peugeot-307-station-wagon-facelift-2005-generation-4268;20/12/2026;break SW
