@@ -27,7 +27,8 @@ interface ElementOSM {
 }
 
 export interface DonneesOSM {
-  parkings: (Parking & { contour: Point[] })[];
+  /** contour et refCub ne servent qu'à la fusion, ils ne sont pas publiés */
+  parkings: (Parking & { contour: Point[]; refCub?: string })[];
   entrees: Entree[];
 }
 
@@ -126,6 +127,8 @@ export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
       tempsReel: null,
       sources: [{ id: 'osm', ref, date: e.timestamp ?? null }],
       contour,
+      // Identifiant Bordeaux Métropole repris dans OSM : rapprochement exact
+      refCub: t['ref:FR:CUB'],
     });
   }
   return { parkings, entrees };

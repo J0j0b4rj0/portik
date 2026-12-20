@@ -40,8 +40,16 @@ n'apparaît que sur GitHub.
 - Les mises à jour sont aussi cherchées quand on revient sur l'appli, et toutes les heures tant qu'elle reste
   ouverte.
 
+### Corrigé
+
+- Les parkings gris des hangars 16 à 19 (quai des Chartrons) sont désormais réunis avec Bord'Eau Village,
+  dont ils font partie ; le doublon de Bourse - Jaurès disparaît.
+
 ### Technique
 
+- Fusion des sources : rapprochement exact quand OpenStreetMap reprend l'identifiant de Bordeaux Métropole
+  (`ref:FR:CUB`), rattachement des éléments voisins de même exploitant, regroupement des éléments OSM
+  accolés qui décrivent un même parking.
 - Base des modèles de voitures récupérée depuis Wikidata par `scripts/fetch-cars.ts` : requêtes par lots de
   marques, bascule entre query.wikidata.org, query-next et QLever, Pull Request mensuelle à relire.
 - Fichier de compléments `data/voitures-complements.csv` (100 lignes : modèles courants sans hauteur sur
