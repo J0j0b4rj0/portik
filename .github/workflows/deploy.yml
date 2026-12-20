@@ -1,0 +1,61 @@
+name: Déploiement GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Chaque lundi à 4 h 17 UTC : rafraîchit les données open data
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Si une source (Overpass…) est indisponible, le script garde
+      # l'instantané commité dans public/data/ et affiche un avertissement.
+      - name: Données des parkings
+        run: npm run data:parkings
+
+      - name: Vérification des types
+        run: npm run check
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

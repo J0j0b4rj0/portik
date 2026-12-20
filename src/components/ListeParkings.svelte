@@ -1,0 +1,181 @@
+<script lang="ts">
+  import type { EtatDirect, Parking } from '../lib/model.ts';
+  import { formatHauteur, hauteurReference } from '../lib/hauteur.ts';
+  import { formatDate, formatPrix, LIBELLES_SOURCE, LIBELLES_TYPE } from '../lib/format.ts';
+  import PlacesDirect from './PlacesDirect.svelte';
+
+  interface Props {
+    parkings: Parking[];
+    etats: Record<string, EtatDirect>;
+    onselect: (id: string) => void;
+  }
+  let { parkings, etats, onselect }: Props = $props();
+
+  let recherche = $state('');
+  let tri = $state<'nom' | 'libres' | 'hauteur'>('nom');
+  let seulementHauteur = $state(false);
+
+  const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+  const liste = $derived.by(() => {
+    const q = normaliser(recherche.trim());
+    let l = parkings.filter(
+      (p) =>
+        (!q || normaliser(`${p.nom} ${p.adresse ?? ''} ${p.exploitant ?? ''}`).includes(q)) &&
+        (!seulementHauteur || hauteurReference(p.hauteur) != null || p.hauteur?.sansLimite),
+    );
+    if (tri === 'libres') l = [...l].sort((a, b) => (etats[b.id]?.libres ?? -1) - (etats[a.id]?.libres ?? -1));
+    else if (tri === 'hauteur')
+      l = [...l].sort((a, b) => (hauteurReference(b.hauteur) ?? -1) - (hauteurReference(a.hauteur) ?? -1));
+    return l;
+  });
+
+  const tarifHeure = (p: Parking) => p.tarifs?.find((t) => t.libelle === '1 h');
+  const dateDonnee = (p: Parking) =>
+    p.sources.map((s) => s.date).filter(Boolean).sort().at(-1) ?? null;
+</script>
+
+<div class="liste">
+  <div class="filtres">
+    <input type="search" placeholder="Rechercher un parking, une adresse…" bind:value={recherche} aria-label="Rechercher" />
+    <div class="ligne">
+      <label>
+        Trier par
+        <select bind:value={tri}>
+          <option value="nom">nom</option>
+          <option value="libres">places libres</option>
+          <option value="hauteur">hauteur</option>
+        </select>
+      </label>
+      <label class="case"><input type="checkbox" bind:checked={seulementHauteur} /> hauteur connue</label>
+    </div>
+    <div class="compte">{liste.length} parking{liste.length > 1 ? 's' : ''}</div>
+  </div>
+
+  <ul>
+    {#each liste as p (p.id)}
+      {@const h = hauteurReference(p.hauteur)}
+      {@const e = etats[p.id]}
+      {@const t = tarifHeure(p)}
+      <li>
+        <button onclick={() => onselect(p.id)}>
+          <div class="haut">
+            <span class="nom">{p.nom}</span>
+            <span class="h" class:inconnue={h == null && !p.hauteur?.sansLimite}>
+              {p.hauteur?.sansLimite ? 'sans limite' : h == null ? 'hauteur ?' : formatHauteur(h)}
+            </span>
+          </div>
+          <div class="details">
+            <span>{LIBELLES_TYPE[p.type]}</span>
+            {#if e}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
+            {#if p.gratuit}<span>gratuit</span>{:else if t}<span>{formatPrix(t.prix)} / h</span>{/if}
+            {#if p.dureeMax}<span>max {p.dureeMax}</span>{/if}
+          </div>
+          <div class="source">
+            {p.sources.map((s) => LIBELLES_SOURCE[s.id]).join(' + ')} · {formatDate(dateDonnee(p))}
+          </div>
+        </button>
+      </li>
+    {:else}
+      <li class="vide">Aucun parking ne correspond.</li>
+    {/each}
+  </ul>
+</div>
+
+<style>
+  .liste {
+    height: 100%;
+    overflow-y: auto;
+    background: var(--fond);
+    padding-top: calc(env(safe-area-inset-top, 0px) + 60px);
+  }
+  .filtres {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 8px 16px;
+    background: var(--fond);
+    border-bottom: 1px solid var(--bordure);
+  }
+  input[type='search'] {
+    width: 100%;
+    padding: 10px 12px;
+    font: inherit;
+    border: 1px solid var(--bordure-forte);
+    border-radius: 10px;
+  }
+  .ligne {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 8px;
+    font-size: 14px;
+  }
+  select {
+    font: inherit;
+  }
+  .case {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .compte {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--texte-doux);
+  }
+  ul {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0 0 calc(80px + env(safe-area-inset-bottom, 0px));
+    max-width: 720px;
+  }
+  li button {
+    display: block;
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    border-bottom: 1px solid var(--bordure);
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  li button:hover {
+    background: var(--fond-doux);
+  }
+  .haut {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+  }
+  .nom {
+    font-weight: 600;
+  }
+  .h {
+    margin-left: auto;
+    flex: none;
+    font-weight: 700;
+  }
+  .h.inconnue {
+    font-weight: normal;
+    color: var(--texte-doux);
+  }
+  .details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 2px;
+    font-size: 14px;
+  }
+  .source {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--texte-doux);
+  }
+  .vide {
+    padding: 24px 16px;
+    color: var(--texte-doux);
+  }
+</style>

@@ -1,0 +1,77 @@
+import { defineConfig } from 'vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { VitePWA } from 'vite-plugin-pwa';
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const pkg = JSON.parse(readFileSync('./package.json', 'utf8'));
+let commit = 'dev';
+try {
+  commit = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+} catch {
+  /* hors dépôt git */
+}
+
+const BLEU = '#0147d4';
+
+export default defineConfig({
+  // Chemins relatifs : fonctionne sur GitHub Pages (/portik/) comme dans un futur emballage Capacitor
+  base: './',
+  build: {
+    // MapLibre pèse à lui seul ~1 Mo (330 Ko gzip) : inévitable pour une carte vectorielle
+    chunkSizeWarningLimit: 1400,
+  },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_COMMIT__: JSON.stringify(commit),
+    __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
+  },
+  plugins: [
+    svelte(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['favicon.ico', 'icons/apple-touch-icon-180.png', 'icons/logo-512.png'],
+      manifest: {
+        id: './',
+        name: 'Portik — parkings où ta voiture passe',
+        short_name: 'Portik',
+        description: 'Trouve un parking compatible avec la hauteur de ta voiture.',
+        lang: 'fr',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        orientation: 'portrait',
+        theme_color: BLEU,
+        background_color: '#ffffff',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icons/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2}'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            // Données de parkings : réseau d'abord, cache si hors ligne
+            urlPattern: ({ url }) => url.pathname.includes('/data/') && url.pathname.endsWith('.json'),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'portik-donnees', networkTimeoutSeconds: 5 },
+          },
+          {
+            // Fond de carte : cache d'abord, volume limité
+            urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'portik-tuiles',
+              expiration: { maxEntries: 3000, maxAgeSeconds: 30 * 24 * 3600 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
+      },
+    }),
+  ],
+});

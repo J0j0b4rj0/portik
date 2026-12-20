@@ -1,0 +1,91 @@
+// Modèle commun d'un parking, quelle que soit la source.
+// Inspiré du schéma Etalab « lieux de stationnement » (transport.data.gouv.fr),
+// simplifié pour l'affichage. Partagé entre l'appli et les scripts de données.
+
+export type SourceId = 'bordeaux-metropole' | 'osm' | 'transport-data-gouv' | 'bnls';
+
+export interface SourceRef {
+  id: SourceId;
+  /** Identifiant dans la source (ex. « CUBPK14 », « way/123456 ») */
+  ref: string;
+  /** Date de dernière modification de l'enregistrement dans la source (ISO), si connue */
+  date: string | null;
+}
+
+export interface Hauteur {
+  /** Hauteur limite standard (m) : celle qui sert au code couleur */
+  std: number | null;
+  /** Hauteur max dans une zone haute (m), si différente */
+  max: number | null;
+  /** « none » côté OSM : pas de limite de hauteur */
+  sansLimite?: boolean;
+  source: SourceId;
+  /** Remarque affichée (incohérence, valeur de repli…) */
+  remarque?: string;
+}
+
+export interface Tarif {
+  libelle: string;
+  prix: number; // €
+}
+
+export interface Entree {
+  lat: number;
+  lon: number;
+  nom?: string;
+  /** Hauteur affichée à l'entrée (m), si taguée sur le nœud OSM */
+  hauteur?: number | null;
+  ref: string; // « node/123 »
+}
+
+export type TypeParking = 'souterrain' | 'silo' | 'surface' | 'mixte' | 'enclos' | 'toit' | 'inconnu';
+
+export interface Parking {
+  /** Identifiant stable Portik : « bm:245 » (gid Bordeaux), « osm:way/123 » */
+  id: string;
+  nom: string;
+  lat: number;
+  lon: number;
+  adresse?: string | null;
+  type: TypeParking;
+  hauteur: Hauteur | null;
+  capacite?: number | null;
+  placesPmr?: number | null;
+  gratuit?: boolean | null;
+  tarifs?: Tarif[];
+  abonnementMois?: number | null;
+  dureeMax?: string | null;
+  horaires?: string | null;
+  exploitant?: string | null;
+  url?: string | null;
+  infos?: string | null;
+  /** Entrées véhicules connues (OSM amenity=parking_entrance). Vide : utiliser lat/lon. */
+  entrees: Entree[];
+  /** Où chercher les places libres en direct */
+  tempsReel?: { fournisseur: 'bordeaux-metropole'; ref: string } | null;
+  sources: SourceRef[];
+}
+
+export interface DatasetSource {
+  id: SourceId;
+  nom: string;
+  licence: string;
+  url: string;
+  /** Date de récupération (ISO) */
+  recupere: string;
+}
+
+export interface ParkingDataset {
+  zone: string;
+  genere: string;
+  sources: DatasetSource[];
+  parkings: Parking[];
+}
+
+/** État en direct d'un parking */
+export interface EtatDirect {
+  libres: number | null;
+  total: number | null;
+  etat: 'ouvert' | 'ferme' | 'complet' | 'inconnu';
+  date: string | null;
+}

@@ -1,2 +1,125 @@
-# portik
+<p align="center">
+  <img src="assets/Portik.png" alt="Portik" width="200">
+</p>
+
+# Portik
+
 Trouve un parking où ta voiture passe : hauteur, tarifs, places dispo. Open data, open source.
+
+Portik est une application web installable (PWA) pour Android et iOS. Tu choisis ta voiture, Portik connaît sa
+hauteur (accessoires de toit compris) et colore les parkings :
+
+| Couleur | Signification |
+|---|---|
+| 🟢 vert | ça passe |
+| 🟠 orange | ça passe, mais avec moins de 10 cm de marge |
+| 🔴 rouge (voiture barrée) | ça ne passe pas |
+| ⚪ gris | hauteur maximale inconnue |
+
+> ⚠️ **Information indicative.** Les hauteurs proviennent de données ouvertes, qui peuvent être fausses ou
+> périmées. Seule la signalisation à l'entrée du parking fait foi.
+
+Pas de compte, pas de serveur : ton garage et tes favoris restent sur ton téléphone.
+
+## Avancement
+
+- [x] **Étape 1** : carte et liste des parkings de Bordeaux Métropole, places en direct
+- [ ] **Étape 2** : « Mon garage » et code couleur
+- [ ] **Étape 3** : itinéraire vers l'entrée, favoris, export / import
+- [ ] **Étape 4** : extension à la France, autres flux temps réel
+
+## Sources des données et licences
+
+| Donnée | Source | Licence |
+|---|---|---|
+| Parkings de Bordeaux Métropole (hauteur, tarifs, capacité) et places libres en direct | [Bordeaux Métropole — Parkings hors voirie](https://opendata.bordeaux-metropole.fr/explore/dataset/st_park_p/) | [Licence Ouverte / Etalab](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
+| Parkings couverts, hauteurs (`maxheight`), entrées (`amenity=parking_entrance`), durée max (`maxstay`) | [OpenStreetMap](https://www.openstreetmap.org) via [Overpass API](https://overpass-api.de) | [ODbL](https://opendatacommons.org/licenses/odbl/) — © contributeurs OpenStreetMap |
+| Fond de carte | [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org) | © OpenMapTiles, données © contributeurs OpenStreetMap |
+| Hauteurs des véhicules *(étape 2)* | [Wikidata](https://www.wikidata.org) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Lieux de stationnement France *(étape 4)* | [transport.data.gouv.fr](https://transport.data.gouv.fr) (schéma « lieux de stationnement ») | selon chaque jeu de données |
+
+La Base nationale des lieux de stationnement (BNLS) n'étant plus mise à jour, elle ne sera utilisée qu'en complément.
+
+**Licence des données dérivées.** Les fichiers `public/data/*.json` combinent des données OpenStreetMap et des
+données sous Licence Ouverte : ce sont des bases de données dérivées d'OpenStreetMap, diffusées sous
+**ODbL** (© contributeurs OpenStreetMap). Le **code** de Portik est sous licence **MIT** (voir [LICENSE](LICENSE)).
+
+Une hauteur fausse ? Corrige-la directement sur [OpenStreetMap](https://www.openstreetmap.org) (tag `maxheight`),
+ou ouvre une *issue*.
+
+## Développement
+
+Prérequis : Node.js 24 ou plus récent.
+
+```sh
+npm install
+npm run dev            # serveur de développement
+npm test               # tests unitaires (Vitest)
+npm run check          # vérification des types (svelte-check)
+npm run build          # build de production dans dist/
+```
+
+> Sous Windows, lance les tests depuis un terminal dont le chemin commence par `C:\` en majuscule : si le
+> lecteur est en minuscule (`c:\`, fréquent dans VS Code), Vitest se charge deux fois et échoue avec
+> « failed to find the current suite ».
+
+### Données
+
+```sh
+npm run data:parkings  # régénère public/data/parkings-bordeaux.json
+```
+
+Le script interroge Bordeaux Métropole et Overpass, rapproche les deux sources (la donnée de la collectivité
+prime, OSM complète) et écrit un JSON statique. Le téléphone n'interroge jamais Overpass : seul le flux des places
+libres est appelé en direct. Si une source est indisponible, l'instantané existant est conservé.
+
+### Icônes
+
+```sh
+npm run icons          # génère public/icons/* à partir de assets/Portik_icone.png
+node scripts/logo-transparent.mjs   # rend transparent le cadre noir de assets/Portik.png
+```
+
+La version « maskable » réduit le dessin à 70 % sur le même fond bleu, pour qu'il ne soit pas rogné par les
+découpes rondes d'Android.
+
+### Structure
+
+```
+.github/workflows/   déploiement GitHub Pages (à chaque push + rafraîchissement hebdomadaire des données)
+assets/              logos sources
+data/                export Wikidata des véhicules
+public/              fichiers servis tels quels (icônes, données générées)
+scripts/             génération des icônes et des données (exécutés en CI)
+src/lib/             logique sans interface (modèle, hauteurs, sources en direct)
+src/components/      composants Svelte (carte, bottom sheet, liste…)
+tests/               tests unitaires
+```
+
+### Stack
+
+[Svelte 5](https://svelte.dev) + [Vite](https://vite.dev) + TypeScript, [MapLibre GL JS](https://maplibre.org)
+avec les tuiles [OpenFreeMap](https://openfreemap.org) (sans clé),
+[vite-plugin-pwa](https://vite-pwa-org.netlify.app) pour le mode hors ligne.
+
+### Secrets
+
+Portik n'utilise **aucune clé ni aucun secret**. Si cela changeait, les valeurs iraient dans un fichier `.env`
+(ignoré par git), documenté dans [.env.example](.env.example).
+
+### Futur emballage Android (Capacitor)
+
+Le projet est prêt pour [Capacitor](https://capacitorjs.com), sans l'utiliser pour l'instant :
+
+- le build produit un site statique autonome dans `dist/`, avec des chemins relatifs (`base: './'`), qui
+  fonctionne aussi bien sous `/portik/` sur GitHub Pages que dans une WebView ;
+- aucune dépendance à un serveur ;
+- ce qui dépend de la plateforme (liens d'itinéraire, détection Android/iOS) sera regroupé dans
+  `src/lib/platform.ts` (étape 3), seul endroit à adapter.
+
+Le moment venu : `npm i @capacitor/core @capacitor/cli @capacitor/android`, `npx cap init Portik <id> --web-dir dist`,
+puis `npx cap add android`.
+
+## Licence
+
+Code sous licence [MIT](LICENSE). Données : voir [Sources des données et licences](#sources-des-données-et-licences).

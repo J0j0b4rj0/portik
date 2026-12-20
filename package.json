@@ -1,0 +1,33 @@
+{
+  "name": "portik",
+  "version": "0.1.0",
+  "description": "Trouver un parking où sa voiture passe — PWA open source",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:J0j0b4rj0/portik",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "icons": "node scripts/icons.mjs",
+    "data:parkings": "node scripts/parkings/index.ts"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.21.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^24.19.4",
+    "sharp": "^0.35.6",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^4.1.12"
+  }
+}

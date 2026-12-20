@@ -1,0 +1,232 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { fade } from 'svelte/transition';
+  import Carte from './components/Carte.svelte';
+  import BottomSheet from './components/BottomSheet.svelte';
+  import FicheParking from './components/FicheParking.svelte';
+  import ListeParkings from './components/ListeParkings.svelte';
+  import APropos from './components/APropos.svelte';
+  import type { EtatDirect, ParkingDataset } from './lib/model.ts';
+  import { chargerEtats, chargerZone, ZONES } from './lib/parkings.ts';
+  import { LIBELLES_TYPE } from './lib/format.ts';
+
+  type Vue = 'carte' | 'liste' | 'apropos';
+  const zone = ZONES[0];
+  const RAFRAICHISSEMENT_MS = 60_000;
+
+  let vue = $state<Vue>('carte');
+  let dataset = $state<ParkingDataset | null>(null);
+  let erreur = $state<string | null>(null);
+  let etats = $state<Record<string, EtatDirect>>({});
+  let selection = $state<string | null>(null);
+  let hauteurFeuille = $state(0);
+  let demarrage = $state(true);
+  let carte: ReturnType<typeof Carte> | undefined = $state();
+
+  const parkings = $derived(dataset?.parkings ?? []);
+  const choisi = $derived(parkings.find((p) => p.id === selection) ?? null);
+
+  async function charger() {
+    erreur = null;
+    try {
+      dataset = await chargerZone(zone.id);
+      rafraichirEtats();
+    } catch (e) {
+      erreur = (e as Error).message;
+    }
+  }
+
+  async function rafraichirEtats() {
+    if (!dataset || document.hidden) return;
+    try {
+      etats = await chargerEtats(dataset.parkings);
+    } catch {
+      // Hors ligne ou API indisponible : on garde les derniers états connus
+    }
+  }
+
+  onMount(() => {
+    const debut = performance.now();
+    charger().finally(() => {
+      // Écran de démarrage visible au moins 600 ms, pour éviter un flash
+      setTimeout(() => (demarrage = false), Math.max(0, 600 - (performance.now() - debut)));
+    });
+    const minuterie = setInterval(rafraichirEtats, RAFRAICHISSEMENT_MS);
+    const visibilite = () => !document.hidden && rafraichirEtats();
+    document.addEventListener('visibilitychange', visibilite);
+    return () => {
+      clearInterval(minuterie);
+      document.removeEventListener('visibilitychange', visibilite);
+    };
+  });
+
+  function choisirDepuisListe(id: string) {
+    vue = 'carte';
+    selection = id;
+    requestAnimationFrame(() => carte?.redimensionner());
+  }
+</script>
+
+{#if demarrage}
+  <div class="demarrage" aria-hidden="true" out:fade={{ duration: 300 }}>
+    <img src="./icons/logo-512.png" alt="" width="200" height="200" />
+  </div>
+{/if}
+
+<header class="barre">
+  <img src="./icons/icon-192.png" alt="" width="32" height="32" />
+  <div>
+    <strong>Portik</strong>
+    <span>{zone.nom}</span>
+  </div>
+</header>
+
+<main>
+  <Carte bind:this={carte} {parkings} {zone} {selection} margeBas={hauteurFeuille} onselect={(id) => (selection = id)} />
+
+  {#if vue === 'liste'}
+    <div class="panneau"><ListeParkings {parkings} {etats} onselect={choisirDepuisListe} /></div>
+  {:else if vue === 'apropos'}
+    <div class="panneau"><APropos sources={dataset?.sources} /></div>
+  {/if}
+
+  {#if erreur}
+    <div class="erreur" role="alert">
+      {erreur}
+      <button onclick={charger}>Réessayer</button>
+    </div>
+  {/if}
+</main>
+
+<BottomSheet ouvert={!!choisi && vue === 'carte'} onclose={() => (selection = null)} bind:hauteurVisible={hauteurFeuille}>
+  {#snippet entete()}
+    {#if choisi}
+      <div class="titre">
+        <h2>{choisi.nom}</h2>
+        <span>{LIBELLES_TYPE[choisi.type]}{choisi.adresse ? ` · ${choisi.adresse}` : ''}</span>
+      </div>
+    {/if}
+  {/snippet}
+  {#if choisi}
+    <FicheParking parking={choisi} etat={etats[choisi.id]} />
+  {/if}
+</BottomSheet>
+
+<nav class="onglets" aria-label="Navigation">
+  <button class:actif={vue === 'carte'} onclick={() => (vue = 'carte')} aria-current={vue === 'carte' ? 'page' : undefined}>
+    <span aria-hidden="true">🗺️</span>Carte
+  </button>
+  <button class:actif={vue === 'liste'} onclick={() => (vue = 'liste')} aria-current={vue === 'liste' ? 'page' : undefined}>
+    <span aria-hidden="true">☰</span>Liste
+  </button>
+  <button class:actif={vue === 'apropos'} onclick={() => (vue = 'apropos')} aria-current={vue === 'apropos' ? 'page' : undefined}>
+    <span aria-hidden="true">ⓘ</span>À propos
+  </button>
+</nav>
+
+<style>
+  .demarrage {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: var(--fond);
+  }
+  .barre {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    left: 12px;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px 6px 6px;
+    border-radius: 14px;
+    background: rgb(255 255 255 / 0.95);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
+  }
+  .barre img {
+    border-radius: 8px;
+  }
+  .barre div {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+  .barre span {
+    font-size: 12px;
+    color: var(--texte-doux);
+  }
+  main {
+    position: fixed;
+    inset: 0 0 calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+  .panneau {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: var(--fond);
+  }
+  .erreur {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: calc(env(safe-area-inset-top, 0px) + 70px);
+    z-index: 16;
+    padding: 12px;
+    border-radius: 12px;
+    background: #fdecea;
+    color: #8a1c13;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .titre {
+    min-width: 0;
+  }
+  .titre h2 {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.25;
+  }
+  .titre span {
+    font-size: 13px;
+    color: var(--texte-doux);
+  }
+  .onglets {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--fond);
+    border-top: 1px solid var(--bordure);
+  }
+  .onglets button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    color: var(--texte-doux);
+    cursor: pointer;
+  }
+  .onglets button span {
+    font-size: 18px;
+    line-height: 1;
+  }
+  .onglets button.actif {
+    color: var(--bleu);
+    font-weight: 600;
+  }
+</style>

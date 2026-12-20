@@ -1,0 +1,132 @@
+// Source : OpenStreetMap via Overpass — © contributeurs OpenStreetMap, ODbL.
+// On ne garde que les parkings où la hauteur compte : couverts (souterrain,
+// silo, toit) ou portant un tag maxheight, plus les entrées (parking_entrance).
+import { fetchJson } from '../../lib/http.ts';
+import { parseMaxheight } from '../../../src/lib/hauteur.ts';
+import type { Point } from '../../../src/lib/geo.ts';
+import type { Entree, Parking, TypeParking } from '../../../src/lib/model.ts';
+
+export const MIROIRS_OVERPASS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+];
+
+export type Bbox = [sud: number, ouest: number, nord: number, est: number];
+
+interface ElementOSM {
+  type: 'node' | 'way' | 'relation';
+  id: number;
+  lat?: number;
+  lon?: number;
+  bounds?: { minlat: number; minlon: number; maxlat: number; maxlon: number };
+  geometry?: { lat: number; lon: number }[];
+  members?: { role: string; geometry?: { lat: number; lon: number }[] }[];
+  timestamp?: string;
+  tags?: Record<string, string>;
+}
+
+export interface DonneesOSM {
+  parkings: (Parking & { contour: Point[] })[];
+  entrees: Entree[];
+}
+
+export async function telechargerOSM(bbox: Bbox): Promise<ElementOSM[]> {
+  const b = bbox.join(',');
+  const requete = `[out:json][timeout:180];
+(
+  nwr["amenity"="parking"]["parking"~"^(underground|multi-storey|rooftop)$"](${b});
+  nwr["amenity"="parking"]["maxheight"](${b});
+  nwr["amenity"="parking"]["maxheight:physical"](${b});
+)->.p;
+.p out meta geom;
+node["amenity"="parking_entrance"](${b});
+out meta;`;
+  const rep = await fetchJson<{ elements: ElementOSM[]; remark?: string }>(MIROIRS_OVERPASS, {
+    init: {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ data: requete }).toString(),
+    },
+    essais: 7,
+    delaiMs: 5000,
+    timeoutMs: 200_000,
+  });
+  // Overpass peut répondre 200 avec une erreur dans « remark » (timeout serveur)
+  if (rep.remark && /error|timed out/i.test(rep.remark)) throw new Error(`Overpass : ${rep.remark}`);
+  return rep.elements;
+}
+
+const TYPES: Record<string, TypeParking> = {
+  underground: 'souterrain',
+  'multi-storey': 'silo',
+  rooftop: 'toit',
+  surface: 'surface',
+};
+
+const entier = (v?: string) => (v && /^\d+$/.test(v.trim()) ? Number(v) : null);
+
+function contourDe(e: ElementOSM): Point[] {
+  if (e.geometry) return e.geometry;
+  if (e.members) return e.members.filter((m) => m.role !== 'inner').flatMap((m) => m.geometry ?? []);
+  return e.lat != null ? [{ lat: e.lat, lon: e.lon! }] : [];
+}
+
+export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
+  const parkings: DonneesOSM['parkings'] = [];
+  const entrees: Entree[] = [];
+  for (const e of elements) {
+    const t = e.tags ?? {};
+    if (t.amenity === 'parking_entrance') {
+      if (e.lat == null || ['private', 'no'].includes(t.access)) continue;
+      const h = parseMaxheight(t.maxheight ?? t['maxheight:physical']);
+      entrees.push({
+        lat: e.lat,
+        lon: e.lon!,
+        nom: t.name,
+        hauteur: h === Infinity ? null : h,
+        ref: `node/${e.id}`,
+      });
+      continue;
+    }
+    if (t.amenity !== 'parking' || ['private', 'no'].includes(t.access)) continue;
+    // Accès piétons parfois tagués à tort comme parkings (« Accès piéton au parking… »)
+    if (/pi[ée]ton|pedestrian/i.test(t.name ?? '')) continue;
+    const contour = contourDe(e);
+    const lat = e.lat ?? (e.bounds ? (e.bounds.minlat + e.bounds.maxlat) / 2 : undefined);
+    const lon = e.lon ?? (e.bounds ? (e.bounds.minlon + e.bounds.maxlon) / 2 : undefined);
+    if (lat == null || lon == null) continue;
+
+    const h = parseMaxheight(t.maxheight) ?? parseMaxheight(t['maxheight:physical']);
+    const adresse = [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city']]
+      .filter(Boolean)
+      .join(', ');
+    const ref = `${e.type}/${e.id}`;
+    parkings.push({
+      id: `osm:${ref}`,
+      nom: t.name ?? t['name:fr'] ?? (t.operator ? `Parking ${t.operator}` : 'Parking'),
+      lat,
+      lon,
+      adresse: adresse || null,
+      type: TYPES[t.parking ?? ''] ?? 'inconnu',
+      hauteur:
+        h == null
+          ? null
+          : { std: h === Infinity ? null : h, max: null, sansLimite: h === Infinity, source: 'osm' },
+      capacite: entier(t.capacity),
+      placesPmr: entier(t['capacity:disabled']),
+      gratuit: t.fee === 'no' ? true : t.fee === 'yes' ? false : null,
+      tarifs: [],
+      dureeMax: t.maxstay ?? null,
+      horaires: t.opening_hours ?? null,
+      exploitant: t.operator ?? null,
+      url: t.website ?? t['contact:website'] ?? null,
+      infos: t.access === 'customers' ? 'Réservé à la clientèle' : null,
+      entrees: [],
+      tempsReel: null,
+      sources: [{ id: 'osm', ref, date: e.timestamp ?? null }],
+      contour,
+    });
+  }
+  return { parkings, entrees };
+}

@@ -1,0 +1,200 @@
+<script lang="ts">
+  import type { EtatDirect, Parking } from '../lib/model.ts';
+  import { formatHauteur, hauteurReference } from '../lib/hauteur.ts';
+  import { formatDate, formatDepuis, formatPrix, LIBELLES_SOURCE, lienSource } from '../lib/format.ts';
+  import { estPerime } from '../lib/parkings.ts';
+  import PlacesDirect from './PlacesDirect.svelte';
+
+  let { parking: p, etat }: { parking: Parking; etat?: EtatDirect } = $props();
+
+  const h = $derived(p.hauteur);
+  const ref = $derived(hauteurReference(h));
+</script>
+
+<div class="fiche">
+  <div class="bloc hauteur" class:inconnue={ref == null && !h?.sansLimite}>
+    <div class="etiquette">Hauteur max</div>
+    <div class="valeur">{h?.sansLimite ? 'Sans limite' : formatHauteur(ref)}</div>
+    {#if h?.max != null && ref != null && h.max > ref}
+      <div class="detail">Zone haute jusqu’à {formatHauteur(h.max)}</div>
+    {/if}
+    {#if h?.remarque}
+      <div class="detail alerte">⚠ {h.remarque}</div>
+    {/if}
+    {#if h}
+      <div class="detail source">Source : {LIBELLES_SOURCE[h.source]}</div>
+    {/if}
+  </div>
+
+  {#if p.tempsReel}
+    <div class="bloc">
+      <div class="etiquette">Places disponibles</div>
+      {#if etat}
+        <PlacesDirect {etat} capacite={p.capacite} grand />
+        <div class="detail" class:alerte={estPerime(etat)}>
+          {estPerime(etat) ? 'Donnée ancienne : ' : 'Mis à jour '}{formatDepuis(etat.date)}
+        </div>
+      {:else}
+        <div class="detail">Chargement des places en direct…</div>
+      {/if}
+    </div>
+  {/if}
+
+  <dl class="infos">
+    <dt>Capacité</dt>
+    <dd>{p.capacite != null ? `${p.capacite} places` : 'non renseignée'}{p.placesPmr ? ` · ${p.placesPmr} PMR` : ''}</dd>
+    <dt>Durée max</dt>
+    <dd>{p.dureeMax ?? 'non renseignée'}</dd>
+    {#if p.horaires}
+      <dt>Horaires</dt>
+      <dd class="code">{p.horaires}</dd>
+    {/if}
+    {#if p.adresse}
+      <dt>Adresse</dt>
+      <dd>{p.adresse}</dd>
+    {/if}
+    {#if p.exploitant}
+      <dt>Exploitant</dt>
+      <dd>{p.exploitant}</dd>
+    {/if}
+    {#if p.entrees.length}
+      <dt>Entrée</dt>
+      <dd>{p.entrees.length > 1 ? `${p.entrees.length} entrées repérées` : 'Entrée repérée'} sur OpenStreetMap</dd>
+    {/if}
+  </dl>
+
+  <h3>Tarifs</h3>
+  {#if p.gratuit}
+    <p>Gratuit</p>
+  {:else if p.tarifs?.length}
+    <table class="tarifs">
+      <tbody>
+        {#each p.tarifs as t (t.libelle)}
+          <tr><th>{t.libelle}</th><td>{formatPrix(t.prix)}</td></tr>
+        {/each}
+        {#if p.abonnementMois}
+          <tr><th>Abonnement mensuel</th><td>{formatPrix(p.abonnementMois)}</td></tr>
+        {/if}
+      </tbody>
+    </table>
+  {:else if p.gratuit === false}
+    <p class="doux">Payant, tarifs non publiés.</p>
+  {:else}
+    <p class="doux">Non renseignés.</p>
+  {/if}
+
+  {#if p.infos}
+    <p class="note">{p.infos}</p>
+  {/if}
+  {#if p.url}
+    <p><a href={p.url} target="_blank" rel="noopener">Site de l’exploitant ↗</a></p>
+  {/if}
+
+  <h3>Sources</h3>
+  <ul class="sources">
+    {#each p.sources as s (s.id + s.ref)}
+      {@const lien = lienSource(s.id, s.ref)}
+      <li>
+        {#if lien}<a href={lien} target="_blank" rel="noopener">{LIBELLES_SOURCE[s.id]}</a>{:else}{LIBELLES_SOURCE[s.id]}{/if}
+        · modifié le {formatDate(s.date)}
+      </li>
+    {/each}
+  </ul>
+
+  <p class="avertissement">
+    Information indicative, issue de données ouvertes. Seule la signalisation à l’entrée du parking fait foi.
+  </p>
+</div>
+
+<style>
+  .fiche {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bloc {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--fond-doux);
+  }
+  .etiquette {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--texte-doux);
+  }
+  .hauteur .valeur {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .hauteur.inconnue .valeur {
+    color: var(--texte-doux);
+  }
+  .detail {
+    font-size: 14px;
+    margin-top: 2px;
+  }
+  .source {
+    color: var(--texte-doux);
+    font-size: 12px;
+  }
+  .alerte {
+    color: #a35a00;
+  }
+  .infos {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 16px;
+    margin: 0;
+  }
+  dt {
+    color: var(--texte-doux);
+  }
+  dd {
+    margin: 0;
+  }
+  .code {
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+  }
+  h3 {
+    margin: 8px 0 0;
+    font-size: 15px;
+  }
+  .tarifs {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .tarifs th,
+  .tarifs td {
+    padding: 5px 0;
+    border-bottom: 1px solid var(--bordure);
+    text-align: left;
+    font-weight: normal;
+  }
+  .tarifs td {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  p {
+    margin: 0;
+  }
+  .doux,
+  .note {
+    color: var(--texte-doux);
+  }
+  .sources {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 14px;
+  }
+  .avertissement {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff6e5;
+    color: #6b4500;
+    font-size: 13px;
+  }
+</style>
