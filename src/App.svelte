@@ -164,7 +164,8 @@
   }
   .panneau {
     position: absolute;
-    inset: 0;
+    /* Sous la barre « Portik », pour que le contenu ne défile pas dessous */
+    inset: calc(env(safe-area-inset-top, 0px) + 64px) 0 0;
     z-index: 5;
     background: var(--fond);
   }

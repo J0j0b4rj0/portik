@@ -87,7 +87,6 @@
     height: 100%;
     overflow-y: auto;
     background: var(--fond);
-    padding-top: calc(env(safe-area-inset-top, 0px) + 60px);
   }
   .filtres {
     position: sticky;

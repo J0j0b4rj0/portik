@@ -46,7 +46,7 @@
   .apropos {
     height: 100%;
     overflow-y: auto;
-    padding: calc(env(safe-area-inset-top, 0px) + 72px) 20px calc(96px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 20px calc(40px + env(safe-area-inset-bottom, 0px));
     max-width: 640px;
     margin: 0 auto;
     line-height: 1.5;
