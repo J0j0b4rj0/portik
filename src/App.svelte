@@ -6,6 +6,9 @@
   import FicheParking from './components/FicheParking.svelte';
   import ListeParkings from './components/ListeParkings.svelte';
   import APropos from './components/APropos.svelte';
+  import DialogueNouveautes from './components/DialogueNouveautes.svelte';
+  import type { Version } from './lib/changelog.ts';
+  import { marquerVu, nouveautesAuDemarrage } from './lib/nouveautes.ts';
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
   import { chargerEtats, chargerZone, ZONES } from './lib/parkings.ts';
   import { LIBELLES_TYPE } from './lib/format.ts';
@@ -22,6 +25,8 @@
   let hauteurFeuille = $state(0);
   let demarrage = $state(true);
   let carte: ReturnType<typeof Carte> | undefined = $state();
+  /** Nouveautés à afficher une fois après une mise à jour */
+  let nouveautes = $state<Version[]>(nouveautesAuDemarrage());
 
   const parkings = $derived(dataset?.parkings ?? []);
   const choisi = $derived(parkings.find((p) => p.id === selection) ?? null);
@@ -123,6 +128,16 @@
     <span aria-hidden="true">ⓘ</span>À propos
   </button>
 </nav>
+
+{#if !demarrage && nouveautes.length}
+  <DialogueNouveautes
+    versions={nouveautes}
+    onclose={() => {
+      nouveautes = [];
+      marquerVu();
+    }}
+  />
+{/if}
 
 <style>
   .demarrage {

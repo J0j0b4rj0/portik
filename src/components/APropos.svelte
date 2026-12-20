@@ -2,8 +2,11 @@
   import type { DatasetSource } from '../lib/model.ts';
   import { formatDate } from '../lib/format.ts';
   import { COMMIT, DATE_BUILD, DEPOT, VERSION } from '../lib/version.ts';
+  import { historique } from '../lib/nouveautes.ts';
+  import ListeNouveautes from './ListeNouveautes.svelte';
 
   let { sources = [] }: { sources?: DatasetSource[] } = $props();
+  const [derniere, ...precedentes] = historique;
 </script>
 
 <div class="apropos">
@@ -18,6 +21,17 @@
     Les hauteurs proviennent de données ouvertes et peuvent être fausses ou périmées. Seule la signalisation à l’entrée
     du parking fait foi.
   </p>
+
+  {#if derniere}
+    <h2 id="nouveautes">Nouveautés</h2>
+    <ListeNouveautes versions={[derniere]} />
+    {#if precedentes.length}
+      <details>
+        <summary>Versions précédentes</summary>
+        <ListeNouveautes versions={precedentes} />
+      </details>
+    {/if}
+  {/if}
 
   <h2>Données</h2>
   <ul>
@@ -76,6 +90,13 @@
   }
   small {
     color: var(--texte-doux);
+  }
+  details {
+    margin-top: 12px;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--bleu);
   }
   .avertissement {
     padding: 10px 12px;
