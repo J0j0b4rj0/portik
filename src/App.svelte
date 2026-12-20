@@ -11,12 +11,14 @@
   import FormulaireVehicule from './components/FormulaireVehicule.svelte';
   import DialogueNouveautes from './components/DialogueNouveautes.svelte';
   import BandeauMiseAJour from './components/BandeauMiseAJour.svelte';
+  import BarreVehicule from './components/BarreVehicule.svelte';
   import type { Version } from './lib/changelog.ts';
   import { marquerVu, nouveautesAuDemarrage } from './lib/nouveautes.ts';
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
   import { chargerEtats, chargerZone, ZONES } from './lib/parkings.ts';
   import { LIBELLES_TYPE } from './lib/format.ts';
-  import { chargerGarage } from './lib/garage.svelte.ts';
+  import { chargerGarage, hauteurActiveMm, vehiculeActif } from './lib/garage.svelte.ts';
+  import { COULEURS } from './lib/marqueurs.ts';
   import { naviguer, onglet, route, type Onglet } from './lib/route.svelte.ts';
 
   const zone = ZONES[0];
@@ -36,6 +38,8 @@
   let nouveautes = $state<Version[]>(nouveautesAuDemarrage());
 
   const parkings = $derived(dataset?.parkings ?? []);
+  const vehiculeMm = $derived(hauteurActiveMm());
+  const vehiculeNom = $derived(vehiculeActif()?.nom ?? null);
   const choisi = $derived(parkings.find((p) => p.id === selection) ?? null);
 
   async function charger() {
@@ -86,19 +90,13 @@
   </div>
 {/if}
 
-<header class="barre">
-  <img src="./icons/icon-192.png" alt="" width="32" height="32" />
-  <div>
-    <strong>Portik</strong>
-    <span>{zone.nom}</span>
-  </div>
-</header>
+<BarreVehicule zone={zone.nom} />
 
 <main>
-  <Carte bind:this={carte} {parkings} {zone} {selection} margeBas={hauteurFeuille} onselect={(id) => (selection = id)} />
+  <Carte bind:this={carte} {parkings} {zone} {selection} {vehiculeMm} margeBas={hauteurFeuille} onselect={(id) => (selection = id)} />
 
   {#if vue === 'liste'}
-    <div class="panneau"><ListeParkings {parkings} {etats} onselect={choisirDepuisListe} /></div>
+    <div class="panneau"><ListeParkings {parkings} {etats} {vehiculeMm} onselect={choisirDepuisListe} /></div>
   {:else if vue === 'parametres'}
     <div class="panneau">
       {#if sousRoute[0] === 'garage' && sousRoute[1] === 'ajouter'}
@@ -113,6 +111,15 @@
         <Parametres />
       {/if}
     </div>
+  {/if}
+
+  {#if vue === 'carte' && vehiculeMm != null}
+    <ul class="legende" aria-label="Légende">
+      <li><span style:background={COULEURS.vert}></span>ça passe</li>
+      <li><span style:background={COULEURS.orange}></span>moins de 10 cm</li>
+      <li><span style:background={COULEURS.rouge}></span>trop bas</li>
+      <li><span style:background={COULEURS.gris}></span>inconnu</li>
+    </ul>
   {/if}
 
   {#if erreur}
@@ -133,7 +140,7 @@
     {/if}
   {/snippet}
   {#if choisi}
-    <FicheParking parking={choisi} etat={etats[choisi.id]} />
+    <FicheParking parking={choisi} etat={etats[choisi.id]} {vehiculeMm} {vehiculeNom} />
   {/if}
 </BottomSheet>
 
@@ -170,30 +177,32 @@
     place-items: center;
     background: var(--fond);
   }
-  .barre {
-    position: fixed;
-    top: calc(env(safe-area-inset-top, 0px) + 10px);
-    left: 12px;
-    z-index: 15;
+  .legende {
+    position: absolute;
+    left: 8px;
+    bottom: 26px;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    max-width: calc(100% - 16px);
+    margin: 0;
+    padding: 5px 10px;
+    list-style: none;
+    border-radius: 10px;
+    background: rgb(255 255 255 / 0.92);
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.15);
+    font-size: 12px;
+  }
+  .legende li {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 14px 6px 6px;
-    border-radius: 14px;
-    background: rgb(255 255 255 / 0.95);
-    box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
+    gap: 4px;
   }
-  .barre img {
-    border-radius: 8px;
-  }
-  .barre div {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.15;
-  }
-  .barre span {
-    font-size: 12px;
-    color: var(--texte-doux);
+  .legende span {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
   }
   main {
     position: fixed;

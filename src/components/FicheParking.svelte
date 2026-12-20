@@ -4,14 +4,23 @@
   import { formatDate, formatDepuis, formatPrix, LIBELLES_SOURCE, lienSource } from '../lib/format.ts';
   import { estPerime } from '../lib/parkings.ts';
   import PlacesDirect from './PlacesDirect.svelte';
+  import VerdictParking from './VerdictParking.svelte';
 
-  let { parking: p, etat }: { parking: Parking; etat?: EtatDirect } = $props();
+  interface Props {
+    parking: Parking;
+    etat?: EtatDirect;
+    vehiculeMm: number | null;
+    vehiculeNom: string | null;
+  }
+  let { parking: p, etat, vehiculeMm, vehiculeNom }: Props = $props();
 
   const h = $derived(p.hauteur);
   const ref = $derived(hauteurReference(h));
 </script>
 
 <div class="fiche">
+  <VerdictParking parking={p} {vehiculeMm} {vehiculeNom} />
+
   <div class="bloc hauteur" class:inconnue={ref == null && !h?.sansLimite}>
     <div class="etiquette">Hauteur max</div>
     <div class="valeur">{h?.sansLimite ? 'Sans limite' : formatHauteur(ref)}</div>

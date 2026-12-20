@@ -18,6 +18,13 @@ n'apparaît que sur GitHub.
   de la hauteur ; accessoires de toit (barres, coffre, vélos) ; choix du véhicule utilisé. Tout reste sur le
   téléphone.
 - Le bouton retour du téléphone fonctionne dans les écrans de l'appli.
+- Code couleur selon le véhicule choisi : vert (ça passe), orange (moins de 10 cm de marge), rouge avec voiture
+  barrée (ça ne passe pas), gris (hauteur inconnue), avec une légende sur la carte.
+- Hauteur de chaque parking dans une pastille bien lisible sous le marqueur.
+- Dans la fiche d'un parking : « Ça passe », « de justesse » ou « Ça ne passe pas », avec la marge ou ce qui
+  manque, et la zone haute quand elle permet peut-être d'entrer.
+- Dans la liste : les parkings où l'on passe en premier, et un filtre « seulement où je passe ».
+- Le véhicule utilisé est affiché en haut de la carte ; un appui permet d'en changer.
 - Bandeau « Nouvelle version disponible » avec un bouton « Mettre à jour » ; les nouveautés s'affichent juste
   après.
 

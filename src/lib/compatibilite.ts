@@ -1,0 +1,43 @@
+// Code couleur : le véhicule passe-t-il sous la hauteur limite du parking ?
+// Calcul en millimètres entiers, pour éviter les erreurs d'arrondi.
+import { hauteurReference } from './hauteur.ts';
+import type { Hauteur } from './model.ts';
+
+export type Statut = 'vert' | 'orange' | 'rouge' | 'gris';
+
+/** En dessous de cette marge, le parking passe en orange */
+export const MARGE_ORANGE_MM = 100;
+
+export interface Verdict {
+  statut: Statut;
+  /** Hauteur limite retenue (mm), null si inconnue ou sans limite */
+  limiteMm: number | null;
+  /** Limite moins hauteur du véhicule (mm) ; négatif : il manque de la place */
+  margeMm: number | null;
+  /** Le véhicule dépasse la hauteur standard mais passe sous celle de la zone haute */
+  zoneHaute: boolean;
+}
+
+const enMm = (m: number) => Math.round(m * 1000);
+
+export function evaluer(hauteur: Hauteur | null | undefined, vehiculeMm: number | null): Verdict {
+  const gris: Verdict = { statut: 'gris', limiteMm: null, margeMm: null, zoneHaute: false };
+  if (hauteur?.sansLimite) return { ...gris, statut: vehiculeMm == null ? 'gris' : 'vert' };
+  const ref = hauteurReference(hauteur ?? null);
+  if (ref == null) return gris;
+  const limiteMm = enMm(ref);
+  if (vehiculeMm == null) return { ...gris, limiteMm };
+  const margeMm = limiteMm - vehiculeMm;
+  const statut: Statut = margeMm < 0 ? 'rouge' : margeMm < MARGE_ORANGE_MM ? 'orange' : 'vert';
+  const zoneHaute = statut === 'rouge' && hauteur?.max != null && enMm(hauteur.max) >= vehiculeMm;
+  return { statut, limiteMm, margeMm, zoneHaute };
+}
+
+/**
+ * « 12 cm », arrondi du côté prudent : une marge positive vers le bas (jamais plus
+ * de place qu'il n'y en a), un manque vers le haut (jamais moins qu'il n'en faut).
+ */
+export const formatMarge = (mm: number) => `${mm >= 0 ? Math.floor(mm / 10) : Math.ceil(-mm / 10)} cm`;
+
+/** Ordre d'affichage : ce qui passe d'abord */
+export const RANG_STATUT: Record<Statut, number> = { vert: 0, orange: 1, rouge: 2, gris: 3 };

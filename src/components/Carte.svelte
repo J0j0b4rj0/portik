@@ -15,18 +15,20 @@
   import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
   import type { Parking } from '../lib/model.ts';
   import type { Zone } from '../lib/parkings.ts';
-  import { hauteurReference } from '../lib/hauteur.ts';
-  import { dessinerMarqueur, COULEURS, type Statut } from '../lib/marqueurs.ts';
+  import { evaluer, RANG_STATUT } from '../lib/compatibilite.ts';
+  import { dessinerMarqueur, dessinerPastille, COULEURS, type Statut } from '../lib/marqueurs.ts';
 
   interface Props {
     parkings: Parking[];
     zone: Zone;
     selection: string | null;
+    /** Hauteur totale du véhicule actif (mm), null sans véhicule */
+    vehiculeMm: number | null;
     /** Hauteur (px) cachée en bas par la bottom sheet, pour recentrer au-dessus */
     margeBas?: number;
     onselect: (id: string | null) => void;
   }
-  let { parkings, zone, selection, margeBas = 0, onselect }: Props = $props();
+  let { parkings, zone, selection, vehiculeMm, margeBas = 0, onselect }: Props = $props();
 
   let conteneur: HTMLDivElement;
   let carte: CarteML | undefined;
@@ -36,22 +38,27 @@
 
   const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 
-  const libelleHauteur = (p: Parking) => {
-    if (p.hauteur?.sansLimite) return '';
-    const h = hauteurReference(p.hauteur);
-    return h == null ? '' : h.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m';
-  };
+  const libelleHauteur = (limiteMm: number | null) =>
+    limiteMm == null ? '' : (limiteMm / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m';
 
-  function geojson(liste: Parking[]): FeatureCollection {
+  function geojson(liste: Parking[], vehicule: number | null): FeatureCollection {
     return {
       type: 'FeatureCollection',
-      features: liste.map((p) => ({
-        type: 'Feature',
-        id: p.id,
-        geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
-        // Étape 2 : statut calculé selon le véhicule choisi
-        properties: { id: p.id, nom: p.nom, statut: 'gris' satisfies Statut, hauteur: libelleHauteur(p) },
-      })),
+      features: liste.map((p) => {
+        const v = evaluer(p.hauteur, vehicule);
+        return {
+          type: 'Feature',
+          id: p.id,
+          geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+          properties: {
+            id: p.id,
+            nom: p.nom,
+            statut: v.statut satisfies Statut,
+            hauteur: p.hauteur?.sansLimite ? 'sans limite' : libelleHauteur(v.limiteMm),
+            rang: RANG_STATUT[v.statut],
+          },
+        };
+      }),
     };
   }
 
@@ -77,8 +84,10 @@
     c.on('load', () => {
       for (const s of Object.keys(COULEURS) as Statut[]) {
         c.addImage(`parking-${s}`, dessinerMarqueur(s), { pixelRatio: 2 });
+        const { image, options } = dessinerPastille(s);
+        c.addImage(`pastille-${s}`, image, options);
       }
-      c.addSource('parkings', { type: 'geojson', data: geojson(parkings) });
+      c.addSource('parkings', { type: 'geojson', data: geojson(parkings, vehiculeMm) });
       c.addLayer({
         id: 'selection',
         type: 'circle',
@@ -86,39 +95,81 @@
         filter: ['==', ['get', 'id'], ''],
         paint: { 'circle-radius': 24, 'circle-color': '#0147d4', 'circle-opacity': 0.25, 'circle-stroke-width': 2, 'circle-stroke-color': '#0147d4' },
       });
+      // Noms, au-dessus du marqueur, aux zooms rapprochés
+      c.addLayer({
+        id: 'noms',
+        type: 'symbol',
+        source: 'parkings',
+        minzoom: 15.5,
+        layout: {
+          'symbol-sort-key': ['get', 'rang'],
+          'text-field': ['get', 'nom'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 12,
+          'text-anchor': 'bottom',
+          'text-offset': [0, -1.35],
+          'text-max-width': 10,
+          'text-optional': true,
+        },
+        paint: { 'text-color': '#1c2433', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
+      });
+      // Marqueurs, toujours tous affichés ; ceux où l'on passe dessinés par-dessus.
+      // Ils n'entrent pas dans la détection des chevauchements (sinon chaque marqueur
+      // masquerait sa propre pastille).
       c.addLayer({
         id: 'parkings',
         type: 'symbol',
         source: 'parkings',
         layout: {
+          'symbol-sort-key': ['-', 3, ['get', 'rang']],
           'icon-image': ['concat', 'parking-', ['get', 'statut']],
           'icon-allow-overlap': true,
-          'text-field': ['step', ['zoom'], '', 13, ['get', 'hauteur'], 16, ['format', ['get', 'nom'], {}, '\n', {}, ['get', 'hauteur'], { 'font-scale': 0.9 }]],
-          'text-font': ['Noto Sans Bold'],
-          'text-size': 12,
-          'text-offset': [0, 1.4],
-          'text-anchor': 'top',
-          'text-optional': true,
-          'text-max-width': 9,
+          'icon-ignore-placement': true,
         },
-        paint: { 'text-color': '#1c2433', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
       });
-      c.on('click', 'parkings', (e: MapLayerMouseEvent) => {
-        const id = e.features?.[0]?.properties?.id;
-        if (id) onselect(id);
+      // Pastilles de hauteur, collées sous le marqueur : fond blanc, bordure épaisse à
+      // la couleur du statut, texte gras. Dessinées par-dessus les marqueurs pour rester
+      // lisibles ; elles ne se chevauchent pas entre elles, et celles des parkings où
+      // l'on passe sont placées en priorité.
+      c.addLayer({
+        id: 'pastilles',
+        type: 'symbol',
+        source: 'parkings',
+        minzoom: 12.5,
+        filter: ['!=', ['get', 'hauteur'], ''],
+        layout: {
+          'symbol-sort-key': ['get', 'rang'],
+          'text-field': ['get', 'hauteur'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 13,
+          'text-anchor': 'top',
+          'text-offset': [0, 1.15],
+          'text-padding': 1,
+          'icon-image': ['concat', 'pastille-', ['get', 'statut']],
+          'icon-text-fit': 'both',
+          'icon-text-fit-padding': [3, 7, 2, 7],
+        },
+        paint: { 'text-color': '#1c2433' },
       });
+      const cliquables = ['parkings', 'pastilles'];
+      for (const couche of cliquables) {
+        c.on('click', couche, (e: MapLayerMouseEvent) => {
+          const id = e.features?.[0]?.properties?.id;
+          if (id) onselect(id);
+        });
+        c.on('mouseenter', couche, () => (c.getCanvas().style.cursor = 'pointer'));
+        c.on('mouseleave', couche, () => (c.getCanvas().style.cursor = ''));
+      }
       c.on('click', (e: MapMouseEvent) => {
-        if (!c.queryRenderedFeatures(e.point, { layers: ['parkings'] }).length) onselect(null);
+        if (!c.queryRenderedFeatures(e.point, { layers: cliquables }).length) onselect(null);
       });
-      c.on('mouseenter', 'parkings', () => (c.getCanvas().style.cursor = 'pointer'));
-      c.on('mouseleave', 'parkings', () => (c.getCanvas().style.cursor = ''));
       prete = true;
     });
     return () => c.remove();
   });
 
   $effect(() => {
-    if (prete) (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(parkings));
+    if (prete) (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(parkings, vehiculeMm));
   });
 
   $effect(() => {

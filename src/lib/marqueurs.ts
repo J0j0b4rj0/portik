@@ -1,6 +1,7 @@
-// Images des marqueurs de la carte, dessinées sur canvas (aucun fichier à charger).
-// Les statuts vert / orange / rouge serviront à l'étape 2 (garage).
-export type Statut = 'vert' | 'orange' | 'rouge' | 'gris';
+// Images de la carte, dessinées sur canvas (aucun fichier à charger) :
+// marqueurs de parking et pastilles de hauteur, une variante par statut.
+import type { Statut } from './compatibilite.ts';
+export type { Statut };
 
 export const COULEURS: Record<Statut, string> = {
   vert: '#1a9e4b',
@@ -9,23 +10,99 @@ export const COULEURS: Record<Statut, string> = {
   gris: '#7d8799',
 };
 
-export function dessinerMarqueur(statut: Statut, ratio = 2): ImageData {
-  const t = 30 * ratio;
+const RATIO = 2;
+
+function canvas(l: number, h: number) {
   const c = document.createElement('canvas');
-  c.width = c.height = t;
-  const g = c.getContext('2d')!;
-  const r = 7 * ratio, m = 2 * ratio;
+  c.width = l;
+  c.height = h;
+  return c.getContext('2d')!;
+}
+
+/** Voiture vue de face, en blanc, centrée en (cx, cy) ; t = largeur */
+function voiture(g: CanvasRenderingContext2D, cx: number, cy: number, t: number) {
+  const l = t, h = t * 0.62;
+  const x = cx - l / 2, y = cy - h / 2;
+  g.fillStyle = '#fff';
+  // Toit et pare-brise
   g.beginPath();
-  g.roundRect(m, m, t - 2 * m, t - 2 * m, r);
+  g.moveTo(x + l * 0.2, y + h * 0.42);
+  g.lineTo(x + l * 0.3, y);
+  g.lineTo(x + l * 0.7, y);
+  g.lineTo(x + l * 0.8, y + h * 0.42);
+  g.closePath();
+  g.fill();
+  // Caisse
+  g.beginPath();
+  g.roundRect(x, y + h * 0.38, l, h * 0.45, t * 0.08);
+  g.fill();
+  // Roues
+  g.fillRect(x + l * 0.08, y + h * 0.78, l * 0.2, h * 0.22);
+  g.fillRect(x + l * 0.72, y + h * 0.78, l * 0.2, h * 0.22);
+}
+
+/** Marqueur : carré arrondi coloré ; « P » blanc, ou voiture barrée si ça ne passe pas */
+export function dessinerMarqueur(statut: Statut): ImageData {
+  const t = 30 * RATIO;
+  const g = canvas(t, t);
+  const m = 2 * RATIO;
+  g.beginPath();
+  g.roundRect(m, m, t - 2 * m, t - 2 * m, 7 * RATIO);
   g.fillStyle = COULEURS[statut];
   g.fill();
-  g.lineWidth = 2 * ratio;
+  g.lineWidth = 2 * RATIO;
   g.strokeStyle = '#fff';
   g.stroke();
-  g.fillStyle = '#fff';
-  g.font = `700 ${17 * ratio}px system-ui, sans-serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('P', t / 2, t / 2 + ratio);
+  if (statut === 'rouge') {
+    voiture(g, t / 2, t / 2 + RATIO, 17 * RATIO);
+    // Barre diagonale blanche, bordée de rouge pour se détacher de la voiture
+    g.lineCap = 'round';
+    g.strokeStyle = COULEURS.rouge;
+    g.lineWidth = 6 * RATIO;
+    g.beginPath();
+    g.moveTo(8 * RATIO, 8 * RATIO);
+    g.lineTo(t - 8 * RATIO, t - 8 * RATIO);
+    g.stroke();
+    g.strokeStyle = '#fff';
+    g.lineWidth = 2.6 * RATIO;
+    g.stroke();
+  } else {
+    g.fillStyle = '#fff';
+    g.font = `700 ${17 * RATIO}px system-ui, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('P', t / 2, t / 2 + RATIO);
+  }
   return g.getImageData(0, 0, t, t);
+}
+
+/**
+ * Pastille de hauteur : fond blanc, bordure épaisse à la couleur du statut.
+ * Image « étirable » : MapLibre l'agrandit autour du texte (icon-text-fit)
+ * sans déformer les coins ni la bordure.
+ */
+export function dessinerPastille(statut: Statut): {
+  image: ImageData;
+  options: { pixelRatio: number; stretchX: [number, number][]; stretchY: [number, number][]; content: [number, number, number, number] };
+} {
+  const r = 9 * RATIO; // rayon des coins
+  const b = 3 * RATIO; // épaisseur de bordure
+  const t = 2 * r + 2 * RATIO; // taille minimale de l'image
+  const g = canvas(t, t);
+  g.beginPath();
+  g.roundRect(b / 2, b / 2, t - b, t - b, r - b / 2);
+  g.fillStyle = '#fff';
+  g.fill();
+  g.lineWidth = b;
+  g.strokeStyle = COULEURS[statut];
+  g.stroke();
+  return {
+    image: g.getImageData(0, 0, t, t),
+    options: {
+      pixelRatio: RATIO,
+      stretchX: [[r, t - r]],
+      stretchY: [[r, t - r]],
+      content: [b, b, t - b, t - b],
+    },
+  };
 }

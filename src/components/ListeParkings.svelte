@@ -2,18 +2,26 @@
   import type { EtatDirect, Parking } from '../lib/model.ts';
   import { formatHauteur, hauteurReference } from '../lib/hauteur.ts';
   import { formatDate, formatPrix, LIBELLES_SOURCE, LIBELLES_TYPE } from '../lib/format.ts';
+  import { evaluer, formatMarge, RANG_STATUT, type Verdict } from '../lib/compatibilite.ts';
+  import { COULEURS } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
 
   interface Props {
     parkings: Parking[];
     etats: Record<string, EtatDirect>;
+    /** Hauteur totale du véhicule actif (mm), null sans véhicule */
+    vehiculeMm: number | null;
     onselect: (id: string) => void;
   }
-  let { parkings, etats, onselect }: Props = $props();
+  let { parkings, etats, vehiculeMm, onselect }: Props = $props();
 
   let recherche = $state('');
-  let tri = $state<'nom' | 'libres' | 'hauteur'>('nom');
+  let tri = $state<'passe' | 'nom' | 'libres' | 'hauteur'>('passe');
   let seulementHauteur = $state(false);
+  let seulementPasse = $state(false);
+
+  const verdicts = $derived(new Map<string, Verdict>(parkings.map((p) => [p.id, evaluer(p.hauteur, vehiculeMm)])));
+  const avecVehicule = $derived(vehiculeMm != null);
 
   const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -22,9 +30,19 @@
     let l = parkings.filter(
       (p) =>
         (!q || normaliser(`${p.nom} ${p.adresse ?? ''} ${p.exploitant ?? ''}`).includes(q)) &&
-        (!seulementHauteur || hauteurReference(p.hauteur) != null || p.hauteur?.sansLimite),
+        (!seulementHauteur || hauteurReference(p.hauteur) != null || p.hauteur?.sansLimite) &&
+        (!avecVehicule || !seulementPasse || ['vert', 'orange'].includes(verdicts.get(p.id)!.statut)),
     );
-    if (tri === 'libres') l = [...l].sort((a, b) => (etats[b.id]?.libres ?? -1) - (etats[a.id]?.libres ?? -1));
+    if (tri === 'passe' && avecVehicule) {
+      // Ce qui passe d'abord, puis par marge décroissante
+      const cle = (p: Parking) => verdicts.get(p.id)!;
+      l = [...l].sort(
+        (a, b) =>
+          RANG_STATUT[cle(a).statut] - RANG_STATUT[cle(b).statut] ||
+          (cle(b).margeMm ?? 0) - (cle(a).margeMm ?? 0) ||
+          a.nom.localeCompare(b.nom, 'fr'),
+      );
+    } else if (tri === 'libres') l = [...l].sort((a, b) => (etats[b.id]?.libres ?? -1) - (etats[a.id]?.libres ?? -1));
     else if (tri === 'hauteur')
       l = [...l].sort((a, b) => (hauteurReference(b.hauteur) ?? -1) - (hauteurReference(a.hauteur) ?? -1));
     return l;
@@ -42,12 +60,17 @@
       <label>
         Trier par
         <select bind:value={tri}>
+          {#if avecVehicule}<option value="passe">ça passe d’abord</option>{/if}
           <option value="nom">nom</option>
           <option value="libres">places libres</option>
           <option value="hauteur">hauteur</option>
         </select>
       </label>
-      <label class="case"><input type="checkbox" bind:checked={seulementHauteur} /> hauteur connue</label>
+      {#if avecVehicule}
+        <label class="case"><input type="checkbox" bind:checked={seulementPasse} /> seulement où je passe</label>
+      {:else}
+        <label class="case"><input type="checkbox" bind:checked={seulementHauteur} /> hauteur connue</label>
+      {/if}
     </div>
     <div class="compte">{liste.length} parking{liste.length > 1 ? 's' : ''}</div>
   </div>
@@ -57,14 +80,24 @@
       {@const h = hauteurReference(p.hauteur)}
       {@const e = etats[p.id]}
       {@const t = tarifHeure(p)}
+      {@const v = verdicts.get(p.id)!}
       <li>
         <button onclick={() => onselect(p.id)}>
           <div class="haut">
-            <span class="nom">{p.nom}</span>
-            <span class="h" class:inconnue={h == null && !p.hauteur?.sansLimite}>
-              {p.hauteur?.sansLimite ? 'sans limite' : h == null ? 'hauteur ?' : formatHauteur(h)}
+            <span class="pastille" style:border-color={COULEURS[v.statut]} aria-hidden="true">
+              {p.hauteur?.sansLimite ? 'sans limite' : h == null ? '?' : formatHauteur(h)}
             </span>
+            <span class="nom">{p.nom}</span>
           </div>
+          {#if avecVehicule && v.statut !== 'gris'}
+            <div class="verdict {v.statut}">
+              {#if v.statut === 'vert'}✓ ça passe{v.margeMm != null ? ` · marge ${formatMarge(v.margeMm)}` : ''}
+              {:else if v.statut === 'orange'}! de justesse · marge {formatMarge(v.margeMm!)}
+              {:else}✕ trop bas · il manque {formatMarge(v.margeMm!)}{v.zoneHaute ? ' (zone haute possible)' : ''}{/if}
+            </div>
+          {:else if avecVehicule}
+            <div class="verdict gris">hauteur inconnue : vérifie le panneau</div>
+          {/if}
           <div class="details">
             <span>{LIBELLES_TYPE[p.type]}</span>
             {#if e}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
@@ -152,14 +185,35 @@
   .nom {
     font-weight: 600;
   }
-  .h {
-    margin-left: auto;
+  .pastille {
     flex: none;
+    order: 2;
+    margin-left: auto;
+    padding: 1px 8px;
+    border: 3px solid;
+    border-radius: 999px;
+    background: #fff;
     font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
   }
-  .h.inconnue {
-    font-weight: normal;
+  .verdict {
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .verdict.vert {
+    color: #137a3a;
+  }
+  .verdict.orange {
+    color: #a35a00;
+  }
+  .verdict.rouge {
+    color: #c0281c;
+  }
+  .verdict.gris {
     color: var(--texte-doux);
+    font-weight: normal;
   }
   .details {
     display: flex;
