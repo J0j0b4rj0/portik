@@ -7,6 +7,7 @@
   import ListeParkings from './components/ListeParkings.svelte';
   import APropos from './components/APropos.svelte';
   import DialogueNouveautes from './components/DialogueNouveautes.svelte';
+  import BandeauMiseAJour from './components/BandeauMiseAJour.svelte';
   import type { Version } from './lib/changelog.ts';
   import { marquerVu, nouveautesAuDemarrage } from './lib/nouveautes.ts';
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
@@ -128,6 +129,8 @@
     <span aria-hidden="true">ⓘ</span>À propos
   </button>
 </nav>
+
+<BandeauMiseAJour />
 
 {#if !demarrage && nouveautes.length}
   <DialogueNouveautes

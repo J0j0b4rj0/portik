@@ -11,6 +11,17 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Ajouté
+
+- Bandeau « Nouvelle version disponible » avec un bouton « Mettre à jour » ; les nouveautés s'affichent juste
+  après.
+
+### Modifié
+
+- L'appli ne se recharge plus d'elle-même en cours d'utilisation quand une nouvelle version arrive.
+- Les mises à jour sont aussi cherchées quand on revient sur l'appli, et toutes les heures tant qu'elle reste
+  ouverte.
+
 ## [0.2.0] - 2026-12-20
 
 Les nouveautés de chaque version sont désormais présentées dans l'appli.

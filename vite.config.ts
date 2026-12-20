@@ -29,7 +29,8 @@ export default defineConfig({
   plugins: [
     svelte(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // « prompt » : un bandeau propose la mise à jour, l'appli ne se recharge jamais seule
+      registerType: 'prompt',
       includeAssets: ['favicon.ico', 'icons/apple-touch-icon-180.png', 'icons/logo-512.png'],
       manifest: {
         id: './',

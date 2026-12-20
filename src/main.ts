@@ -1,8 +1,8 @@
 import { mount } from 'svelte';
-import { registerSW } from 'virtual:pwa-register';
 import App from './App.svelte';
+import { initialiserMisesAJour } from './lib/miseAJour.svelte.ts';
 import './app.css';
 
-registerSW({ immediate: true });
+initialiserMisesAJour();
 
 export default mount(App, { target: document.getElementById('app')! });
