@@ -1,3 +1,101 @@
-﻿"marque;modele;generation;annee_debut;annee_fin;carrosserie;hauteur_mm;source;remarque"
-"Renault;Clio;IV;2012;2019;berline 5 portes;;https://…;"
-"Renault;Kangoo;II;2008;2021;ludospace;;https://…;version courte"
+﻿marque;modele;generation;annee_debut;annee_fin;carrosserie;wikidata;hauteur_mm;source;date_consultation;remarque
+Renault;Clio;III;2005;2014;citadine;Q2085581;;;;
+Renault;Clio;II;1998;2012;citadine;Q5114820;;;;vendue jusqu’en 2012 sous le nom Clio Campus
+Peugeot;206;;1998;2012;citadine;Q207976;;;;berline, le break SW est un peu plus haut
+Renault;Clio;IV;2012;2019;citadine;Q3425021;;;;
+Citroën;C3;I;2002;2009;citadine;Q16039942;;;;
+Renault;Mégane;II;2002;2009;compacte;Q16595583;;;;berline 5 portes
+Renault;Kangoo;II;2008;2021;ludospace;Q26208439;;;;version courte
+Renault;Kangoo;II;2008;2021;ludospace;Q26208439;;;;version longue (Grand Kangoo / Kangoo Maxi)
+Citroën;C3;II;2009;2016;citadine;Q2974494;;;;
+Peugeot;307;;2001;2008;compacte;Q215227;;;;berline, le break SW est plus haut
+Renault;Mégane;III;2008;2016;compacte;Q16595586;;;;berline 5 portes
+Renault;Twingo;II;2007;2014;citadine;Q3425105;;;;
+Renault;Trafic;II;2001;2014;fourgon H1;Q109905284;;;;toit normal, longueurs L1 et L2
+Renault;Trafic;II;2001;2014;fourgon H2;Q109905284;;;;toit surélevé
+Renault;Trafic;III;2014;;fourgon H1;Q118221446;;;;toit normal, longueurs L1 et L2
+Renault;Trafic;III;2014;;fourgon H2;Q118221446;;;;toit surélevé
+Peugeot;308;II;2013;2021;compacte;Q3377742;;;;berline, le break SW est un peu plus haut
+Dacia;Sandero;II;2012;2020;citadine;Q20965597;;;;hors Stepway
+Renault;Scénic;II;2003;2009;monospace;Q3425081;;;;le Grand Scénic est un peu plus haut
+Citroën;Berlingo;II;2008;2018;ludospace;Q18610844;;;;version courte (L1)
+Citroën;Berlingo;II;2008;2018;ludospace;Q18610844;;;;version longue (L2)
+Peugeot;Partner;II;2008;2018;ludospace;Q18589880;;;;version courte (L1), y compris Partner Tepee
+Peugeot;Partner;II;2008;2018;ludospace;Q18589880;;;;version longue (L2)
+Renault;Master;III;2010;2024;fourgon H1;Q18589918;;;;toit normal
+Renault;Master;III;2010;2024;fourgon H2;Q18589918;;;;toit surélevé
+Renault;Master;III;2010;2024;fourgon H3;Q18589918;;;;toit très surélevé
+Citroën;C4 Picasso;I;2006;2013;monospace;Q113147169;;;;le Grand C4 Picasso est un peu plus haut
+Peugeot;3008;I;2009;2016;SUV compact;Q1130819;;;;
+Peugeot;2008;I;2013;2019;SUV urbain;Q71425148;;;;
+Renault;Captur;I;2013;2019;SUV urbain;Q71447868;;;;
+Citroën;Jumper;II;2006;;fourgon H1;Q118220493;;;;toit normal
+Citroën;Jumper;II;2006;;fourgon H2;Q118220493;;;;toit surélevé
+Citroën;Jumper;II;2006;;fourgon H3;Q118220493;;;;toit très surélevé
+Peugeot;Boxer;II;2006;;fourgon H1;Q118220513;;;;toit normal
+Peugeot;Boxer;II;2006;;fourgon H2;Q118220513;;;;toit surélevé
+Peugeot;Boxer;II;2006;;fourgon H3;Q118220513;;;;toit très surélevé
+Fiat;Ducato;III;2006;;fourgon H1;Q110197294;;;;toit normal
+Fiat;Ducato;III;2006;;fourgon H2;Q110197294;;;;toit surélevé
+Fiat;Ducato;III;2006;;fourgon H3;Q110197294;;;;toit très surélevé, pour un camping-car, la hauteur dépend de la cellule
+Citroën;C3;III;2016;2024;citadine;Q20724366;;;;
+Peugeot;208;II;2019;;citadine;Q60846030;;;;
+Peugeot;2008;II;2019;;SUV urbain;Q64901292;;;;
+Peugeot;3008;II;2016;2024;SUV compact;Q25377650;;;;
+Renault;Captur;II;2019;;SUV urbain;Q65147399;;;;
+Dacia;Sandero;III;2020;;citadine;Q81656534;;;;hors Stepway
+Dacia;Sandero Stepway;III;2020;;citadine surélevée;Q126085442;;;;avec barres de toit d’origine
+Dacia;Duster;II;2018;2024;SUV;Q39075664;;;;avec barres de toit d’origine
+Renault;Kangoo;I;1997;2007;ludospace;Q18589929;;;;
+Renault;Kangoo;III;2021;;ludospace;Q55599306;;;;version courte
+Renault;Kangoo;III;2021;;ludospace;Q55599306;;;;version longue (L2)
+Renault;Master;II;1998;2010;fourgon H1;Q18589921;;;;toit normal
+Renault;Master;II;1998;2010;fourgon H2;Q18589921;;;;toit surélevé
+Renault;Master;II;1998;2010;fourgon H3;Q18589921;;;;toit très surélevé
+Citroën;C4;I;2004;2010;compacte;Q18610895;;;;berline 5 portes
+Citroën;C4;II;2010;2018;compacte;Q10337976;;;;
+Renault;Scénic;III;2009;2016;monospace;Q2366830;;;;le Grand Scénic est un peu plus haut
+Peugeot;308;III;2021;;compacte;Q97190015;;;;berline, le break SW est un peu plus haut
+Citroën;Berlingo;III;2018;;ludospace;Q118237449;;;;taille M
+Citroën;Berlingo;III;2018;;ludospace;Q118237449;;;;taille XL
+Peugeot;Partner;III;2018;;ludospace;Q118238129;;;;taille standard, y compris Rifter
+Peugeot;Partner;III;2018;;ludospace;Q118238129;;;;version longue
+Volkswagen;Polo;IV;2001;2009;citadine;Q1468621;;;;
+Volkswagen;Polo;V;2009;2017;citadine;Q2063072;;;;
+Ford;Fiesta;6e génération;2002;2008;citadine;Q12063185;;;;
+Ford;Focus;2;2004;2010;compacte;Q5467779;;;;berline 5 portes
+Ford;Focus;3;2011;2018;compacte;Q4038895;;;;berline 5 portes
+Toyota;Yaris;XP90;2005;2011;citadine;Q106612215;;;;
+Citroën;C4 Picasso;II;2013;2022;monospace;Q13403069;;;;renommé C4 SpaceTourer en 2018, le Grand C4 est plus haut
+Peugeot;5008;I;2009;2017;monospace;Q48833535;;;;
+Peugeot;5008;II;2017;2024;SUV;Q28919318;;;;
+Dacia;Sandero;I;2008;2012;citadine;Q20965598;;;;
+Dacia;Logan MCV;;2006;2020;break;Q18375881;;;;avec barres de toit d’origine
+Nissan;Qashqai;J10;2006;2013;SUV compact;Q116256985;;;;
+Nissan;Qashqai;J11;2013;2021;SUV compact;Q141966217;;;;
+Fiat;500;II;2007;2024;citadine;Q927839;;;;
+Fiat;Panda;(2003);2003;2012;citadine;Q1112411;;;;
+Renault;Scénic;IV;2016;2022;monospace;Q29993764;;;;le Grand Scénic est un peu plus haut
+Citroën;C1;I;2005;2014;citadine;Q18589895;;;;
+Ford;Transit Custom;I;2012;2023;fourgon H1;Q1230848;;;;toit normal
+Ford;Transit Custom;I;2012;2023;fourgon H2;Q1230848;;;;toit surélevé
+Citroën;Jumpy;II;2007;2016;fourgon H1;Q118235746;;;;toit normal
+Citroën;Jumpy;II;2007;2016;fourgon H2;Q118235746;;;;toit surélevé
+Peugeot;Expert;II;2007;2016;fourgon H1;Q118235554;;;;toit normal
+Peugeot;Expert;II;2007;2016;fourgon H2;Q118235554;;;;toit surélevé
+Citroën;Jumpy;III;2016;;fourgon;Q118235751;;;;longueurs XS, M et XL
+Peugeot;Expert;III;2016;;fourgon;Q118235566;;;;longueurs Compact, Standard et Long
+Citroën;SpaceTourer;;2016;;minibus;Q16040554;;;;
+Peugeot;Traveller;;2016;;minibus;Q23830984;;;;
+Mercedes-Benz;Vito;W447;2014;;fourgon;Q25461239;;;;y compris Classe V
+Mercedes-Benz;Sprinter;(2006–2013);2006;2013;fourgon toit normal;Q110291946;;;;
+Mercedes-Benz;Sprinter;(2006–2013);2006;2013;fourgon toit surélevé;Q110291946;;;;
+Mercedes-Benz;Sprinter;(2006–2013);2006;2013;fourgon toit très surélevé;Q110291946;;;;
+Mercedes-Benz;Sprinter;(2018);2018;;fourgon toit normal;Q91027389;;;;
+Mercedes-Benz;Sprinter;(2018);2018;;fourgon toit surélevé;Q91027389;;;;
+Mercedes-Benz;Sprinter;(2018);2018;;fourgon toit très surélevé;Q91027389;;;;
+Volkswagen;Transporter;T5;2003;2015;fourgon toit normal;Q3565043;;;;
+Volkswagen;Transporter;T5;2003;2015;fourgon toit moyen;Q3565043;;;;
+Volkswagen;Transporter;T5;2003;2015;fourgon toit haut;Q3565043;;;;
+Volkswagen;Crafter;2e génération;2017;;fourgon toit normal;Q109814588;;;;
+Volkswagen;Crafter;2e génération;2017;;fourgon toit haut;Q109814588;;;;

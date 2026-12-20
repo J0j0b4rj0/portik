@@ -1,7 +1,7 @@
 <script lang="ts">
   import EnTeteEcran from './EnTeteEcran.svelte';
   import { choisirActif, garage, supprimer } from '../lib/garage.svelte.ts';
-  import { formatMetres, hauteurTotaleMm } from '../lib/vehicule.ts';
+  import { formatMetres, hauteurTotaleMm, LIBELLES_SOURCE_HAUTEUR } from '../lib/vehicule.ts';
   import { naviguer } from '../lib/route.svelte.ts';
 
   /** Véhicule dont la suppression attend confirmation */
@@ -42,7 +42,7 @@
                     {formatMetres(total)}
                     {#if v.accessoiresCm}<span class="detail">({formatMetres(v.hauteurMm)} + {v.accessoiresCm} cm sur le toit)</span>{/if}
                   </span>
-                  <span class="source">{v.source === 'wikidata' ? 'Hauteur Wikidata' : 'Hauteur saisie'}</span>
+                  <span class="source">{LIBELLES_SOURCE_HAUTEUR[v.source]}</span>
                 </span>
               </label>
               <div class="actions">

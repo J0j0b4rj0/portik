@@ -3,10 +3,13 @@
 import type { VoituresCompact } from '../../scripts/voitures/traitement.ts';
 
 export interface ModeleCatalogue {
-  id: string; // Qid Wikidata
+  /** Qid Wikidata, éventuellement suivi de « :version » (compléments) */
+  id: string;
   nom: string;
   marque: string | null;
   hauteurMm: number | null;
+  /** Hauteur issue d'une fiche constructeur (fichier de compléments) plutôt que de Wikidata */
+  complement: boolean;
   /** Texte normalisé pour la recherche */
   cle: string;
 }
@@ -27,11 +30,14 @@ function cleRecherche(marque: string | null, nom: string): string {
 }
 
 export function decompacter(c: VoituresCompact): ModeleCatalogue[] {
-  return c.modeles.map(([i, nom, h, id]) => {
+  return c.modeles.map(([i, nom, h, id, complement]) => {
     const marque = i >= 0 ? c.marques[i] : null;
-    return { id, nom, marque, hauteurMm: h, cle: cleRecherche(marque, nom) };
+    return { id, nom, marque, hauteurMm: h, complement: complement === 1, cle: cleRecherche(marque, nom) };
   });
 }
+
+/** Élément Wikidata d'une entrée du catalogue (sans le suffixe de version) */
+export const qidWikidata = (id: string) => (/^Q\d+/.exec(id)?.[0] ?? null);
 
 let promesse: Promise<ModeleCatalogue[]> | null = null;
 

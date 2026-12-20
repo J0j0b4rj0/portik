@@ -23,6 +23,8 @@ export interface Modele {
   nom: string;
   marque: string | null;
   hauteurMm: number | null;
+  /** Origine de la hauteur : Wikidata (par défaut) ou fichier de compléments */
+  source?: 'wikidata' | 'complement';
 }
 
 /** Format du fichier data/voitures-wikidata.json (une entrée par ligne, diffs lisibles) */
@@ -40,8 +42,11 @@ export interface VoituresCompact {
   source: string;
   licence: string;
   marques: string[];
-  /** [indice de marque (-1 si inconnue), nom, hauteur en mm ou null, Qid] */
-  modeles: [number, string, number | null, string][];
+  /**
+   * [indice de marque (-1 si inconnue), nom, hauteur en mm ou null, identifiant, 1 si hauteur issue des compléments]
+   * L'identifiant est le Qid Wikidata, suivi de « :version » pour une version (« Q118221446:fourgon-h2 »).
+   */
+  modeles: ([number, string, number | null, string] | [number, string, number | null, string, 1])[];
 }
 
 export const HAUTEUR_MIN_MM = 800;
@@ -174,7 +179,10 @@ export function compacter(modeles: Modele[], genere: string): VoituresCompact {
     source: 'Wikidata',
     licence: 'CC0 1.0',
     marques,
-    modeles: modeles.map((m) => [m.marque ? indice.get(m.marque)! : -1, m.nom, m.hauteurMm, m.id]),
+    modeles: modeles.map((m) => {
+      const base: [number, string, number | null, string] = [m.marque ? indice.get(m.marque)! : -1, m.nom, m.hauteurMm, m.id];
+      return m.source === 'complement' ? [...base, 1] : base;
+    }),
   };
 }
 

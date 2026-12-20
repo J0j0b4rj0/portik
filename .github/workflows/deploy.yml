@@ -35,6 +35,11 @@ jobs:
       - name: Données des parkings
         run: npm run data:parkings
 
+      # Fusion des hauteurs de data/voitures-complements.csv, sans réseau.
+      # Échoue si une hauteur remplie n'a pas de source.
+      - name: Voitures (compléments)
+        run: node scripts/fetch-cars.ts --hors-ligne
+
       - name: Vérification des types
         run: npm run check
 

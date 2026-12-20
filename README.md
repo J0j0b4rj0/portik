@@ -79,6 +79,20 @@ query-next et QLever en cas d'erreur). Un workflow mensuel ouvre une Pull Reques
 modèles ont une hauteur sur Wikidata : les autres restent proposés, avec une saisie manuelle de la hauteur.
 Une hauteur manque ? Ajoute-la sur Wikidata (propriété P2048).
 
+#### Compléments de hauteurs
+
+`data/voitures-complements.csv` liste les modèles courants sans hauteur sur Wikidata (une ligne par version
+pour les utilitaires : H1, H2…). Il s'ouvre dans un tableur (UTF-8, séparateur point-virgule). Pour chaque
+ligne, renseigner :
+
+- `hauteur_mm` : hauteur hors tout à vide, en millimètres, sans barres de toit ajoutées ;
+- `source` : lien vers la fiche technique du constructeur ;
+- `date_consultation` : date à laquelle la fiche a été consultée (AAAA-MM-JJ).
+
+À chaque déploiement, les lignes remplies sont fusionnées avec Wikidata (la hauteur la plus grande l'emporte,
+par prudence) ; un modèle décrit par plusieurs lignes apparaît dans le garage avec une entrée par version. Une
+hauteur sans source fait échouer le déploiement. Pour vérifier en local : `npm run data:voitures -- --hors-ligne`.
+
 ### Icônes
 
 ```sh

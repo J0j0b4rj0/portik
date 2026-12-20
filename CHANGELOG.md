@@ -31,6 +31,8 @@ n'apparaît que sur GitHub.
 
 - Base des modèles de voitures récupérée depuis Wikidata par `scripts/fetch-cars.ts` : requêtes par lots de
   marques, bascule entre query.wikidata.org, query-next et QLever, Pull Request mensuelle à relire.
+- Fichier de compléments `data/voitures-complements.csv` (100 lignes : modèles courants sans hauteur sur
+  Wikidata, une ligne par version pour les utilitaires), fusionné avec Wikidata à chaque déploiement.
 
 ## [0.2.0] - 2026-12-20
 

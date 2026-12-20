@@ -7,13 +7,19 @@ export interface Vehicule {
   /** Hauteur à vide du véhicule, en mm */
   hauteurMm: number;
   /** D'où vient la hauteur */
-  source: 'wikidata' | 'manuel';
-  /** Élément Wikidata du modèle choisi dans la liste, s'il y en a un */
+  source: 'wikidata' | 'complement' | 'manuel';
+  /** Identifiant du modèle choisi dans la liste (Qid Wikidata, éventuellement « :version »), s'il y en a un */
   wikidata?: string | null;
   /** Hauteur ajoutée par les accessoires de toit, en cm */
   accessoiresCm: number;
   ajouteLe: string;
 }
+
+export const LIBELLES_SOURCE_HAUTEUR: Record<Vehicule['source'], string> = {
+  wikidata: 'Hauteur Wikidata',
+  complement: 'Hauteur fiche constructeur',
+  manuel: 'Hauteur saisie',
+};
 
 /** Valeurs indicatives proposées pour les accessoires de toit (modifiables) */
 export const ACCESSOIRES = [

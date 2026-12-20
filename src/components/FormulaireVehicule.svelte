@@ -4,7 +4,7 @@
   // 2. hauteur, accessoires de toit et nom.
   import { onMount, tick } from 'svelte';
   import EnTeteEcran from './EnTeteEcran.svelte';
-  import { chargerCatalogue, rechercher, type ModeleCatalogue } from '../lib/catalogue.ts';
+  import { chargerCatalogue, qidWikidata, rechercher, type ModeleCatalogue } from '../lib/catalogue.ts';
   import { enregistrer, garage } from '../lib/garage.svelte.ts';
   import {
     ACCESSOIRES,
@@ -46,8 +46,8 @@
   const totalMm = $derived(
     !erreurH && !erreurA ? Math.round(hauteurLue! * 10) + Math.round(accessoiresLus! * 10) : null,
   );
-  /** La hauteur saisie est-elle encore celle de Wikidata ? */
-  const hauteurWikidata = $derived(
+  /** La hauteur saisie est-elle encore celle du catalogue (Wikidata ou fiche constructeur) ? */
+  const hauteurCatalogue = $derived(
     modele?.hauteurMm != null && hauteurLue != null && Math.round(hauteurLue * 10) === modele.hauteurMm,
   );
 
@@ -88,7 +88,7 @@
       id: existant?.id ?? nouvelId(),
       nom: nom.trim(),
       hauteurMm: Math.round(hauteurLue! * 10),
-      source: hauteurWikidata ? 'wikidata' : 'manuel',
+      source: hauteurCatalogue ? (modele!.complement ? 'complement' : 'wikidata') : 'manuel',
       wikidata: modele?.id ?? null,
       accessoiresCm: accessoiresLus!,
       ajouteLe: existant?.ajouteLe ?? new Date().toISOString(),
@@ -175,7 +175,7 @@
             <p>Wikidata ne connaît pas encore la hauteur de ce modèle.</p>
             <p class="aide">
               Tu la trouveras dans la notice ou sur la fiche technique du constructeur (« hauteur hors tout »).
-              <a href={`https://www.wikidata.org/wiki/${modele.id}`} target="_blank" rel="noopener">
+              <a href={`https://www.wikidata.org/wiki/${qidWikidata(modele.id)}`} target="_blank" rel="noopener">
                 Tu peux aussi l’ajouter sur Wikidata
               </a>
               pour en faire profiter tout le monde.
@@ -195,8 +195,8 @@
           />
           {#if tentative && erreurH}<span class="erreur-champ">{erreurH}</span>{/if}
           <span id="aide-hauteur" class="aide">
-            {#if hauteurWikidata}
-              Valeur Wikidata pour ce modèle. Elle peut varier selon la version : vérifie dans ta notice en cas de doute.
+            {#if hauteurCatalogue}
+              {modele?.complement ? 'Valeur de la fiche constructeur.' : 'Valeur Wikidata pour ce modèle.'} Elle peut varier selon la version : vérifie dans ta notice en cas de doute.
             {:else}
               Hauteur à vide, sans rien sur le toit. Exemple : 1,82 m → 182.
             {/if}
