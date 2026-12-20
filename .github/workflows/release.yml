@@ -1,0 +1,28 @@
+name: Release GitHub
+
+# À chaque tag de version (v0.2.0…), crée la Release GitHub avec la note
+# tirée de CHANGELOG.md. Échoue si package.json ne porte pas la version du tag.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Note de version
+        run: node scripts/release-notes.ts "${GITHUB_REF_NAME#v}" --verifier > notes.md
+
+      - name: Création de la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "Portik ${GITHUB_REF_NAME#v}" --notes-file notes.md

@@ -120,6 +120,11 @@ Le projet est prêt pour [Capacitor](https://capacitorjs.com), sans l'utiliser p
 Le moment venu : `npm i @capacitor/core @capacitor/cli @capacitor/android`, `npx cap init Portik <id> --web-dir dist`,
 puis `npx cap add android`.
 
+## Contribuer
+
+Les conventions (Conventional Commits en français, journal des modifications, publication des versions) sont
+décrites dans [CONTRIBUTING.md](CONTRIBUTING.md). L’historique des versions est dans [CHANGELOG.md](CHANGELOG.md).
+
 ## Licence
 
 Code sous licence [MIT](LICENSE). Données : voir [Sources des données et licences](#sources-des-données-et-licences).

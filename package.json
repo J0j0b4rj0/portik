@@ -13,7 +13,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "icons": "node scripts/icons.mjs",
-    "data:parkings": "node scripts/parkings/index.ts"
+    "data:parkings": "node scripts/parkings/index.ts",
+    "release:notes": "node scripts/release-notes.ts"
   },
   "dependencies": {
     "maplibre-gl": "^6.21.0"

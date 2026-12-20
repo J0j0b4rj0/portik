@@ -1,0 +1,55 @@
+# Journal des modifications
+
+Toutes les évolutions notables de Portik sont consignées ici.
+
+Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet suit le
+[versionnage sémantique](https://semver.org/lang/fr/).
+
+Ce fichier alimente l'écran « Nouveautés » de l'appli et les notes des Releases GitHub. Les sections
+« Ajouté », « Modifié », « Corrigé » et « Supprimé » s'adressent aux utilisateurs ; la section « Technique »
+n'apparaît que sur GitHub.
+
+## [Non publié]
+
+### Ajouté
+
+- Écran « Nouveautés » dans « À propos », affiché aussi une fois après chaque mise à jour.
+
+### Corrigé
+
+- Dans la liste et dans « À propos », le contenu ne passe plus sous la barre « Portik » quand on fait défiler.
+
+### Technique
+
+- Numéros de version, Conventional Commits en français, journal des modifications et Release GitHub
+  automatique à chaque tag `v*`.
+- Actions GitHub de déploiement passées sous Node 24 (`configure-pages` v6, `upload-pages-artifact` v5,
+  `deploy-pages` v5).
+
+## [0.1.0] - 2026-12-20
+
+Première version : carte et liste des parkings de Bordeaux Métropole.
+
+### Ajouté
+
+- Carte des parkings de Bordeaux Métropole, avec la hauteur limite affichée sous chaque parking.
+- Fiche détaillée qui monte du bas de l'écran : on la glisse vers le haut pour l'agrandir, vers le bas pour la
+  fermer.
+- Hauteur standard et hauteur de la zone haute quand elle existe, avec un avertissement si les données sont
+  incohérentes.
+- Places libres en direct, rafraîchies chaque minute.
+- Tarifs, abonnement, capacité, places PMR, durée maximale, exploitant, source et date de chaque donnée.
+- Liste des parkings avec recherche et tri par nom, places libres ou hauteur.
+- Localisation sur la carte.
+- Application installable (Android et iOS) qui fonctionne en partie hors ligne.
+- Écran « À propos » avec la version, les sources des données et leurs licences.
+
+### Technique
+
+- Svelte 5, Vite, TypeScript, MapLibre GL avec les tuiles OpenFreeMap.
+- Données Bordeaux Métropole et OpenStreetMap (Overpass) récupérées en CI, rapprochées et servies en JSON
+  statique ; l'instantané commité sert de secours si une source est indisponible.
+- Déploiement GitHub Pages à chaque push et chaque lundi.
+
+[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/J0j0b4rj0/portik/releases/tag/v0.1.0
