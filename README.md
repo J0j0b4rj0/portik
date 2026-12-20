@@ -67,11 +67,17 @@ npm run build          # build de production dans dist/
 
 ```sh
 npm run data:parkings  # régénère public/data/parkings-bordeaux.json
+npm run data:voitures  # modèles et hauteurs depuis Wikidata (~10 min)
 ```
 
 Le script interroge Bordeaux Métropole et Overpass, rapproche les deux sources (la donnée de la collectivité
 prime, OSM complète) et écrit un JSON statique. Le téléphone n'interroge jamais Overpass : seul le flux des places
 libres est appelé en direct. Si une source est indisponible, l'instantané existant est conservé.
+
+Les voitures viennent de Wikidata, interrogé par lots de marques (bascule entre query.wikidata.org,
+query-next et QLever en cas d'erreur). Un workflow mensuel ouvre une Pull Request à relire. Environ 28 % des
+modèles ont une hauteur sur Wikidata : les autres restent proposés, avec une saisie manuelle de la hauteur.
+Une hauteur manque ? Ajoute-la sur Wikidata (propriété P2048).
 
 ### Icônes
 

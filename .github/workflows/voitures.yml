@@ -1,0 +1,56 @@
+name: Mise à jour des voitures (Wikidata)
+
+# Le 1er de chaque mois, récupère les modèles et hauteurs depuis Wikidata
+# et ouvre une Pull Request à relire (rien n'est fusionné automatiquement).
+# Prérequis : Settings → Actions → General →
+#   « Allow GitHub Actions to create and approve pull requests ».
+on:
+  schedule:
+    - cron: '23 5 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: voitures
+  cancel-in-progress: false
+
+jobs:
+  voitures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      # Le script n'utilise aucune dépendance npm : pas besoin de npm ci
+      - name: Récupération depuis Wikidata
+        run: node scripts/fetch-cars.ts --resume "$RUNNER_TEMP/resume.md"
+
+      - name: Pull Request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data/voitures-wikidata.json; then
+            echo "Aucun changement de modèle ni de hauteur : pas de Pull Request."
+            exit 0
+          fi
+          BRANCHE="donnees/voitures-$(date -u +%Y-%m)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCHE"
+          git add data/voitures-wikidata.json public/data/voitures.json
+          git commit -m "data(voitures): mise à jour mensuelle depuis Wikidata"
+          git push --force origin "$BRANCHE"
+          if gh pr view "$BRANCHE" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$BRANCHE" --body-file "$RUNNER_TEMP/resume.md"
+          else
+            gh pr create --head "$BRANCHE" --base main \
+              --title "data(voitures): mise à jour mensuelle depuis Wikidata" \
+              --body-file "$RUNNER_TEMP/resume.md"
+          fi

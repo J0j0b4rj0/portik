@@ -22,6 +22,11 @@ n'apparaît que sur GitHub.
 - Les mises à jour sont aussi cherchées quand on revient sur l'appli, et toutes les heures tant qu'elle reste
   ouverte.
 
+### Technique
+
+- Base des modèles de voitures récupérée depuis Wikidata par `scripts/fetch-cars.ts` : requêtes par lots de
+  marques, bascule entre query.wikidata.org, query-next et QLever, Pull Request mensuelle à relire.
+
 ## [0.2.0] - 2026-12-20
 
 Les nouveautés de chaque version sont désormais présentées dans l'appli.
