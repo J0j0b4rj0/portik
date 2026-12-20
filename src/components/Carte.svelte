@@ -8,7 +8,7 @@
     type MapLayerMouseEvent,
     type MapMouseEvent,
   } from 'maplibre-gl';
-  import type { FeatureCollection } from 'geojson';
+  import type { FeatureCollection, Point } from 'geojson';
   import 'maplibre-gl/dist/maplibre-gl.css';
   // MapLibre 6 charge son worker à côté de son propre fichier : une fois le code
   // regroupé par Vite, ce chemin n'existe plus, on le fournit donc explicitement.
@@ -39,6 +39,12 @@
   setWorkerUrl(urlWorker);
 
   const STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+  /** Jusqu'à ce zoom, les parkings proches sont regroupés en bulles */
+  const GROUPES_ZOOM_MAX = 13;
+  /** Pastilles de hauteur à partir de ce zoom (bulles alors séparées) */
+  const PASTILLES_ZOOM_MIN = 14;
+  /** Hors bulles : seuls les parkings individuels */
+  const INDIVIDUELS: ['!', ['has', string]] = ['!', ['has', 'point_count']];
 
   const libelleHauteur = (limiteMm: number | null) =>
     limiteMm == null ? '' : (limiteMm / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m';
@@ -89,7 +95,42 @@
         const { image, options } = dessinerPastille(s);
         c.addImage(`pastille-${s}`, image, options);
       }
-      c.addSource('parkings', { type: 'geojson', data: geojson(parkings, vehiculeMm) });
+      c.addSource('parkings', {
+        type: 'geojson',
+        data: geojson(parkings, vehiculeMm),
+        cluster: true,
+        clusterMaxZoom: GROUPES_ZOOM_MAX,
+        clusterRadius: 42,
+        // Couleur d'une bulle : le meilleur statut du groupe (rang le plus bas)
+        clusterProperties: { meilleur: ['min', ['get', 'rang']] },
+      });
+      // Bulles : nombre de parkings, couleur du meilleur statut ; elles s'ouvrent en zoomant
+      c.addLayer({
+        id: 'groupes',
+        type: 'circle',
+        source: 'parkings',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': ['match', ['get', 'meilleur'], 0, COULEURS.vert, 1, COULEURS.orange, 2, COULEURS.rouge, COULEURS.gris],
+          'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 30, 25],
+          'circle-stroke-width': 3,
+          'circle-stroke-color': '#fff',
+        },
+      });
+      c.addLayer({
+        id: 'groupes-nombre',
+        type: 'symbol',
+        source: 'parkings',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': ['get', 'point_count_abbreviated'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 14,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+        },
+        paint: { 'text-color': '#fff' },
+      });
       c.addLayer({
         id: 'selection',
         type: 'circle',
@@ -103,6 +144,7 @@
         type: 'symbol',
         source: 'parkings',
         minzoom: 15.5,
+        filter: INDIVIDUELS,
         layout: {
           'symbol-sort-key': ['get', 'rang'],
           'text-field': ['get', 'nom'],
@@ -122,6 +164,7 @@
         id: 'parkings',
         type: 'symbol',
         source: 'parkings',
+        filter: INDIVIDUELS,
         layout: {
           'symbol-sort-key': ['-', 3, ['get', 'rang']],
           'icon-image': ['concat', 'parking-', ['get', 'statut']],
@@ -137,8 +180,8 @@
         id: 'pastilles',
         type: 'symbol',
         source: 'parkings',
-        minzoom: 12.5,
-        filter: ['!=', ['get', 'hauteur'], ''],
+        minzoom: PASTILLES_ZOOM_MIN,
+        filter: ['all', INDIVIDUELS, ['!=', ['get', 'hauteur'], '']],
         layout: {
           'symbol-sort-key': ['get', 'rang'],
           'text-field': ['get', 'hauteur'],
@@ -162,8 +205,18 @@
         c.on('mouseenter', couche, () => (c.getCanvas().style.cursor = 'pointer'));
         c.on('mouseleave', couche, () => (c.getCanvas().style.cursor = ''));
       }
+      // Appui sur une bulle : zoom juste assez pour la séparer
+      c.on('click', 'groupes', async (e: MapLayerMouseEvent) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const source = c.getSource('parkings') as GeoJSONSource;
+        const zoom = await source.getClusterExpansionZoom(f.properties.cluster_id);
+        c.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: zoom + 0.2, duration: 400 });
+      });
+      c.on('mouseenter', 'groupes', () => (c.getCanvas().style.cursor = 'pointer'));
+      c.on('mouseleave', 'groupes', () => (c.getCanvas().style.cursor = ''));
       c.on('click', (e: MapMouseEvent) => {
-        if (!c.queryRenderedFeatures(e.point, { layers: cliquables }).length) onselect(null);
+        if (!c.queryRenderedFeatures(e.point, { layers: [...cliquables, 'groupes'] }).length) onselect(null);
       });
       // Gestes de l'utilisateur (les mouvements programmés n'ont pas d'originalEvent)
       c.on('dragstart', () => ondeplacement?.());
