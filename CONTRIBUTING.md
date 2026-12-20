@@ -53,8 +53,8 @@ Chaque changement visible par les utilisateurs s'ajoute dans [CHANGELOG.md](CHAN
 
 ## Publier une version
 
-Le projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Avant la 1.0, chaque étape du projet
-donne une version mineure (0.2.0 pour l'étape 2, etc.).
+Le projet suit le [versionnage sémantique](https://semver.org/lang/fr/). Avant la 1.0, chaque nouvelle fonctionnalité
+donne une version mineure, chaque correction seule une version corrective.
 
 1. Dans `CHANGELOG.md`, renommer `## [Non publié]` en `## [x.y.z] - AAAA-MM-JJ`, ajouter une nouvelle section
    `## [Non publié]` vide au-dessus et mettre à jour les liens de comparaison en bas du fichier.

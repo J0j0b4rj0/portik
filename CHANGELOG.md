@@ -11,6 +11,10 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+## [0.2.0] - 2026-12-20
+
+Les nouveautés de chaque version sont désormais présentées dans l'appli.
+
 ### Ajouté
 
 - Écran « Nouveautés » dans « À propos », affiché aussi une fois après chaque mise à jour.
@@ -51,5 +55,6 @@ Première version : carte et liste des parkings de Bordeaux Métropole.
   statique ; l'instantané commité sert de secours si une source est indisponible.
 - Déploiement GitHub Pages à chaque push et chaque lundi.
 
-[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.1.0...HEAD
+[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/J0j0b4rj0/portik/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/J0j0b4rj0/portik/releases/tag/v0.1.0
