@@ -1,0 +1,95 @@
+<script lang="ts">
+  // Menu Paramètres. Étape 2 : garage et À propos ; Sauvegarde et Installer
+  // arrivent ensuite, Apparence à l'étape 3.
+  import EnTeteEcran from './EnTeteEcran.svelte';
+  import { garage, vehiculeActif } from '../lib/garage.svelte.ts';
+  import { hauteurTotaleMm, formatMetres } from '../lib/vehicule.ts';
+  import { naviguer } from '../lib/route.svelte.ts';
+  import { VERSION } from '../lib/version.ts';
+
+  const actif = $derived(vehiculeActif());
+  const resumeGarage = $derived(
+    actif
+      ? `${actif.nom} · ${formatMetres(hauteurTotaleMm(actif))}`
+      : garage.vehicules.length
+        ? 'Aucun véhicule choisi'
+        : 'Ajoute ta voiture',
+  );
+
+  const entrees = $derived([
+    { chemin: 'parametres/garage', icone: '🚗', titre: 'Mon garage', detail: resumeGarage },
+    { chemin: 'parametres/apropos', icone: 'ⓘ', titre: 'À propos', detail: `Version ${VERSION}, sources, licences` },
+  ]);
+</script>
+
+<div class="ecran">
+  <div class="ecran-contenu">
+    <EnTeteEcran titre="Paramètres" />
+    <ul>
+      {#each entrees as e (e.chemin)}
+        <li>
+          <button onclick={() => naviguer(e.chemin)}>
+            <span class="icone" aria-hidden="true">{e.icone}</span>
+            <span class="textes">
+              <strong>{e.titre}</strong>
+              <span>{e.detail}</span>
+            </span>
+            <span class="chevron" aria-hidden="true">›</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+  </div>
+</div>
+
+<style>
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--bordure);
+  }
+  li + li {
+    border-top: 1px solid var(--bordure);
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 14px;
+    border: 0;
+    background: var(--fond);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--fond-doux);
+  }
+  .icone {
+    font-size: 22px;
+    width: 28px;
+    text-align: center;
+  }
+  .textes {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+  .textes span {
+    font-size: 13px;
+    color: var(--texte-doux);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chevron {
+    font-size: 24px;
+    color: var(--texte-doux);
+  }
+</style>

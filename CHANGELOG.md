@@ -13,6 +13,11 @@ n'apparaît que sur GitHub.
 
 ### Ajouté
 
+- Menu « Paramètres », qui remplace l'onglet « À propos » (désormais dans ce menu).
+- « Mon garage » : ajout de véhicules depuis une liste de plus de 13 000 modèles (Wikidata), ou saisie manuelle
+  de la hauteur ; accessoires de toit (barres, coffre, vélos) ; choix du véhicule utilisé. Tout reste sur le
+  téléphone.
+- Le bouton retour du téléphone fonctionne dans les écrans de l'appli.
 - Bandeau « Nouvelle version disponible » avec un bouton « Mettre à jour » ; les nouveautés s'affichent juste
   après.
 

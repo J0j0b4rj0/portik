@@ -36,3 +36,105 @@ a {
 button {
   color: inherit;
 }
+
+/* ——— Éléments communs des écrans (Paramètres, garage…) ——— */
+
+.ecran {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+.ecran-contenu {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 12px;
+  background: var(--fond);
+  color: var(--texte);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bouton-principal {
+  border-color: var(--bleu);
+  background: var(--bleu);
+  color: #fff;
+}
+
+.bouton-danger {
+  border-color: #c0281c;
+  color: #c0281c;
+}
+
+.bouton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.bouton-large {
+  width: 100%;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.champ > span:first-child {
+  font-weight: 600;
+}
+
+.champ input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 10px;
+  font: inherit;
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.champ input[aria-invalid='true'] {
+  border-color: #c0281c;
+}
+
+.aide {
+  font-size: 13px;
+  color: var(--texte-doux);
+}
+
+.erreur-champ {
+  font-size: 13px;
+  color: #c0281c;
+}
+
+.encart {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--fond-doux);
+}
+
+.encart-info {
+  background: #eaf1ff;
+  color: #133a8a;
+}
+
+.encart-attention {
+  background: #fff6e5;
+  color: #6b4500;
+}

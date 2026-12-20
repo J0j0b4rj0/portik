@@ -4,12 +4,14 @@
   import { COMMIT, DATE_BUILD, DEPOT, VERSION } from '../lib/version.ts';
   import { historique } from '../lib/nouveautes.ts';
   import ListeNouveautes from './ListeNouveautes.svelte';
+  import EnTeteEcran from './EnTeteEcran.svelte';
 
   let { sources = [] }: { sources?: DatasetSource[] } = $props();
   const [derniere, ...precedentes] = historique;
 </script>
 
 <div class="apropos">
+  <EnTeteEcran titre="À propos" parent="parametres" />
   <img src="./icons/logo-512.png" alt="Portik" width="140" height="140" />
   <p class="version">Version {VERSION} <span>({COMMIT} · {formatDate(DATE_BUILD)})</span></p>
   <p>
@@ -60,7 +62,7 @@
   .apropos {
     height: 100%;
     overflow-y: auto;
-    padding: 8px 20px calc(40px + env(safe-area-inset-bottom, 0px));
+    padding: 0 16px calc(40px + env(safe-area-inset-bottom, 0px));
     max-width: 640px;
     margin: 0 auto;
     line-height: 1.5;

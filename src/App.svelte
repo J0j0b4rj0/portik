@@ -6,6 +6,9 @@
   import FicheParking from './components/FicheParking.svelte';
   import ListeParkings from './components/ListeParkings.svelte';
   import APropos from './components/APropos.svelte';
+  import Parametres from './components/Parametres.svelte';
+  import EcranGarage from './components/EcranGarage.svelte';
+  import FormulaireVehicule from './components/FormulaireVehicule.svelte';
   import DialogueNouveautes from './components/DialogueNouveautes.svelte';
   import BandeauMiseAJour from './components/BandeauMiseAJour.svelte';
   import type { Version } from './lib/changelog.ts';
@@ -13,12 +16,15 @@
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
   import { chargerEtats, chargerZone, ZONES } from './lib/parkings.ts';
   import { LIBELLES_TYPE } from './lib/format.ts';
+  import { chargerGarage } from './lib/garage.svelte.ts';
+  import { naviguer, onglet, route, type Onglet } from './lib/route.svelte.ts';
 
-  type Vue = 'carte' | 'liste' | 'apropos';
   const zone = ZONES[0];
   const RAFRAICHISSEMENT_MS = 60_000;
 
-  let vue = $state<Vue>('carte');
+  const vue = $derived(onglet());
+  /** Écran affiché dans l'onglet Paramètres : « parametres/garage/modifier/<id> » → [garage, modifier, id] */
+  const sousRoute = $derived(vue === 'parametres' ? route.segments.slice(1) : []);
   let dataset = $state<ParkingDataset | null>(null);
   let erreur = $state<string | null>(null);
   let etats = $state<Record<string, EtatDirect>>({});
@@ -53,6 +59,7 @@
 
   onMount(() => {
     const debut = performance.now();
+    chargerGarage();
     charger().finally(() => {
       // Écran de démarrage visible au moins 600 ms, pour éviter un flash
       setTimeout(() => (demarrage = false), Math.max(0, 600 - (performance.now() - debut)));
@@ -67,7 +74,7 @@
   });
 
   function choisirDepuisListe(id: string) {
-    vue = 'carte';
+    naviguer('carte');
     selection = id;
     requestAnimationFrame(() => carte?.redimensionner());
   }
@@ -92,8 +99,20 @@
 
   {#if vue === 'liste'}
     <div class="panneau"><ListeParkings {parkings} {etats} onselect={choisirDepuisListe} /></div>
-  {:else if vue === 'apropos'}
-    <div class="panneau"><APropos sources={dataset?.sources} /></div>
+  {:else if vue === 'parametres'}
+    <div class="panneau">
+      {#if sousRoute[0] === 'garage' && sousRoute[1] === 'ajouter'}
+        <FormulaireVehicule />
+      {:else if sousRoute[0] === 'garage' && sousRoute[1] === 'modifier' && sousRoute[2]}
+        {#key sousRoute[2]}<FormulaireVehicule idModifie={sousRoute[2]} />{/key}
+      {:else if sousRoute[0] === 'garage'}
+        <EcranGarage />
+      {:else if sousRoute[0] === 'apropos'}
+        <APropos sources={dataset?.sources} />
+      {:else}
+        <Parametres />
+      {/if}
+    </div>
   {/if}
 
   {#if erreur}
@@ -119,15 +138,15 @@
 </BottomSheet>
 
 <nav class="onglets" aria-label="Navigation">
-  <button class:actif={vue === 'carte'} onclick={() => (vue = 'carte')} aria-current={vue === 'carte' ? 'page' : undefined}>
-    <span aria-hidden="true">🗺️</span>Carte
-  </button>
-  <button class:actif={vue === 'liste'} onclick={() => (vue = 'liste')} aria-current={vue === 'liste' ? 'page' : undefined}>
-    <span aria-hidden="true">☰</span>Liste
-  </button>
-  <button class:actif={vue === 'apropos'} onclick={() => (vue = 'apropos')} aria-current={vue === 'apropos' ? 'page' : undefined}>
-    <span aria-hidden="true">ⓘ</span>À propos
-  </button>
+  {#each [['carte', '🗺️', 'Carte'], ['liste', '☰', 'Liste'], ['parametres', '⚙️', 'Paramètres']] as [cible, icone, libelle] (cible)}
+    <button
+      class:actif={vue === cible}
+      onclick={() => naviguer(cible as Onglet)}
+      aria-current={vue === cible ? 'page' : undefined}
+    >
+      <span aria-hidden="true">{icone}</span>{libelle}
+    </button>
+  {/each}
 </nav>
 
 <BandeauMiseAJour />
