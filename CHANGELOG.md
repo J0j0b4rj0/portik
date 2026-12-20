@@ -27,6 +27,9 @@ n'apparaît que sur GitHub.
   manque, et la zone haute quand elle permet peut-être d'entrer.
 - Dans la liste : les parkings où l'on passe en premier, et un filtre « seulement où je passe ».
 - Le véhicule utilisé est affiché en haut de la carte ; un appui permet d'en changer.
+- Depuis la fiche d'un parking : corriger sa hauteur max pour soi (ou indiquer « pas de limite »), avec une note,
+  ou masquer le parking. Les corrections restent sur le téléphone et se retrouvent dans Paramètres › Mes
+  corrections, où l'on peut les annuler ou réafficher un parking masqué.
 - La fiche d'un parking a trois crans : barre réduite (nom, hauteur, places libres), mi-hauteur et plein
   écran. Elle s'ouvre à mi-hauteur, se replie quand on déplace la carte, et se ferme en la glissant vers le bas
   depuis la barre réduite.

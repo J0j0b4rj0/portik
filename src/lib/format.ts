@@ -34,6 +34,7 @@ export const LIBELLES_SOURCE: Record<string, string> = {
   osm: 'OpenStreetMap',
   'transport-data-gouv': 'transport.data.gouv.fr',
   bnls: 'BNLS',
+  utilisateur: 'Ta correction',
 };
 
 /** Lien vers l'objet dans sa source, quand il existe */

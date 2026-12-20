@@ -2,6 +2,7 @@
 // Rien n'est envoyé à un serveur.
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Vehicule } from './vehicule.ts';
+import type { Correction } from './corrections.ts';
 
 interface SchemaPortik extends DBSchema {
   vehicules: { key: string; value: Vehicule };
@@ -9,24 +10,43 @@ interface SchemaPortik extends DBSchema {
   reglages: { key: string; value: unknown };
   /** Étape 3 : parkings et villes favoris */
   favoris: { key: string; value: { id: string; type: 'parking' | 'ville'; [champ: string]: unknown } };
+  /** Hauteurs corrigées et parkings masqués par l'utilisateur */
+  corrections: { key: string; value: Correction };
 }
 
 const NOM_BASE = 'portik';
-const VERSION_BASE = 1;
+const VERSION_BASE = 2;
 
 let base: Promise<IDBPDatabase<SchemaPortik>> | null = null;
 
 function ouvrir(): Promise<IDBPDatabase<SchemaPortik>> {
   base ??= openDB<SchemaPortik>(NOM_BASE, VERSION_BASE, {
-    upgrade(db) {
-      // Version 1 : création des magasins. Les versions suivantes ajouteront
-      // ici leurs migrations, sans jamais effacer les données existantes.
-      db.createObjectStore('vehicules', { keyPath: 'id' });
-      db.createObjectStore('reglages');
-      db.createObjectStore('favoris', { keyPath: 'id' });
+    // Migrations successives : chaque version ajoute ce qui lui manque, sans
+    // jamais effacer les données déjà enregistrées sur le téléphone.
+    upgrade(db, ancienneVersion) {
+      if (ancienneVersion < 1) {
+        db.createObjectStore('vehicules', { keyPath: 'id' });
+        db.createObjectStore('reglages');
+        db.createObjectStore('favoris', { keyPath: 'id' });
+      }
+      if (ancienneVersion < 2) {
+        db.createObjectStore('corrections', { keyPath: 'id' });
+      }
     },
   });
   return base;
+}
+
+export async function listerCorrections(): Promise<Correction[]> {
+  return (await ouvrir()).getAll('corrections');
+}
+
+export async function enregistrerCorrection(c: Correction): Promise<void> {
+  await (await ouvrir()).put('corrections', JSON.parse(JSON.stringify(c)));
+}
+
+export async function supprimerCorrection(id: string): Promise<void> {
+  await (await ouvrir()).delete('corrections', id);
 }
 
 export async function listerVehicules(): Promise<Vehicule[]> {

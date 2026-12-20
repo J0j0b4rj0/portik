@@ -5,6 +5,7 @@
   import { garage, vehiculeActif } from '../lib/garage.svelte.ts';
   import { hauteurTotaleMm, formatMetres } from '../lib/vehicule.ts';
   import { naviguer } from '../lib/route.svelte.ts';
+  import { corrections } from '../lib/corrections.svelte.ts';
   import { VERSION } from '../lib/version.ts';
 
   const actif = $derived(vehiculeActif());
@@ -16,8 +17,16 @@
         : 'Ajoute ta voiture',
   );
 
+  const resumeCorrections = $derived.by(() => {
+    const n = corrections.liste.length;
+    const masques = corrections.liste.filter((c) => c.masque).length;
+    if (!n) return 'Hauteurs corrigées, parkings masqués';
+    return `${n} correction${n > 1 ? 's' : ''}` + (masques ? ` · ${masques} parking${masques > 1 ? 's' : ''} masqué${masques > 1 ? 's' : ''}` : '');
+  });
+
   const entrees = $derived([
     { chemin: 'parametres/garage', icone: '🚗', titre: 'Mon garage', detail: resumeGarage },
+    { chemin: 'parametres/corrections', icone: '✏️', titre: 'Mes corrections', detail: resumeCorrections },
     { chemin: 'parametres/apropos', icone: 'ⓘ', titre: 'À propos', detail: `Version ${VERSION}, sources, licences` },
   ]);
 </script>

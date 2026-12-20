@@ -9,6 +9,9 @@
   import Parametres from './components/Parametres.svelte';
   import EcranGarage from './components/EcranGarage.svelte';
   import FormulaireVehicule from './components/FormulaireVehicule.svelte';
+  import EcranCorrections from './components/EcranCorrections.svelte';
+  import { appliquerCorrections } from './lib/corrections.ts';
+  import { chargerCorrections, correctionDe, corrections } from './lib/corrections.svelte.ts';
   import DialogueNouveautes from './components/DialogueNouveautes.svelte';
   import BandeauMiseAJour from './components/BandeauMiseAJour.svelte';
   import BarreVehicule from './components/BarreVehicule.svelte';
@@ -42,7 +45,9 @@
   /** Nouveautés à afficher une fois après une mise à jour */
   let nouveautes = $state<Version[]>(nouveautesAuDemarrage());
 
-  const parkings = $derived(dataset?.parkings ?? []);
+  /** Parkings affichés : données ouvertes, corrigées par l'utilisateur (hauteurs, masqués) */
+  const parkings = $derived(appliquerCorrections(dataset?.parkings ?? [], corrections.liste).visibles);
+  const idsConnus = $derived(new Set((dataset?.parkings ?? []).map((p) => p.id)));
   const vehiculeMm = $derived(hauteurActiveMm());
   const vehiculeNom = $derived(vehiculeActif()?.nom ?? null);
   const choisi = $derived(parkings.find((p) => p.id === selection) ?? null);
@@ -80,6 +85,7 @@
   onMount(() => {
     const debut = performance.now();
     chargerGarage();
+    chargerCorrections();
     charger().finally(() => {
       // Écran de démarrage visible au moins 600 ms, pour éviter un flash
       setTimeout(() => (demarrage = false), Math.max(0, 600 - (performance.now() - debut)));
@@ -121,6 +127,14 @@
         {#key sousRoute[2]}<FormulaireVehicule idModifie={sousRoute[2]} />{/key}
       {:else if sousRoute[0] === 'garage'}
         <EcranGarage />
+      {:else if sousRoute[0] === 'corrections'}
+        <EcranCorrections
+          connus={idsConnus}
+          onvoir={(id) => {
+            naviguer('carte');
+            selectionner(id);
+          }}
+        />
       {:else if sousRoute[0] === 'apropos'}
         <APropos sources={dataset?.sources} />
       {:else}
@@ -168,7 +182,15 @@
     {/if}
   {/snippet}
   {#if choisi}
-    <FicheParking parking={choisi} etat={etats[choisi.id]} {vehiculeMm} {vehiculeNom} />
+    <FicheParking
+      parking={choisi}
+      etat={etats[choisi.id]}
+      {vehiculeMm}
+      {vehiculeNom}
+      correction={correctionDe(choisi.id)}
+      onmasque={() => (selection = null)}
+      onagrandir={() => (cranFiche = 'plein')}
+    />
   {/if}
 </BottomSheet>
 

@@ -2,7 +2,8 @@
 // Inspiré du schéma Etalab « lieux de stationnement » (transport.data.gouv.fr),
 // simplifié pour l'affichage. Partagé entre l'appli et les scripts de données.
 
-export type SourceId = 'bordeaux-metropole' | 'osm' | 'transport-data-gouv' | 'bnls';
+/** « utilisateur » : correction saisie sur le téléphone, jamais publiée */
+export type SourceId = 'bordeaux-metropole' | 'osm' | 'transport-data-gouv' | 'bnls' | 'utilisateur';
 
 export interface SourceRef {
   id: SourceId;

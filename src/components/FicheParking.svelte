@@ -5,14 +5,19 @@
   import { estPerime } from '../lib/parkings.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import VerdictParking from './VerdictParking.svelte';
+  import CorrectionParking from './CorrectionParking.svelte';
+  import type { Correction } from '../lib/corrections.ts';
 
   interface Props {
     parking: Parking;
     etat?: EtatDirect;
     vehiculeMm: number | null;
     vehiculeNom: string | null;
+    correction: Correction | null;
+    onmasque: () => void;
+    onagrandir: () => void;
   }
-  let { parking: p, etat, vehiculeMm, vehiculeNom }: Props = $props();
+  let { parking: p, etat, vehiculeMm, vehiculeNom, correction, onmasque, onagrandir }: Props = $props();
 
   const h = $derived(p.hauteur);
   const ref = $derived(hauteurReference(h));
@@ -34,6 +39,8 @@
       <div class="detail source">Source : {LIBELLES_SOURCE[h.source]}</div>
     {/if}
   </div>
+
+  <CorrectionParking parking={p} {correction} {onmasque} {onagrandir} />
 
   {#if p.tempsReel}
     <div class="bloc">

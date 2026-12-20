@@ -86,8 +86,8 @@ pour les utilitaires : H1, H2…). Il s'ouvre dans un tableur (UTF-8, séparateu
 ligne, renseigner :
 
 - `hauteur_mm` : hauteur hors tout à vide, en millimètres, sans barres de toit ajoutées ;
-- `source` : lien vers la fiche technique du constructeur ;
-- `date_consultation` : date à laquelle la fiche a été consultée (AAAA-MM-JJ).
+- `source` : lien vers la page consultée (fiche constructeur de préférence, ou site de fiches techniques) ;
+- `date_consultation` : date de consultation (AAAA-MM-JJ ou JJ/MM/AAAA).
 
 À chaque déploiement, les lignes remplies sont fusionnées avec Wikidata (la hauteur la plus grande l'emporte,
 par prudence) ; un modèle décrit par plusieurs lignes apparaît dans le garage avec une entrée par version. Une
