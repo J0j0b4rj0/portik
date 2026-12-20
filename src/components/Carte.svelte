@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import {
     GeolocateControl,
     Map as CarteML,
@@ -27,8 +27,10 @@
     /** Hauteur (px) cachée en bas par la bottom sheet, pour recentrer au-dessus */
     margeBas?: number;
     onselect: (id: string | null) => void;
+    /** L'utilisateur déplace ou zoome la carte à la main */
+    ondeplacement?: () => void;
   }
-  let { parkings, zone, selection, vehiculeMm, margeBas = 0, onselect }: Props = $props();
+  let { parkings, zone, selection, vehiculeMm, margeBas = 0, onselect, ondeplacement }: Props = $props();
 
   let conteneur: HTMLDivElement;
   let carte: CarteML | undefined;
@@ -163,6 +165,11 @@
       c.on('click', (e: MapMouseEvent) => {
         if (!c.queryRenderedFeatures(e.point, { layers: cliquables }).length) onselect(null);
       });
+      // Gestes de l'utilisateur (les mouvements programmés n'ont pas d'originalEvent)
+      c.on('dragstart', () => ondeplacement?.());
+      c.on('zoomstart', (e) => {
+        if (e.originalEvent) ondeplacement?.();
+      });
       prete = true;
     });
     return () => c.remove();
@@ -174,18 +181,26 @@
 
   $effect(() => {
     if (!prete) return;
-    carte!.setFilter('selection', ['==', ['get', 'id'], selection ?? '']);
-    const p = selection && parkings.find((x) => x.id === selection);
-    if (p) {
-      carte!.easeTo({
+    const id = selection;
+    carte!.setFilter('selection', ['==', ['get', 'id'], id ?? '']);
+    // On recentre seulement quand le parking choisi change (jamais quand la fenêtre
+    // change de cran, ce qui annulerait un déplacement de l'utilisateur), après
+    // que la fenêtre a pris sa place à mi-hauteur.
+    if (id) tick().then(() => centrer(id));
+  });
+
+  function centrer(id: string) {
+    const p = parkings.find((x) => x.id === id);
+    if (p && carte) {
+      carte.easeTo({
         center: [p.lon, p.lat],
-        zoom: Math.max(carte!.getZoom(), 15),
+        zoom: Math.max(carte.getZoom(), 15),
         // En plein écran, la feuille couvre presque tout : on plafonne le décalage
         padding: { top: 0, left: 0, right: 0, bottom: Math.min(margeBas, conteneur.clientHeight * 0.6) },
         duration: 500,
       });
     }
-  });
+  }
 
   /** Recentre la carte (après un retour depuis la liste, la taille a pu changer) */
   export function redimensionner() {

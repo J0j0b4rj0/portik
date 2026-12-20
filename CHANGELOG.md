@@ -25,11 +25,15 @@ n'apparaît que sur GitHub.
   manque, et la zone haute quand elle permet peut-être d'entrer.
 - Dans la liste : les parkings où l'on passe en premier, et un filtre « seulement où je passe ».
 - Le véhicule utilisé est affiché en haut de la carte ; un appui permet d'en changer.
+- La fiche d'un parking a trois crans : barre réduite (nom, hauteur, places libres), mi-hauteur et plein
+  écran. Elle s'ouvre à mi-hauteur, se replie quand on déplace la carte, et se ferme en la glissant vers le bas
+  depuis la barre réduite.
 - Bandeau « Nouvelle version disponible » avec un bouton « Mettre à jour » ; les nouveautés s'affichent juste
   après.
 
 ### Modifié
 
+- La fiche d'un parking s'arrête au-dessus de la barre d'onglets, qui reste utilisable.
 - L'appli ne se recharge plus d'elle-même en cours d'utilisation quand une nouvelle version arrive.
 - Les mises à jour sont aussi cherchées quand on revient sur l'appli, et toutes les heures tant qu'elle reste
   ouverte.

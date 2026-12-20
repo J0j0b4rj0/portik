@@ -1,35 +1,48 @@
 <script lang="ts">
-  // Fenêtre qui monte du bas, façon Uber : deux crans (mi-hauteur, plein écran),
-  // on glisse vers le haut pour agrandir, vers le bas pour réduire ou fermer.
-  // À mi-hauteur toute la fenêtre se glisse ; en plein écran le contenu défile
-  // et on glisse par la poignée / l'en-tête.
+  // Fenêtre qui monte du bas, façon Uber, à trois crans :
+  //  - réduit : seulement l'en-tête (nom, hauteur, places libres) ;
+  //  - mi-hauteur : cran d'ouverture ;
+  //  - plein écran : le contenu défile.
+  // On glisse vers le haut pour agrandir, vers le bas pour réduire ; vers le bas
+  // depuis le cran réduit, la fenêtre se ferme. Elle s'arrête au-dessus de la barre
+  // d'onglets, qui reste utilisable.
   import type { Snippet } from 'svelte';
 
-  type Cran = 'mi' | 'plein';
+  type Cran = 'reduit' | 'mi' | 'plein';
   interface Props {
     ouvert: boolean;
     onclose: () => void;
+    /** Cran courant, piloté aussi par l'appli (ouverture à mi-hauteur, repli quand la carte bouge) */
+    cran?: Cran;
     /** Hauteur visible (px) au cran courant, pour que la carte se recentre au-dessus */
     hauteurVisible?: number;
     entete: Snippet;
     children: Snippet;
   }
-  let { ouvert, onclose, hauteurVisible = $bindable(0), entete, children }: Props = $props();
+  let { ouvert, onclose, cran = $bindable('mi'), hauteurVisible = $bindable(0), entete, children }: Props = $props();
 
-  let cran = $state<Cran>('mi');
+  /** Hauteur de la barre d'onglets, au-dessus de laquelle la fenêtre s'arrête */
+  const BARRE_ONGLETS = 56;
+
   let hFenetre = $state(typeof window !== 'undefined' ? window.innerHeight : 800);
+  let margeSure = $state(0); // env(safe-area-inset-bottom), mesurée par une sonde
+  let hTete = $state(72);
   let decalageDrag = $state<number | null>(null);
 
-  // Hauteur totale de la fenêtre et décalage (translateY) de chaque cran
-  const hTotal = $derived(Math.round(hFenetre * 0.92));
-  const decalages = $derived({ plein: 0, mi: hTotal - Math.round(hFenetre * 0.45), ferme: hTotal + 24 });
+  // Hauteur disponible, hauteur totale de la fenêtre et décalage (translateY) de chaque cran
+  const hDispo = $derived(hFenetre - BARRE_ONGLETS - margeSure);
+  const hTotal = $derived(Math.round(hDispo * 0.94));
+  const decalages = $derived({
+    plein: 0,
+    mi: Math.max(0, hTotal - Math.round(hDispo * 0.5)),
+    reduit: Math.max(0, hTotal - hTete),
+    ferme: hTotal + 24,
+  });
   const decalage = $derived(decalageDrag ?? (ouvert ? decalages[cran] : decalages.ferme));
+  const ORDRE = ['plein', 'mi', 'reduit', 'ferme'] as const;
 
   $effect(() => {
     hauteurVisible = ouvert ? hTotal - decalages[cran] : 0;
-  });
-  $effect(() => {
-    if (ouvert) cran = 'mi';
   });
 
   let y0 = 0, d0 = 0, t0 = 0, derniers: [number, number][] = [];
@@ -37,7 +50,7 @@
   function debut(e: PointerEvent) {
     if (e.button !== 0) return;
     const cible = e.target as HTMLElement;
-    if (cible.closest('a, button:not(.poignee), input, select')) return;
+    if (cible.closest('a, button:not(.poignee), input, select, label')) return;
     if (cran === 'plein' && !cible.closest('.tete')) return;
     y0 = e.clientY;
     d0 = decalage;
@@ -56,26 +69,34 @@
     if (derniers.length > 5) derniers.shift();
   }
 
-  function fin() {
+  function fin(e: PointerEvent) {
     if (decalageDrag == null) return;
     const [ta, ya] = derniers[0], [tb, yb] = derniers[derniers.length - 1];
     const vitesse = tb > ta ? (yb - ya) / (tb - ta) : 0; // px/ms, > 0 vers le bas
     const pos = decalageDrag;
     decalageDrag = null;
-    if (Math.abs(pos - d0) < 4 && performance.now() - t0 < 300) return; // simple tape
-    let cible: Cran | 'ferme';
-    if (vitesse > 0.5) cible = cran === 'plein' && pos < decalages.mi ? 'mi' : 'ferme';
-    else if (vitesse < -0.5) cible = 'plein';
-    else {
-      const options = (['plein', 'mi', 'ferme'] as const).map((c) => [c, Math.abs(decalages[c] - pos)] as const);
-      cible = options.sort((a, b) => a[1] - b[1])[0][0];
+    const tape = Math.abs(pos - d0) < 6 && performance.now() - t0 < 300;
+    if (tape) {
+      // Une tape sur la barre réduite la rouvre à mi-hauteur (hors poignée, qui a son propre bouton)
+      if (cran === 'reduit' && !(e.target as HTMLElement).closest('.poignee')) cran = 'mi';
+      return;
+    }
+    let cible: (typeof ORDRE)[number];
+    if (vitesse > 0.5) {
+      // Geste rapide vers le bas : premier cran sous la position actuelle
+      cible = ORDRE.find((c) => decalages[c] > pos + 1) ?? 'ferme';
+    } else if (vitesse < -0.5) {
+      // Vers le haut : premier cran au-dessus
+      cible = [...ORDRE].reverse().find((c) => c !== 'ferme' && decalages[c] < pos - 1) ?? 'plein';
+    } else {
+      cible = [...ORDRE].sort((a, b) => Math.abs(decalages[a] - pos) - Math.abs(decalages[b] - pos))[0];
     }
     if (cible === 'ferme') onclose();
     else cran = cible;
   }
 
   function basculer() {
-    cran = cran === 'mi' ? 'plein' : 'mi';
+    cran = cran === 'reduit' ? 'mi' : cran === 'mi' ? 'plein' : 'mi';
   }
 
   function clavier(e: KeyboardEvent) {
@@ -85,10 +106,13 @@
 
 <svelte:window bind:innerHeight={hFenetre} onkeydown={clavier} />
 
+<div class="sonde" bind:clientHeight={margeSure} aria-hidden="true"></div>
+
 <section
   class="feuille"
   class:glisse={decalageDrag != null}
   class:plein={cran === 'plein' && decalageDrag == null}
+  data-cran={ouvert ? cran : 'ferme'}
   style:height="{hTotal}px"
   style:transform="translateY({decalage}px)"
   aria-hidden={!ouvert}
@@ -99,29 +123,40 @@
   onpointerup={fin}
   onpointercancel={fin}
 >
-  <div class="tete">
-    <button class="poignee" onclick={basculer} aria-label={cran === 'mi' ? 'Agrandir' : 'Réduire'}>
+  <div class="tete" bind:clientHeight={hTete}>
+    <button
+      class="poignee"
+      onclick={basculer}
+      aria-label={cran === 'plein' ? 'Réduire' : 'Agrandir'}
+    >
       <span></span>
     </button>
     <div class="entete">
       {@render entete()}
       <button class="fermer" onclick={onclose} aria-label="Fermer">✕</button>
     </div>
-  </div>
-  <div class="contenu">
+  </div>  <div class="contenu">
     {@render children()}
   </div>
 </section>
 
 <style>
+  .sonde {
+    position: fixed;
+    bottom: 0;
+    height: env(safe-area-inset-bottom, 0px);
+    visibility: hidden;
+    pointer-events: none;
+  }
   .feuille {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 0;
+    /* Posée sur la barre d'onglets (56 px + zone sûre), qui reste devant elle */
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
     margin: 0 auto;
     max-width: 640px;
-    z-index: 20;
+    z-index: 17;
     display: flex;
     flex-direction: column;
     background: var(--fond);
@@ -136,7 +171,7 @@
   }
   .tete {
     flex: none;
-    padding: 0 16px 8px;
+    padding: 0 16px 10px;
     border-bottom: 1px solid var(--bordure);
   }
   .poignee {
@@ -175,7 +210,7 @@
   .contenu {
     flex: 1;
     overflow: hidden;
-    padding: 12px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 16px 24px;
   }
   .plein .contenu {
     overflow-y: auto;

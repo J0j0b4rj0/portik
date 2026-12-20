@@ -19,6 +19,9 @@
   import { LIBELLES_TYPE } from './lib/format.ts';
   import { chargerGarage, hauteurActiveMm, vehiculeActif } from './lib/garage.svelte.ts';
   import { COULEURS } from './lib/marqueurs.ts';
+  import { evaluer } from './lib/compatibilite.ts';
+  import { formatHauteur } from './lib/hauteur.ts';
+  import PlacesDirect from './components/PlacesDirect.svelte';
   import { naviguer, onglet, route, type Onglet } from './lib/route.svelte.ts';
 
   const zone = ZONES[0];
@@ -31,6 +34,8 @@
   let erreur = $state<string | null>(null);
   let etats = $state<Record<string, EtatDirect>>({});
   let selection = $state<string | null>(null);
+  /** Cran de la fiche du parking : mi-hauteur à l'ouverture, réduit quand on bouge la carte */
+  let cranFiche = $state<'reduit' | 'mi' | 'plein'>('mi');
   let hauteurFeuille = $state(0);
   let demarrage = $state(true);
   let carte: ReturnType<typeof Carte> | undefined = $state();
@@ -41,6 +46,17 @@
   const vehiculeMm = $derived(hauteurActiveMm());
   const vehiculeNom = $derived(vehiculeActif()?.nom ?? null);
   const choisi = $derived(parkings.find((p) => p.id === selection) ?? null);
+  const verdictChoisi = $derived(choisi ? evaluer(choisi.hauteur, vehiculeMm) : null);
+
+  function selectionner(id: string | null) {
+    selection = id;
+    if (id) cranFiche = 'mi';
+  }
+
+  /** La carte bouge sous les doigts de l'utilisateur : la fiche se replie pour la dégager */
+  function carteDeplacee() {
+    if (selection && cranFiche !== 'reduit') cranFiche = 'reduit';
+  }
 
   async function charger() {
     erreur = null;
@@ -79,7 +95,7 @@
 
   function choisirDepuisListe(id: string) {
     naviguer('carte');
-    selection = id;
+    selectionner(id);
     requestAnimationFrame(() => carte?.redimensionner());
   }
 </script>
@@ -93,7 +109,7 @@
 <BarreVehicule zone={zone.nom} />
 
 <main>
-  <Carte bind:this={carte} {parkings} {zone} {selection} {vehiculeMm} margeBas={hauteurFeuille} onselect={(id) => (selection = id)} />
+  <Carte bind:this={carte} {parkings} {zone} {selection} {vehiculeMm} margeBas={hauteurFeuille} onselect={selectionner} ondeplacement={carteDeplacee} />
 
   {#if vue === 'liste'}
     <div class="panneau"><ListeParkings {parkings} {etats} {vehiculeMm} onselect={choisirDepuisListe} /></div>
@@ -113,7 +129,7 @@
     </div>
   {/if}
 
-  {#if vue === 'carte' && vehiculeMm != null}
+  {#if vue === 'carte' && vehiculeMm != null && !choisi}
     <ul class="legende" aria-label="Légende">
       <li><span style:background={COULEURS.vert}></span>ça passe</li>
       <li><span style:background={COULEURS.orange}></span>moins de 10 cm</li>
@@ -130,12 +146,24 @@
   {/if}
 </main>
 
-<BottomSheet ouvert={!!choisi && vue === 'carte'} onclose={() => (selection = null)} bind:hauteurVisible={hauteurFeuille}>
+<BottomSheet
+  ouvert={!!choisi && vue === 'carte'}
+  onclose={() => (selection = null)}
+  bind:cran={cranFiche}
+  bind:hauteurVisible={hauteurFeuille}
+>
   {#snippet entete()}
     {#if choisi}
+      <!-- En-tête toujours visible, y compris en barre réduite : l'essentiel d'un coup d'œil -->
       <div class="titre">
         <h2>{choisi.nom}</h2>
-        <span>{LIBELLES_TYPE[choisi.type]}{choisi.adresse ? ` · ${choisi.adresse}` : ''}</span>
+        <div class="resume">
+          <span class="pastille" style:border-color={COULEURS[verdictChoisi!.statut]}>
+            {choisi.hauteur?.sansLimite ? 'sans limite' : verdictChoisi!.limiteMm != null ? formatHauteur(verdictChoisi!.limiteMm / 1000) : 'hauteur ?'}
+          </span>
+          {#if etats[choisi.id]}<PlacesDirect etat={etats[choisi.id]} capacite={choisi.capacite} />{/if}
+          <span class="type">{LIBELLES_TYPE[choisi.type]}</span>
+        </div>
       </div>
     {/if}
   {/snippet}
@@ -238,7 +266,23 @@
     font-size: 19px;
     line-height: 1.25;
   }
-  .titre span {
+  .resume {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  .pastille {
+    padding: 0 8px;
+    border: 3px solid;
+    border-radius: 999px;
+    background: #fff;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .titre .type {
     font-size: 13px;
     color: var(--texte-doux);
   }
@@ -247,7 +291,8 @@
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 10;
+    /* Devant la fiche du parking, qui se pose dessus */
+    z-index: 18;
     display: flex;
     height: calc(56px + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
