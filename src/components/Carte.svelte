@@ -250,7 +250,9 @@
         },
         paint: { 'text-color': '#1c2433' },
       });
-      // Entrées du parking sélectionné, sous les marqueurs
+      // Entrées du parking sélectionné, sous les noms et les marqueurs.
+      // MapLibre place les symboles de la couche la plus haute à la plus basse : les
+      // libellés d'entrées, placés en dernier, évitent tout ce qui est déjà placé.
       c.addSource('entrees', { type: 'geojson', data: geojsonEntrees(selection) });
       c.addLayer(
         {
@@ -259,23 +261,46 @@
           source: 'entrees',
           paint: { 'circle-radius': 6, 'circle-color': '#1c2433', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#fff' },
         },
-        'parkings',
+        'noms',
       );
-      c.addLayer({
-        id: 'entrees-noms',
-        type: 'symbol',
-        source: 'entrees',
-        minzoom: 15,
-        layout: {
-          'text-field': ['get', 'libelle'],
-          'text-font': ['Noto Sans Bold'],
-          'text-size': 11,
-          'text-anchor': 'top',
-          'text-offset': [0, 0.8],
-          'text-optional': true,
+      c.addLayer(
+        {
+          id: 'entrees-noms',
+          type: 'symbol',
+          source: 'entrees',
+          minzoom: 15,
+          layout: {
+            'text-field': ['get', 'libelle'],
+            'text-font': ['Noto Sans Bold'],
+            'text-size': 11,
+            // Plusieurs positions essayées autour du point avant de masquer le libellé
+            'text-variable-anchor': ['top', 'bottom', 'right', 'left', 'top-right', 'top-left', 'bottom-right', 'bottom-left'],
+            'text-radial-offset': 0.8,
+            'text-optional': true,
+          },
+          paint: { 'text-color': '#1c2433', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
         },
-        paint: { 'text-color': '#1c2433', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
-      });
+        'noms',
+      );
+      // Emprise invisible des marqueurs : ils sont dessinés sans réserver de place (pour ne
+      // pas masquer leur propre pastille ni leur nom) ; cette couche, placée juste après
+      // eux et avant les libellés d'entrées, la réserve pour que ces libellés les évitent.
+      c.addLayer(
+        {
+          id: 'marqueurs-emprise',
+          type: 'symbol',
+          source: 'parkings',
+          minzoom: 15,
+          filter: INDIVIDUELS,
+          layout: {
+            'icon-image': 'parking-gris',
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': false,
+          },
+          paint: { 'icon-opacity': 0 },
+        },
+        'noms',
+      );
       const cliquables = ['parkings', 'etoiles', 'pastilles'];
       for (const couche of cliquables) {
         c.on('click', couche, (e: MapLayerMouseEvent) => {
