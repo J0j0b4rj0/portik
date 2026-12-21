@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Carte from './components/Carte.svelte';
   import BottomSheet from './components/BottomSheet.svelte';
   import FicheParking from './components/FicheParking.svelte';
@@ -9,8 +9,10 @@
   import EcranGarage from './components/EcranGarage.svelte';
   import FormulaireVehicule from './components/FormulaireVehicule.svelte';
   import EcranCorrections from './components/EcranCorrections.svelte';
+  import EcranFavoris from './components/EcranFavoris.svelte';
   import { appliquerCorrections } from './lib/corrections.ts';
-  import { chargerCorrections, correctionDe, corrections } from './lib/corrections.svelte.ts';
+  import { chargerCorrections, correctionDe, corrections, masquer, reconcilierCorrections } from './lib/corrections.svelte.ts';
+  import { basculerFavori, chargerFavoris, favoris, reconcilierFavoris } from './lib/favoris.svelte.ts';
   import DialogueNouveautes from './components/DialogueNouveautes.svelte';
   import BandeauMiseAJour from './components/BandeauMiseAJour.svelte';
   import BarreVehicule from './components/BarreVehicule.svelte';
@@ -45,7 +47,12 @@
   let nouveautes = $state<Version[]>(nouveautesAuDemarrage());
 
   /** Parkings affichés : données ouvertes, corrigées par l'utilisateur (hauteurs, masqués) */
-  const parkings = $derived(appliquerCorrections(dataset?.parkings ?? [], corrections.liste).visibles);
+  const corriges = $derived(appliquerCorrections(dataset?.parkings ?? [], corrections.liste));
+  const parkings = $derived(corriges.visibles);
+  const idsMasques = $derived(new Set(corriges.masques.map((p) => p.id)));
+  const idsFavoris = $derived(new Set(favoris.liste.map((f) => f.id)));
+  /** Favori disparu des données, signalé sur la carte à sa dernière position connue */
+  let repere = $state<{ nom: string; lat: number; lon: number } | null>(null);
   const idsConnus = $derived(new Set((dataset?.parkings ?? []).map((p) => p.id)));
   const vehiculeMm = $derived(hauteurActiveMm());
   const vehiculeNom = $derived(vehiculeActif()?.nom ?? null);
@@ -54,6 +61,7 @@
 
   function selectionner(id: string | null) {
     selection = id;
+    repere = null;
     if (id) cranFiche = 'mi';
   }
 
@@ -92,9 +100,23 @@
     setTimeout(() => ecran.remove(), 1000);
   }
 
+  // Données chargées : favoris et corrections rattachés aux parkings actuels, même si
+  // un parking a changé d'identifiant (une fois par jeu de données)
+  let reconcilie: ParkingDataset | null = null;
+  $effect(() => {
+    if (!dataset || !corrections.charge || !favoris.charge || reconcilie === dataset) return;
+    reconcilie = dataset;
+    const tous = dataset.parkings;
+    untrack(() => {
+      reconcilierFavoris(tous);
+      reconcilierCorrections(tous);
+    });
+  });
+
   onMount(() => {
     chargerGarage();
     chargerCorrections();
+    chargerFavoris();
     charger().finally(() => {
       // Écran de chargement visible au moins 600 ms depuis l'ouverture, pour éviter un flash
       setTimeout(masquerDemarrage, Math.max(0, 600 - performance.now()));
@@ -118,10 +140,10 @@
 <BarreVehicule zone={zone.nom} />
 
 <main>
-  <Carte bind:this={carte} {parkings} {zone} {selection} {vehiculeMm} margeBas={hauteurFeuille} onselect={selectionner} ondeplacement={carteDeplacee} />
+  <Carte bind:this={carte} {parkings} {zone} {selection} favoris={idsFavoris} {repere} {vehiculeMm} margeBas={hauteurFeuille} onselect={selectionner} ondeplacement={carteDeplacee} />
 
   {#if vue === 'liste'}
-    <div class="panneau"><ListeParkings {parkings} {etats} {vehiculeMm} onselect={choisirDepuisListe} /></div>
+    <div class="panneau"><ListeParkings {parkings} {etats} {vehiculeMm} favoris={idsFavoris} onselect={choisirDepuisListe} /></div>
   {:else if vue === 'parametres'}
     <div class="panneau">
       {#if sousRoute[0] === 'garage' && sousRoute[1] === 'ajouter'}
@@ -130,6 +152,24 @@
         {#key sousRoute[2]}<FormulaireVehicule idModifie={sousRoute[2]} />{/key}
       {:else if sousRoute[0] === 'garage'}
         <EcranGarage />
+      {:else if sousRoute[0] === 'favoris'}
+        <EcranFavoris
+          tous={dataset?.parkings ?? []}
+          masques={idsMasques}
+          {vehiculeMm}
+          onvoir={choisirDepuisListe}
+          onreafficher={async (id) => {
+            const c = correctionDe(id);
+            await masquer(id, c?.nom ?? '', false);
+            choisirDepuisListe(id);
+          }}
+          onrepere={(f) => {
+            naviguer('carte');
+            selectionner(null);
+            repere = { nom: f.nom, lat: f.empreinte.lat, lon: f.empreinte.lon };
+            requestAnimationFrame(() => carte?.redimensionner());
+          }}
+        />
       {:else if sousRoute[0] === 'corrections'}
         <EcranCorrections
           connus={idsConnus}
@@ -182,6 +222,17 @@
           <span class="type">{LIBELLES_TYPE[choisi.type]}</span>
         </div>
       </div>
+      {@const favori = idsFavoris.has(choisi.id)}
+      <button
+        class="etoile"
+        class:active={favori}
+        onclick={() => basculerFavori(choisi)}
+        aria-pressed={favori}
+        aria-label={favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+        title={favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+      >
+        {favori ? '⭐' : '☆'}
+      </button>
     {/if}
   {/snippet}
   {#if choisi}
@@ -276,7 +327,25 @@
     justify-content: space-between;
   }
   .titre {
+    flex: 1;
     min-width: 0;
+  }
+  .etoile {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--fond-doux);
+    color: var(--texte-doux);
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .etoile.active {
+    background: #fff4d1;
+    font-size: 17px;
   }
   .titre h2 {
     margin: 0;

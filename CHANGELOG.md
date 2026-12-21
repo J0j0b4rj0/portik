@@ -11,9 +11,30 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Ajouté
+
+- Favoris : une étoile en haut de la fiche d'un parking l'ajoute ou le retire. Les favoris portent une petite
+  étoile sur la carte (et sur les bulles qui en contiennent), passent en tête de la liste, qui gagne un filtre
+  « Mes favoris ».
+- Paramètres › Mes favoris : la liste des favoris avec « Voir sur la carte » et « Retirer ». Un favori masqué
+  peut être réaffiché ; un favori disparu des données ouvertes reste listé et se montre sur la carte à sa
+  dernière position connue.
+
+### Modifié
+
+- Favoris et corrections suivent un parking même s'il change d'identifiant dans les données ouvertes (par
+  exemple quand OpenStreetMap le rattache à un parking de Bordeaux Métropole).
+
 ### Corrigé
 
 - Dans la liste, sans véhicule choisi, le menu « Trier par » était vide : il affiche désormais « nom ».
+
+### Technique
+
+- Empreinte des parkings (nom, position, références des sources) gardée avec chaque favori et chaque
+  correction ; au chargement des données, ils sont rattachés au parking actuel (même identifiant, sinon même
+  référence de source à moins de 300 m, sinon nom proche à moins de 100 m), réunis s'ils désignent
+  désormais le même parking.
 
 ## [0.3.0] - 2026-12-21
 

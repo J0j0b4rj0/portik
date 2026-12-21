@@ -76,6 +76,30 @@ export function dessinerMarqueur(statut: Statut): ImageData {
   return g.getImageData(0, 0, t, t);
 }
 
+/** Petite étoile dorée des favoris, bordée de blanc, posée sur le coin d'un marqueur ou d'une bulle */
+export function dessinerEtoile(): ImageData {
+  const t = 18 * RATIO;
+  const g = canvas(t, t);
+  const c = t / 2, R = t / 2 - 2 * RATIO, r = R * 0.48;
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rayon = i % 2 ? r : R;
+    g.lineTo(c + rayon * Math.cos(a), c + 0.6 * RATIO + rayon * Math.sin(a));
+  }
+  g.closePath();
+  g.lineJoin = 'round';
+  g.lineWidth = 3 * RATIO;
+  g.strokeStyle = '#fff';
+  g.stroke();
+  g.fillStyle = '#f5b400';
+  g.fill();
+  g.lineWidth = 1 * RATIO;
+  g.strokeStyle = '#b07d00';
+  g.stroke();
+  return g.getImageData(0, 0, t, t);
+}
+
 /**
  * Pastille de hauteur : fond blanc, bordure épaisse à la couleur du statut.
  * Image « étirable » : MapLibre l'agrandit autour du texte (icon-text-fit)

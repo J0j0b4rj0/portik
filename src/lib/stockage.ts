@@ -3,13 +3,14 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Vehicule } from './vehicule.ts';
 import type { Correction } from './corrections.ts';
+import type { Favori } from './favoris.ts';
 
 interface SchemaPortik extends DBSchema {
   vehicules: { key: string; value: Vehicule };
   /** Préférences simples (véhicule actif…) */
   reglages: { key: string; value: unknown };
-  /** Étape 3 : parkings et villes favoris */
-  favoris: { key: string; value: { id: string; type: 'parking' | 'ville'; [champ: string]: unknown } };
+  /** Parkings favoris (table créée dès la version 1 de la base) */
+  favoris: { key: string; value: Favori };
   /** Hauteurs corrigées et parkings masqués par l'utilisateur */
   corrections: { key: string; value: Correction };
 }
@@ -47,6 +48,18 @@ export async function enregistrerCorrection(c: Correction): Promise<void> {
 
 export async function supprimerCorrection(id: string): Promise<void> {
   await (await ouvrir()).delete('corrections', id);
+}
+
+export async function listerFavoris(): Promise<Favori[]> {
+  return (await ouvrir()).getAll('favoris');
+}
+
+export async function enregistrerFavori(f: Favori): Promise<void> {
+  await (await ouvrir()).put('favoris', JSON.parse(JSON.stringify(f)));
+}
+
+export async function supprimerFavori(id: string): Promise<void> {
+  await (await ouvrir()).delete('favoris', id);
 }
 
 export async function listerVehicules(): Promise<Vehicule[]> {

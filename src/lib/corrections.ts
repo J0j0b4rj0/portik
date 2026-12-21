@@ -3,6 +3,7 @@
 import { formatHauteur, hauteurReference } from './hauteur.ts';
 import { formatDate, LIBELLES_SOURCE } from './format.ts';
 import type { Parking } from './model.ts';
+import type { Empreinte } from './empreinte.ts';
 
 export interface Correction {
   /** Identifiant du parking corrigé */
@@ -16,7 +17,12 @@ export interface Correction {
   masque?: boolean;
   note?: string;
   modifieLe: string;
+  /** Pour retrouver le parking s'il change d'identifiant (absente des corrections d'avant la 0.4.0) */
+  empreinte?: Empreinte;
 }
+
+/** Deux corrections qui désignent désormais le même parking : la plus récente l'emporte */
+export const fusionnerCorrections = (a: Correction, b: Correction): Correction => (a.modifieLe >= b.modifieLe ? a : b);
 
 export const corrigeHauteur = (c: Correction) => c.hauteurMm != null || !!c.sansLimite;
 

@@ -6,6 +6,7 @@
   import { corrigerHauteur, masquer, retirerHauteur } from '../lib/corrections.svelte.ts';
   import { erreurHauteur, lireNombre } from '../lib/vehicule.ts';
   import { hauteurReference } from '../lib/hauteur.ts';
+  import { empreinteDe } from '../lib/empreinte.ts';
 
   interface Props {
     parking: Parking;
@@ -41,12 +42,12 @@
     e.preventDefault();
     tentative = true;
     if (erreur) return;
-    await corrigerHauteur(parking.id, parking.nom, sansLimite ? null : Math.round(cm! * 10), sansLimite, note);
+    await corrigerHauteur(parking.id, parking.nom, sansLimite ? null : Math.round(cm! * 10), sansLimite, note, empreinteDe(parking));
     mode = 'repos';
   }
 
   async function confirmerMasquage() {
-    await masquer(parking.id, parking.nom);
+    await masquer(parking.id, parking.nom, true, empreinteDe(parking));
     mode = 'repos';
     onmasque();
   }

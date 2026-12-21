@@ -3,6 +3,7 @@
   import {
     GeolocateControl,
     Map as CarteML,
+    Marker,
     setWorkerUrl,
     type GeoJSONSource,
     type MapLayerMouseEvent,
@@ -16,12 +17,16 @@
   import type { Parking } from '../lib/model.ts';
   import type { Zone } from '../lib/parkings.ts';
   import { evaluer, RANG_STATUT } from '../lib/compatibilite.ts';
-  import { dessinerMarqueur, dessinerPastille, COULEURS, type Statut } from '../lib/marqueurs.ts';
+  import { dessinerEtoile, dessinerMarqueur, dessinerPastille, COULEURS, type Statut } from '../lib/marqueurs.ts';
 
   interface Props {
     parkings: Parking[];
     zone: Zone;
     selection: string | null;
+    /** Identifiants des parkings favoris (petite étoile sur le marqueur) */
+    favoris: Set<string>;
+    /** Dernière position connue d'un favori disparu des données, à signaler sur la carte */
+    repere?: { nom: string; lat: number; lon: number } | null;
     /** Hauteur totale du véhicule actif (mm), null sans véhicule */
     vehiculeMm: number | null;
     /** Hauteur (px) cachée en bas par la bottom sheet, pour recentrer au-dessus */
@@ -30,7 +35,7 @@
     /** L'utilisateur déplace ou zoome la carte à la main */
     ondeplacement?: () => void;
   }
-  let { parkings, zone, selection, vehiculeMm, margeBas = 0, onselect, ondeplacement }: Props = $props();
+  let { parkings, zone, selection, favoris, repere = null, vehiculeMm, margeBas = 0, onselect, ondeplacement }: Props = $props();
 
   let conteneur: HTMLDivElement;
   let carte: CarteML | undefined;
@@ -49,7 +54,7 @@
   const libelleHauteur = (limiteMm: number | null) =>
     limiteMm == null ? '' : (limiteMm / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m';
 
-  function geojson(liste: Parking[], vehicule: number | null): FeatureCollection {
+  function geojson(liste: Parking[], vehicule: number | null, fav: Set<string>): FeatureCollection {
     return {
       type: 'FeatureCollection',
       features: liste.map((p) => {
@@ -64,6 +69,7 @@
             statut: v.statut satisfies Statut,
             hauteur: p.hauteur?.sansLimite ? 'sans limite' : libelleHauteur(v.limiteMm),
             rang: RANG_STATUT[v.statut],
+            favori: fav.has(p.id) ? 1 : 0,
           },
         };
       }),
@@ -95,14 +101,16 @@
         const { image, options } = dessinerPastille(s);
         c.addImage(`pastille-${s}`, image, options);
       }
+      c.addImage('etoile', dessinerEtoile(), { pixelRatio: 2 });
       c.addSource('parkings', {
         type: 'geojson',
-        data: geojson(parkings, vehiculeMm),
+        data: geojson(parkings, vehiculeMm, favoris),
         cluster: true,
         clusterMaxZoom: GROUPES_ZOOM_MAX,
         clusterRadius: 42,
-        // Couleur d'une bulle : le meilleur statut du groupe (rang le plus bas)
-        clusterProperties: { meilleur: ['min', ['get', 'rang']] },
+        // Couleur d'une bulle : le meilleur statut du groupe (rang le plus bas) ;
+        // nombre de favoris qu'elle contient, pour lui ajouter l'étoile
+        clusterProperties: { meilleur: ['min', ['get', 'rang']], favoris: ['+', ['get', 'favori']] },
       });
       // Bulles : nombre de parkings, couleur du meilleur statut ; elles s'ouvrent en zoomant
       c.addLayer({
@@ -130,6 +138,19 @@
           'text-ignore-placement': true,
         },
         paint: { 'text-color': '#fff' },
+      });
+      // Étoile sur le bord d'une bulle qui contient au moins un favori
+      c.addLayer({
+        id: 'groupes-etoiles',
+        type: 'symbol',
+        source: 'parkings',
+        filter: ['all', ['has', 'point_count'], ['>', ['get', 'favoris'], 0]],
+        layout: {
+          'icon-image': 'etoile',
+          'icon-offset': ['step', ['get', 'point_count'], ['literal', [13, -13]], 10, ['literal', [16, -16]], 30, ['literal', [19, -19]]],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
       });
       c.addLayer({
         id: 'selection',
@@ -172,6 +193,19 @@
           'icon-ignore-placement': true,
         },
       });
+      // Étoile des favoris, sur le coin haut droit du marqueur
+      c.addLayer({
+        id: 'etoiles',
+        type: 'symbol',
+        source: 'parkings',
+        filter: ['all', INDIVIDUELS, ['==', ['get', 'favori'], 1]],
+        layout: {
+          'icon-image': 'etoile',
+          'icon-offset': [12, -12],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+      });
       // Pastilles de hauteur, collées sous le marqueur : fond blanc, bordure épaisse à
       // la couleur du statut, texte gras. Dessinées par-dessus les marqueurs pour rester
       // lisibles ; elles ne se chevauchent pas entre elles, et celles des parkings où
@@ -196,7 +230,7 @@
         },
         paint: { 'text-color': '#1c2433' },
       });
-      const cliquables = ['parkings', 'pastilles'];
+      const cliquables = ['parkings', 'etoiles', 'pastilles'];
       for (const couche of cliquables) {
         c.on('click', couche, (e: MapLayerMouseEvent) => {
           const id = e.features?.[0]?.properties?.id;
@@ -216,7 +250,7 @@
       c.on('mouseenter', 'groupes', () => (c.getCanvas().style.cursor = 'pointer'));
       c.on('mouseleave', 'groupes', () => (c.getCanvas().style.cursor = ''));
       c.on('click', (e: MapMouseEvent) => {
-        if (!c.queryRenderedFeatures(e.point, { layers: [...cliquables, 'groupes'] }).length) onselect(null);
+        if (!c.queryRenderedFeatures(e.point, { layers: [...cliquables, 'groupes', 'groupes-etoiles'] }).length) onselect(null);
       });
       // Gestes de l'utilisateur (les mouvements programmés n'ont pas d'originalEvent)
       c.on('dragstart', () => ondeplacement?.());
@@ -229,7 +263,28 @@
   });
 
   $effect(() => {
-    if (prete) (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(parkings, vehiculeMm));
+    if (prete) (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(parkings, vehiculeMm, favoris));
+  });
+
+  // Favori disparu des données : repère à sa dernière position connue
+  let marqueurRepere: Marker | null = null;
+  $effect(() => {
+    if (!prete) return;
+    marqueurRepere?.remove();
+    marqueurRepere = null;
+    if (!repere) return;
+    const el = document.createElement('div');
+    el.className = 'repere-disparu';
+    el.innerHTML = '<span class="repere-point" aria-hidden="true">⭐</span><span class="repere-texte"></span>';
+    el.querySelector('.repere-texte')!.textContent = `${repere.nom} · disparu des données`;
+    marqueurRepere = new Marker({ element: el, anchor: 'top' }).setLngLat([repere.lon, repere.lat]).addTo(carte!);
+    // Fiche fermée : on annule le décalage laissé par le dernier parking centré au-dessus d'elle
+    carte!.easeTo({
+      center: [repere.lon, repere.lat],
+      zoom: Math.max(carte!.getZoom(), 16),
+      padding: { top: 0, right: 0, bottom: 0, left: 0 },
+      duration: 500,
+    });
   });
 
   $effect(() => {
@@ -287,6 +342,33 @@
   .attribution a {
     color: inherit;
     text-decoration: none;
+  }
+  .carte :global(.repere-disparu) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: -14px;
+    pointer-events: none;
+  }
+  .carte :global(.repere-point) {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 2px dashed #7d8799;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.9);
+    font-size: 14px;
+  }
+  .carte :global(.repere-texte) {
+    margin-top: 4px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: #1c2433;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
   }
   .carte :global(.maplibregl-ctrl-top-right) {
     top: calc(env(safe-area-inset-top, 0px) + 64px);

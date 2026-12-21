@@ -5,15 +5,18 @@
   import { evaluer, formatMarge, RANG_STATUT, type Verdict } from '../lib/compatibilite.ts';
   import { COULEURS } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
+  import { favorisEnTete } from '../lib/favoris.ts';
 
   interface Props {
     parkings: Parking[];
     etats: Record<string, EtatDirect>;
     /** Hauteur totale du véhicule actif (mm), null sans véhicule */
     vehiculeMm: number | null;
+    /** Identifiants des parkings favoris : en tête de liste */
+    favoris: Set<string>;
     onselect: (id: string) => void;
   }
-  let { parkings, etats, vehiculeMm, onselect }: Props = $props();
+  let { parkings, etats, vehiculeMm, favoris, onselect }: Props = $props();
 
   let recherche = $state('');
   let triChoisi = $state<'passe' | 'nom' | 'libres' | 'hauteur'>('passe');
@@ -21,6 +24,7 @@
   const tri = $derived(triChoisi === 'passe' && vehiculeMm == null ? 'nom' : triChoisi);
   let seulementHauteur = $state(false);
   let seulementPasse = $state(false);
+  let seulementFavoris = $state(false);
 
   const verdicts = $derived(new Map<string, Verdict>(parkings.map((p) => [p.id, evaluer(p.hauteur, vehiculeMm)])));
   const avecVehicule = $derived(vehiculeMm != null);
@@ -32,6 +36,7 @@
     let l = parkings.filter(
       (p) =>
         (!q || normaliser(`${p.nom} ${p.adresse ?? ''} ${p.exploitant ?? ''}`).includes(q)) &&
+        (!seulementFavoris || favoris.has(p.id)) &&
         (!seulementHauteur || hauteurReference(p.hauteur) != null || p.hauteur?.sansLimite) &&
         (!avecVehicule || !seulementPasse || ['vert', 'orange'].includes(verdicts.get(p.id)!.statut)),
     );
@@ -47,7 +52,8 @@
     } else if (tri === 'libres') l = [...l].sort((a, b) => (etats[b.id]?.libres ?? -1) - (etats[a.id]?.libres ?? -1));
     else if (tri === 'hauteur')
       l = [...l].sort((a, b) => (hauteurReference(b.hauteur) ?? -1) - (hauteurReference(a.hauteur) ?? -1));
-    return l;
+    // Les favoris en tête, dans l'ordre du tri choisi
+    return favorisEnTete(l, favoris);
   });
 
   const tarifHeure = (p: Parking) => p.tarifs?.find((t) => t.libelle === '1 h');
@@ -73,6 +79,7 @@
       {:else}
         <label class="case"><input type="checkbox" bind:checked={seulementHauteur} /> hauteur connue</label>
       {/if}
+      <label class="case"><input type="checkbox" bind:checked={seulementFavoris} /> Mes favoris</label>
     </div>
     <div class="compte">{liste.length} parking{liste.length > 1 ? 's' : ''}</div>
   </div>
@@ -89,7 +96,7 @@
             <span class="pastille" style:border-color={COULEURS[v.statut]} aria-hidden="true">
               {p.hauteur?.sansLimite ? 'sans limite' : h == null ? '?' : formatHauteur(h)}
             </span>
-            <span class="nom">{p.nom}</span>
+            <span class="nom">{#if favoris.has(p.id)}<span class="etoile" aria-label="Favori">⭐</span>{/if}{p.nom}</span>
           </div>
           {#if avecVehicule && v.statut !== 'gris'}
             <div class="verdict {v.statut}">
@@ -112,7 +119,11 @@
         </button>
       </li>
     {:else}
-      <li class="vide">Aucun parking ne correspond.</li>
+      <li class="vide">
+        {seulementFavoris && !favoris.size
+          ? 'Aucun favori pour l’instant : touche ☆ dans la fiche d’un parking pour l’ajouter.'
+          : 'Aucun parking ne correspond.'}
+      </li>
     {/each}
   </ul>
 </div>
@@ -186,6 +197,10 @@
   }
   .nom {
     font-weight: 600;
+  }
+  .etoile {
+    margin-right: 4px;
+    font-size: 14px;
   }
   .pastille {
     flex: none;

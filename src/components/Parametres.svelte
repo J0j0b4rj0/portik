@@ -1,11 +1,11 @@
 <script lang="ts">
-  // Menu Paramètres. Étape 2 : garage et À propos ; Sauvegarde et Installer
-  // arrivent ensuite, Apparence à l'étape 3.
+  // Menu Paramètres : garage, favoris, corrections, À propos. Sauvegarde : étape 3.
   import EnTeteEcran from './EnTeteEcran.svelte';
   import { garage, vehiculeActif } from '../lib/garage.svelte.ts';
   import { hauteurTotaleMm, formatMetres } from '../lib/vehicule.ts';
   import { naviguer } from '../lib/route.svelte.ts';
   import { corrections } from '../lib/corrections.svelte.ts';
+  import { favoris } from '../lib/favoris.svelte.ts';
   import { VERSION } from '../lib/version.ts';
 
   const actif = $derived(vehiculeActif());
@@ -17,6 +17,12 @@
         : 'Ajoute ta voiture',
   );
 
+  const resumeFavoris = $derived(
+    favoris.liste.length
+      ? `${favoris.liste.length} parking${favoris.liste.length > 1 ? 's' : ''} favori${favoris.liste.length > 1 ? 's' : ''}`
+      : 'Les parkings que tu as étoilés',
+  );
+
   const resumeCorrections = $derived.by(() => {
     const n = corrections.liste.length;
     const masques = corrections.liste.filter((c) => c.masque).length;
@@ -26,6 +32,7 @@
 
   const entrees = $derived([
     { chemin: 'parametres/garage', icone: '🚗', titre: 'Mon garage', detail: resumeGarage },
+    { chemin: 'parametres/favoris', icone: '⭐', titre: 'Mes favoris', detail: resumeFavoris },
     { chemin: 'parametres/corrections', icone: '✏️', titre: 'Mes corrections', detail: resumeCorrections },
     { chemin: 'parametres/apropos', icone: 'ⓘ', titre: 'À propos', detail: `Version ${VERSION}, sources, licences` },
   ]);
