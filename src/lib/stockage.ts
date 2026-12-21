@@ -4,6 +4,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Vehicule } from './vehicule.ts';
 import type { Correction } from './corrections.ts';
 import type { Favori } from './favoris.ts';
+import type { Donnees } from './sauvegarde.ts';
 
 interface SchemaPortik extends DBSchema {
   vehicules: { key: string; value: Vehicule };
@@ -60,6 +61,34 @@ export async function enregistrerFavori(f: Favori): Promise<void> {
 
 export async function supprimerFavori(id: string): Promise<void> {
   await (await ouvrir()).delete('favoris', id);
+}
+
+const CLE_ACTIF = 'vehiculeActif';
+
+/** Toutes les données personnelles (pour la sauvegarde) */
+export async function lireTout(): Promise<Donnees> {
+  const db = await ouvrir();
+  return {
+    vehicules: await listerVehicules(),
+    vehiculeActif: ((await db.get('reglages', CLE_ACTIF)) as string | undefined) ?? null,
+    favoris: await db.getAll('favoris'),
+    corrections: await db.getAll('corrections'),
+  };
+}
+
+/** Remplace toutes les données personnelles, en une seule transaction (tout ou rien) */
+export async function ecrireTout(d: Donnees): Promise<void> {
+  const db = await ouvrir();
+  const tx = db.transaction(['vehicules', 'favoris', 'corrections', 'reglages'], 'readwrite');
+  const copie = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+  await Promise.all([tx.objectStore('vehicules').clear(), tx.objectStore('favoris').clear(), tx.objectStore('corrections').clear()]);
+  await Promise.all([
+    ...d.vehicules.map((v) => tx.objectStore('vehicules').put(copie(v))),
+    ...d.favoris.map((f) => tx.objectStore('favoris').put(copie(f))),
+    ...d.corrections.map((c) => tx.objectStore('corrections').put(copie(c))),
+    d.vehiculeActif ? tx.objectStore('reglages').put(d.vehiculeActif, CLE_ACTIF) : tx.objectStore('reglages').delete(CLE_ACTIF),
+  ]);
+  await tx.done;
 }
 
 export async function listerVehicules(): Promise<Vehicule[]> {

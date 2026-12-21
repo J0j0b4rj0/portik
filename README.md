@@ -19,7 +19,8 @@ hauteur (accessoires de toit compris) et colore les parkings :
 > ⚠️ **Information indicative.** Les hauteurs proviennent de données ouvertes, qui peuvent être fausses ou
 > périmées. Seule la signalisation à l'entrée du parking fait foi.
 
-Pas de compte, pas de serveur : ton garage et tes favoris restent sur ton téléphone.
+Pas de compte, pas de serveur : ton garage et tes favoris restent sur ton téléphone, et tu peux les exporter
+dans un fichier pour les garder ou les passer sur un autre appareil.
 
 ## Avancement
 
@@ -140,8 +141,8 @@ Le projet est prêt pour [Capacitor](https://capacitorjs.com), sans l'utiliser p
 - le build produit un site statique autonome dans `dist/`, avec des chemins relatifs (`base: './'`), qui
   fonctionne aussi bien sous `/portik/` sur GitHub Pages que dans une WebView ;
 - aucune dépendance à un serveur ;
-- ce qui dépend de la plateforme (liens d'itinéraire, détection Android/iOS) sera regroupé dans
-  `src/lib/platform.ts` (étape 3), seul endroit à adapter.
+- ce qui dépend de la plateforme (détection Android/iOS, partage et téléchargement de fichiers, puis liens
+  d'itinéraire) est regroupé dans `src/lib/platform.ts`, seul endroit à adapter.
 
 Le moment venu : `npm i @capacitor/core @capacitor/cli @capacitor/android`, `npx cap init Portik <id> --web-dir dist`,
 puis `npx cap add android`.

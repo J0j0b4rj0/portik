@@ -10,6 +10,8 @@
   import FormulaireVehicule from './components/FormulaireVehicule.svelte';
   import EcranCorrections from './components/EcranCorrections.svelte';
   import EcranFavoris from './components/EcranFavoris.svelte';
+  import EcranSauvegarde from './components/EcranSauvegarde.svelte';
+  import { chargerDernierExport } from './lib/sauvegarde.svelte.ts';
   import { appliquerCorrections } from './lib/corrections.ts';
   import { chargerCorrections, correctionDe, corrections, masquer, reconcilierCorrections } from './lib/corrections.svelte.ts';
   import { basculerFavori, chargerFavoris, favoris, reconcilierFavoris } from './lib/favoris.svelte.ts';
@@ -117,6 +119,7 @@
     chargerGarage();
     chargerCorrections();
     chargerFavoris();
+    chargerDernierExport();
     charger().finally(() => {
       // Écran de chargement visible au moins 600 ms depuis l'ouverture, pour éviter un flash
       setTimeout(masquerDemarrage, Math.max(0, 600 - performance.now()));
@@ -170,6 +173,8 @@
             requestAnimationFrame(() => carte?.redimensionner());
           }}
         />
+      {:else if sousRoute[0] === 'sauvegarde'}
+        <EcranSauvegarde tous={dataset?.parkings ?? []} />
       {:else if sousRoute[0] === 'corrections'}
         <EcranCorrections
           connus={idsConnus}

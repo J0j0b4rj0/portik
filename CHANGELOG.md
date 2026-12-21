@@ -19,6 +19,9 @@ n'apparaît que sur GitHub.
 - Paramètres › Mes favoris : la liste des favoris avec « Voir sur la carte » et « Retirer ». Un favori masqué
   peut être réaffiché ; un favori disparu des données ouvertes reste listé et se montre sur la carte à sa
   dernière position connue.
+- Paramètres › Sauvegarde : exporter ses véhicules, favoris et corrections dans un fichier (partagé vers
+  Drive, un mail… ou enregistré sur l'appareil), et les importer : en complétant les données du téléphone,
+  ou en les remplaçant. Un fichier abîmé ou d'une version plus récente de Portik est refusé sans rien modifier.
 
 ### Modifié
 
@@ -35,6 +38,9 @@ n'apparaît que sur GitHub.
   correction ; au chargement des données, ils sont rattachés au parking actuel (même identifiant, sinon même
   référence de source à moins de 300 m, sinon nom proche à moins de 100 m), réunis s'ils désignent
   désormais le même parking.
+- Sauvegarde au format JSON `portik-sauvegarde` version 1 ; import écrit en une seule transaction
+  IndexedDB (tout ou rien). `src/lib/platform.ts` regroupe ce qui dépend de la plateforme (détection
+  Android/iOS, partage et téléchargement de fichiers).
 
 ## [0.3.0] - 2026-12-21
 
