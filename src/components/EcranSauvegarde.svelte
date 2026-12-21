@@ -46,6 +46,15 @@
   let mode = $state<ModeImport>('fusion');
   let bilan = $state<string[] | null>(null);
   let erreurImport = $state<string | null>(null);
+  /** « Tout remplacer » efface les données : une seconde question avant d'agir */
+  let aConfirmer = $state(false);
+
+  // Changer de mode ou de fichier fait repartir de la question initiale
+  $effect(() => {
+    void mode;
+    void lecture;
+    aConfirmer = false;
+  });
 
   async function fichierChoisi(e: Event) {
     const f = (e.target as HTMLInputElement).files?.[0];
@@ -161,18 +170,26 @@
         </fieldset>
         {/if}
         {#if erreurImport}<p class="encart encart-attention" role="alert">{erreurImport}</p>{/if}
-        <div class="boutons">
-          <button class="bouton" disabled={enCours} onclick={annulerImport}>Annuler</button>
-          <button
-            class="bouton"
-            class:bouton-principal={mode === 'fusion'}
-            class:bouton-danger={mode === 'remplacement'}
-            disabled={enCours}
-            onclick={confirmerImport}
-          >
-            {mode === 'fusion' ? 'Importer' : 'Effacer et remplacer'}
-          </button>
-        </div>
+        {#if mode === 'remplacement' && aConfirmer}
+          <div class="boutons confirmation" role="alertdialog" aria-label="Confirmer le remplacement">
+            <span class="question">Effacer {contenuActuel} de ce téléphone et les remplacer par la sauvegarde ?</span>
+            <button class="bouton" disabled={enCours} onclick={() => (aConfirmer = false)}>Non</button>
+            <button class="bouton bouton-danger" disabled={enCours} onclick={confirmerImport}>Oui, remplacer</button>
+          </div>
+        {:else}
+          <div class="boutons">
+            <button class="bouton" disabled={enCours} onclick={annulerImport}>Annuler</button>
+            <button
+              class="bouton"
+              class:bouton-principal={mode === 'fusion'}
+              class:bouton-danger={mode === 'remplacement'}
+              disabled={enCours}
+              onclick={() => (mode === 'remplacement' ? (aConfirmer = true) : confirmerImport())}
+            >
+              {mode === 'fusion' ? 'Importer' : 'Tout remplacer…'}
+            </button>
+          </div>
+        {/if}
       {/if}
       {#if bilan}
         <div class="encart encart-info" role="status">
@@ -216,6 +233,13 @@
   .boutons.export {
     flex-direction: column;
     align-items: stretch;
+  }
+  .confirmation {
+    align-items: center;
+  }
+  .question {
+    margin-right: auto;
+    font-weight: 600;
   }
   .choisir {
     position: relative;
