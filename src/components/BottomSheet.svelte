@@ -50,7 +50,8 @@
   function debut(e: PointerEvent) {
     if (e.button !== 0) return;
     const cible = e.target as HTMLElement;
-    if (cible.closest('a, button:not(.poignee), input, select, label')) return;
+    // Éléments interactifs, et lignes qui défilent horizontalement (pastilles d'entrées)
+    if (cible.closest('a, button:not(.poignee), input, select, label, [data-defilement-horizontal]')) return;
     if (cran === 'plein' && !cible.closest('.tete')) return;
     y0 = e.clientY;
     d0 = decalage;

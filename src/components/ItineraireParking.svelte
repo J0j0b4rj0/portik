@@ -34,12 +34,14 @@
       <legend>
         {destinations.length} entrées repérées{pos ? ', la plus proche en premier' : ' : choisis la tienne'}
       </legend>
+      <div class="pastilles" data-defilement-horizontal>
       {#each destinations as d, i (d.libelle)}
         <label class="entree" class:choisie={i === indexChoisi}>
           <input type="radio" name="entree-{parking.id}" value={i} bind:group={indexChoisi} />
           <span>{d.libelle}{d.distanceM != null ? ` · ${formatDistance(d.distanceM).replace('à ', '')}` : ''}</span>
         </label>
       {/each}
+      </div>
     </fieldset>
   {/if}
 
@@ -72,9 +74,8 @@
     gap: 8px;
   }
   fieldset {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    /* Sans cela, un fieldset s'élargit à son contenu et la ligne ne défile pas */
+    min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
@@ -84,8 +85,24 @@
     font-size: 14px;
     font-weight: 600;
   }
-  /* Pastilles compactes : le bouton « Y aller » reste visible à mi-hauteur */
+  /* Pastilles sur une seule ligne qui défile : le bouton « Y aller » reste visible à mi-hauteur */
+  .pastilles {
+    display: flex;
+    gap: 6px;
+    margin: 0 -16px;
+    padding: 2px 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    /* Le bord droit s'estompe pour montrer qu'il y a une suite */
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+  .pastilles::-webkit-scrollbar {
+    display: none;
+  }
   .entree {
+    flex: none;
     position: relative;
     padding: 6px 12px;
     border: 1px solid var(--bordure-forte);
