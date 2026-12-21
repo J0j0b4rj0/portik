@@ -16,7 +16,9 @@
   let { parkings, etats, vehiculeMm, onselect }: Props = $props();
 
   let recherche = $state('');
-  let tri = $state<'passe' | 'nom' | 'libres' | 'hauteur'>('passe');
+  let triChoisi = $state<'passe' | 'nom' | 'libres' | 'hauteur'>('passe');
+  /** « Ça passe d'abord » n'a de sens qu'avec un véhicule : sinon, tri par nom */
+  const tri = $derived(triChoisi === 'passe' && vehiculeMm == null ? 'nom' : triChoisi);
   let seulementHauteur = $state(false);
   let seulementPasse = $state(false);
 
@@ -59,7 +61,7 @@
     <div class="ligne">
       <label>
         Trier par
-        <select bind:value={tri}>
+        <select bind:value={() => tri, (v) => (triChoisi = v)}>
           {#if avecVehicule}<option value="passe">ça passe d’abord</option>{/if}
           <option value="nom">nom</option>
           <option value="libres">places libres</option>

@@ -11,6 +11,10 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Corrigé
+
+- Dans la liste, sans véhicule choisi, le menu « Trier par » était vide : il affiche désormais « nom ».
+
 ## [0.3.0] - 2026-12-21
 
 Étape 2 : « Mon garage » et le code couleur. Portik sait maintenant si ta voiture passe.
