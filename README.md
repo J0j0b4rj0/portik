@@ -26,7 +26,7 @@ dans un fichier pour les garder ou les passer sur un autre appareil.
 
 - [x] **Étape 1** : carte et liste des parkings de Bordeaux Métropole, places en direct
 - [x] **Étape 2** : « Mon garage » et code couleur
-- [ ] **Étape 3** : itinéraire vers l'entrée, favoris, export / import
+- [x] **Étape 3** : itinéraire vers l'entrée, favoris, export / import
 - [ ] **Étape 4** : extension à la France, autres flux temps réel
 
 ## Sources des données et licences

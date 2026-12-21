@@ -11,6 +11,10 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+## [0.4.0] - 2026-12-21
+
+Étape 3 : favoris, sauvegarde de tes données et itinéraire jusqu'à l'entrée du parking.
+
 ### Ajouté
 
 - Favoris : une étoile en haut de la fiche d'un parking l'ajoute ou le retire. Les favoris portent une petite
@@ -159,7 +163,8 @@ Première version : carte et liste des parkings de Bordeaux Métropole.
   statique ; l'instantané commité sert de secours si une source est indisponible.
 - Déploiement GitHub Pages à chaque push et chaque lundi.
 
-[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.3.0...HEAD
+[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/J0j0b4rj0/portik/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/J0j0b4rj0/portik/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/J0j0b4rj0/portik/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/J0j0b4rj0/portik/releases/tag/v0.1.0
