@@ -172,7 +172,8 @@
           'text-font': ['Noto Sans Bold'],
           'text-size': 12,
           'text-anchor': 'bottom',
-          'text-offset': [0, -1.35],
+          // Plus haut au-dessus d'un favori, pour laisser la place à son étoile
+          'text-offset': ['case', ['==', ['get', 'favori'], 1], ['literal', [0, -1.95]], ['literal', [0, -1.35]]],
           'text-max-width': 10,
           'text-optional': true,
         },
