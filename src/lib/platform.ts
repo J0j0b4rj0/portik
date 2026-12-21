@@ -39,6 +39,34 @@ export async function partagerFichier(fichier: File, titre: string): Promise<'pa
   }
 }
 
+export interface LienItineraire {
+  libelle: string;
+  url: string;
+  /** Lien web : à ouvrir dans un nouvel onglet ; sinon lien d'appli (geo:, Plans) */
+  web: boolean;
+}
+
+/**
+ * Liens d'itinéraire en voiture vers un point. Seules les coordonnées de destination
+ * (et le nom du parking, pour Android) partent dans le lien.
+ * Android : « geo: » laisse choisir l'appli (Google Maps, Waze, OsmAnd…) ; iOS : Plans ;
+ * ailleurs : Google Maps dans le navigateur. Les autres applis sont proposées en secours.
+ */
+export function liensItineraire(lat: number, lon: number, nom: string, p: Plateforme = plateforme()): { principal: LienItineraire; autres: LienItineraire[] } {
+  const ll = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+  const google: LienItineraire = { libelle: 'Google Maps', url: `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving`, web: true };
+  const waze: LienItineraire = { libelle: 'Waze', url: `https://waze.com/ul?ll=${ll}&navigate=yes`, web: true };
+  if (p === 'android') {
+    // Les parenthèses délimitent le libellé dans « geo: » : on les retire du nom
+    const libelle = encodeURIComponent(nom.replace(/[()]/g, ' ').trim());
+    return { principal: { libelle: 'Appli de navigation', url: `geo:${ll}?q=${ll}(${libelle})`, web: false }, autres: [google, waze] };
+  }
+  if (p === 'ios') {
+    return { principal: { libelle: 'Plans', url: `https://maps.apple.com/?daddr=${ll}&dirflg=d`, web: false }, autres: [google, waze] };
+  }
+  return { principal: google, autres: [waze] };
+}
+
 /** Enregistre le fichier dans les téléchargements de l'appareil */
 export function telechargerFichier(fichier: File): void {
   const url = URL.createObjectURL(fichier);

@@ -7,6 +7,7 @@
   import VerdictParking from './VerdictParking.svelte';
   import CorrectionParking from './CorrectionParking.svelte';
   import ServicesParking from './ServicesParking.svelte';
+  import ItineraireParking from './ItineraireParking.svelte';
   import type { Correction } from '../lib/corrections.ts';
   import { totalComptageDifferent } from '../lib/services.ts';
 
@@ -43,6 +44,8 @@
       <div class="detail source">Source : {LIBELLES_SOURCE[h.source]}</div>
     {/if}
   </div>
+
+  <ItineraireParking parking={p} />
 
   <ServicesParking parking={p} />
 
@@ -81,10 +84,6 @@
     {#if p.exploitant}
       <dt>Exploitant</dt>
       <dd>{p.exploitant}</dd>
-    {/if}
-    {#if p.entrees.length}
-      <dt>Entrée</dt>
-      <dd>{p.entrees.length > 1 ? `${p.entrees.length} entrées repérées` : 'Entrée repérée'} sur OpenStreetMap</dd>
     {/if}
   </dl>
 

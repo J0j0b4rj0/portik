@@ -22,6 +22,13 @@ n'apparaît que sur GitHub.
 - Paramètres › Sauvegarde : exporter ses véhicules, favoris et corrections dans un fichier (partagé vers
   Drive, un mail… ou enregistré sur l'appareil), et les importer : en complétant les données du téléphone,
   ou en les remplaçant. Un fichier abîmé ou d'une version plus récente de Portik est refusé sans rien modifier.
+- « Y aller » dans la fiche d'un parking : itinéraire en voiture vers son entrée véhicules repérée sur
+  OpenStreetMap (ou vers sa position si aucune entrée n'est connue). S'il y a plusieurs entrées, on choisit la
+  sienne ; la plus proche est proposée en premier quand la localisation est activée sur la carte. Sur Android,
+  le téléphone propose ses applis de navigation ; sur iPhone, Plans s'ouvre ; Google Maps et Waze restent
+  proposés.
+- Les entrées du parking choisi s'affichent sur la carte, avec leur nom et la hauteur affichée quand elle est
+  connue.
 
 ### Modifié
 
@@ -40,7 +47,8 @@ n'apparaît que sur GitHub.
   désormais le même parking.
 - Sauvegarde au format JSON `portik-sauvegarde` version 1 ; import écrit en une seule transaction
   IndexedDB (tout ou rien). `src/lib/platform.ts` regroupe ce qui dépend de la plateforme (détection
-  Android/iOS, partage et téléchargement de fichiers).
+  Android/iOS, partage et téléchargement de fichiers, liens d'itinéraire `geo:`, Plans, Google Maps, Waze).
+  Seules les coordonnées de destination (et le nom du parking sur Android) partent dans ces liens.
 
 ## [0.3.0] - 2026-12-21
 

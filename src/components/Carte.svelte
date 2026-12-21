@@ -17,6 +17,9 @@
   import type { Parking } from '../lib/model.ts';
   import type { Zone } from '../lib/parkings.ts';
   import { evaluer, RANG_STATUT } from '../lib/compatibilite.ts';
+  import { destinationsDe } from '../lib/itineraire.ts';
+  import { formatHauteur } from '../lib/hauteur.ts';
+  import { position } from '../lib/position.svelte.ts';
   import { dessinerEtoile, dessinerMarqueur, dessinerPastille, COULEURS, type Statut } from '../lib/marqueurs.ts';
 
   interface Props {
@@ -76,6 +79,20 @@
     };
   }
 
+  /** Entrées véhicules du parking sélectionné, avec les libellés de la fiche */
+  function geojsonEntrees(id: string | null): FeatureCollection {
+    const p = id ? parkings.find((x) => x.id === id) : null;
+    const entrees = p ? destinationsDe(p).filter((d) => d.estEntree) : [];
+    return {
+      type: 'FeatureCollection',
+      features: entrees.map((d) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [d.lon, d.lat] },
+        properties: { libelle: d.hauteur ? `${d.libelle} · ${formatHauteur(d.hauteur)}` : d.libelle },
+      })),
+    };
+  }
+
   onMount(() => {
     const c = new CarteML({
       container: conteneur,
@@ -90,10 +107,12 @@
     c.touchZoomRotate.disableRotation();
     // Attribution : affichée par notre propre mention en français (voir plus bas),
     // celle du style OpenFreeMap étant en anglais et sur plusieurs lignes.
-    c.addControl(
-      new GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }),
-      'top-right',
-    );
+    const localisation = new GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true });
+    c.addControl(localisation, 'top-right');
+    // Position gardée (sur le téléphone) pour proposer l'entrée la plus proche
+    localisation.on('geolocate', (e) => {
+      position.derniere = { lat: e.coords.latitude, lon: e.coords.longitude, date: Date.now() };
+    });
 
     c.on('load', () => {
       for (const s of Object.keys(COULEURS) as Statut[]) {
@@ -231,6 +250,32 @@
         },
         paint: { 'text-color': '#1c2433' },
       });
+      // Entrées du parking sélectionné, sous les marqueurs
+      c.addSource('entrees', { type: 'geojson', data: geojsonEntrees(selection) });
+      c.addLayer(
+        {
+          id: 'entrees',
+          type: 'circle',
+          source: 'entrees',
+          paint: { 'circle-radius': 6, 'circle-color': '#1c2433', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#fff' },
+        },
+        'parkings',
+      );
+      c.addLayer({
+        id: 'entrees-noms',
+        type: 'symbol',
+        source: 'entrees',
+        minzoom: 15,
+        layout: {
+          'text-field': ['get', 'libelle'],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 11,
+          'text-anchor': 'top',
+          'text-offset': [0, 0.8],
+          'text-optional': true,
+        },
+        paint: { 'text-color': '#1c2433', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
+      });
       const cliquables = ['parkings', 'etoiles', 'pastilles'];
       for (const couche of cliquables) {
         c.on('click', couche, (e: MapLayerMouseEvent) => {
@@ -292,6 +337,7 @@
     if (!prete) return;
     const id = selection;
     carte!.setFilter('selection', ['==', ['get', 'id'], id ?? '']);
+    (carte!.getSource('entrees') as GeoJSONSource).setData(geojsonEntrees(id));
     // On recentre seulement quand le parking choisi change (jamais quand la fenêtre
     // change de cran, ce qui annulerait un déplacement de l'utilisateur), après
     // que la fenêtre a pris sa place à mi-hauteur.
