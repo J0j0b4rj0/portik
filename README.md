@@ -24,7 +24,7 @@ Pas de compte, pas de serveur : ton garage et tes favoris restent sur ton télé
 ## Avancement
 
 - [x] **Étape 1** : carte et liste des parkings de Bordeaux Métropole, places en direct
-- [ ] **Étape 2** : « Mon garage » et code couleur
+- [x] **Étape 2** : « Mon garage » et code couleur
 - [ ] **Étape 3** : itinéraire vers l'entrée, favoris, export / import
 - [ ] **Étape 4** : extension à la France, autres flux temps réel
 
@@ -35,7 +35,7 @@ Pas de compte, pas de serveur : ton garage et tes favoris restent sur ton télé
 | Parkings de Bordeaux Métropole (hauteur, tarifs, capacité, services) et places libres en direct | [Bordeaux Métropole — Parkings hors voirie](https://opendata.bordeaux-metropole.fr/explore/dataset/st_park_p/) | [Licence Ouverte / Etalab](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | Parkings couverts, hauteurs (`maxheight`), entrées (`amenity=parking_entrance`), durée max (`maxstay`), horaires, paiement par carte, bornes de recharge | [OpenStreetMap](https://www.openstreetmap.org) via [Overpass API](https://overpass-api.de) | [ODbL](https://opendatacommons.org/licenses/odbl/) — © contributeurs OpenStreetMap |
 | Fond de carte | [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org) | © OpenMapTiles, données © contributeurs OpenStreetMap |
-| Hauteurs des véhicules *(étape 2)* | [Wikidata](https://www.wikidata.org) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Hauteurs des véhicules | [Wikidata](https://www.wikidata.org) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Lieux de stationnement France *(étape 4)* | [transport.data.gouv.fr](https://transport.data.gouv.fr) (schéma « lieux de stationnement ») | selon chaque jeu de données |
 
 La Base nationale des lieux de stationnement (BNLS) n'étant plus mise à jour, elle ne sera utilisée qu'en complément.

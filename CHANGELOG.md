@@ -11,6 +11,10 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+## [0.3.0] - 2026-12-21
+
+Étape 2 : « Mon garage » et le code couleur. Portik sait maintenant si ta voiture passe.
+
 ### Ajouté
 
 - Menu « Paramètres », qui remplace l'onglet « À propos » (désormais dans ce menu).
@@ -69,7 +73,7 @@ n'apparaît que sur GitHub.
   direct) qui diffèrent pour 50 de ses 55 parkings connectés.
 - Base des modèles de voitures récupérée depuis Wikidata par `scripts/fetch-cars.ts` : requêtes par lots de
   marques, bascule entre query.wikidata.org, query-next et QLever, Pull Request mensuelle à relire.
-- Fichier de compléments `data/voitures-complements.csv` (100 lignes : modèles courants sans hauteur sur
+- Fichier de compléments `data/voitures-complements.csv` (102 lignes : modèles courants sans hauteur sur
   Wikidata, une ligne par version pour les utilitaires), fusionné avec Wikidata à chaque déploiement.
 
 ## [0.2.0] - 2026-12-20
@@ -116,6 +120,7 @@ Première version : carte et liste des parkings de Bordeaux Métropole.
   statique ; l'instantané commité sert de secours si une source est indisponible.
 - Déploiement GitHub Pages à chaque push et chaque lundi.
 
-[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.2.0...HEAD
+[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/J0j0b4rj0/portik/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/J0j0b4rj0/portik/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/J0j0b4rj0/portik/releases/tag/v0.1.0
