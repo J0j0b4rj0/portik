@@ -96,12 +96,18 @@ hauteur sans source fait échouer le déploiement. Pour vérifier en local : `np
 ### Icônes
 
 ```sh
-npm run icons          # génère public/icons/* à partir de assets/Portik_icone.png
+npm run icons          # génère public/icons/* et public/favicon.ico
 node scripts/logo-transparent.mjs   # rend transparent le cadre noir de assets/Portik.png
 ```
 
-La version « maskable » réduit le dessin à 70 % sur le même fond bleu, pour qu'il ne soit pas rogné par les
-découpes rondes d'Android.
+Les icônes du manifeste et l'écran de chargement utilisent le logo complet (`assets/Portik.png`) ; le favicon
+et l'icône iOS gardent le « P » simple (`assets/Portik_icone.png`), plus lisible en petit. La version
+« maskable » pose le logo à 69 % sur un dégradé qui le prolonge : c'est le maximum pour que le texte
+« Portik » et son soulignement restent dans la zone sûre (cercle de 80 %) respectée par toutes les découpes.
+
+L'écran de chargement est écrit directement dans `index.html`, pour s'afficher avant le JavaScript et
+prendre le relais de l'écran de lancement d'Android (même fond, logo centré), puis disparaître en fondu.
+Les couleurs (`theme_color`, `background_color`) sont définies une seule fois dans `vite.config.ts`.
 
 ### Structure
 

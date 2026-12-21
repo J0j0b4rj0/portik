@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { fade } from 'svelte/transition';
   import Carte from './components/Carte.svelte';
   import BottomSheet from './components/BottomSheet.svelte';
   import FicheParking from './components/FicheParking.svelte';
@@ -82,13 +81,23 @@
     }
   }
 
+  /** Fait disparaître en fondu l'écran de chargement posé dans index.html */
+  function masquerDemarrage() {
+    demarrage = false;
+    const ecran = document.getElementById('demarrage');
+    if (!ecran) return;
+    ecran.classList.add('fini');
+    ecran.addEventListener('transitionend', () => ecran.remove(), { once: true });
+    // Filet de sécurité si la transition n'a pas lieu (onglet en arrière-plan)
+    setTimeout(() => ecran.remove(), 1000);
+  }
+
   onMount(() => {
-    const debut = performance.now();
     chargerGarage();
     chargerCorrections();
     charger().finally(() => {
-      // Écran de démarrage visible au moins 600 ms, pour éviter un flash
-      setTimeout(() => (demarrage = false), Math.max(0, 600 - (performance.now() - debut)));
+      // Écran de chargement visible au moins 600 ms depuis l'ouverture, pour éviter un flash
+      setTimeout(masquerDemarrage, Math.max(0, 600 - performance.now()));
     });
     const minuterie = setInterval(rafraichirEtats, RAFRAICHISSEMENT_MS);
     const visibilite = () => !document.hidden && rafraichirEtats();
@@ -105,12 +114,6 @@
     requestAnimationFrame(() => carte?.redimensionner());
   }
 </script>
-
-{#if demarrage}
-  <div class="demarrage" aria-hidden="true" out:fade={{ duration: 300 }}>
-    <img src="./icons/logo-512.png" alt="" width="200" height="200" />
-  </div>
-{/if}
 
 <BarreVehicule zone={zone.nom} />
 
@@ -219,14 +222,6 @@
 {/if}
 
 <style>
-  .demarrage {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    background: var(--fond);
-  }
   .legende {
     position: absolute;
     left: 8px;

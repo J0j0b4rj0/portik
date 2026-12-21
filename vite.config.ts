@@ -13,6 +13,8 @@ try {
 }
 
 const BLEU = '#0147d4';
+/** Fond de l'écran de lancement Android (background_color) et de l'écran de chargement de l'appli */
+const FOND = '#ffffff';
 
 export default defineConfig({
   // Chemins relatifs : fonctionne sur GitHub Pages (/portik/) comme dans un futur emballage Capacitor
@@ -28,10 +30,18 @@ export default defineConfig({
   },
   plugins: [
     svelte(),
+    {
+      // Mêmes couleurs dans index.html que dans le manifeste
+      name: 'portik-couleurs',
+      transformIndexHtml: {
+        order: 'pre',
+        handler: (html) => html.replaceAll('__PORTIK_BLEU__', BLEU).replaceAll('__PORTIK_FOND__', FOND),
+      },
+    },
     VitePWA({
       // « prompt » : un bandeau propose la mise à jour, l'appli ne se recharge jamais seule
       registerType: 'prompt',
-      includeAssets: ['favicon.ico', 'icons/apple-touch-icon-180.png', 'icons/logo-512.png'],
+      includeAssets: ['favicon.ico', 'icons/apple-touch-icon-180.png', 'icons/icon-512.png'],
       manifest: {
         id: './',
         name: 'Portik — parkings où ta voiture passe',
@@ -43,7 +53,7 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         theme_color: BLEU,
-        background_color: '#ffffff',
+        background_color: FOND,
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

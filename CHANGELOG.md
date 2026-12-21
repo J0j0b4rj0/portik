@@ -38,6 +38,10 @@ n'apparaît que sur GitHub.
 
 ### Modifié
 
+- L'icône de l'appli est désormais le logo complet Portik, sans que le nom soit coupé par les icônes rondes
+  d'Android.
+- Démarrage plus fluide : l'écran de chargement prend le relais de l'écran de lancement sans écran blanc,
+  avec le logo au même endroit, puis s'efface en fondu.
 - La fiche d'un parking s'arrête au-dessus de la barre d'onglets, qui reste utilisable.
 - L'appli ne se recharge plus d'elle-même en cours d'utilisation quand une nouvelle version arrive.
 - Les mises à jour sont aussi cherchées quand on revient sur l'appli, et toutes les heures tant qu'elle reste

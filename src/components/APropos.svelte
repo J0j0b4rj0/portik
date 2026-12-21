@@ -12,7 +12,7 @@
 
 <div class="apropos">
   <EnTeteEcran titre="À propos" parent="parametres" />
-  <img src="./icons/logo-512.png" alt="Portik" width="140" height="140" />
+  <img src="./icons/icon-512.png" alt="Portik" width="140" height="140" />
   <p class="version">Version {VERSION} <span>({COMMIT} · {formatDate(DATE_BUILD)})</span></p>
   <p>
     Portik t’aide à trouver un parking où ta voiture passe, selon sa hauteur. Sans compte ni serveur : tes réglages
