@@ -2,7 +2,7 @@
 // https://opendata.bordeaux-metropole.fr/explore/dataset/st_park_p/
 import { fetchJson } from '../../lib/http.ts';
 import { formatHauteur } from '../../../src/lib/hauteur.ts';
-import type { Hauteur, Parking, Tarif, TypeParking } from '../../../src/lib/model.ts';
+import type { Hauteur, Parking, Services, Tarif, TypeParking } from '../../../src/lib/model.ts';
 
 export const API_BORDEAUX = 'https://opendata.bordeaux-metropole.fr/api/explore/v2.1/catalog/datasets/st_park_p';
 
@@ -23,6 +23,13 @@ export interface EnregistrementBM {
   np_total: number | null;
   np_global: number | null;
   np_pmr: number | null;
+  np_vle: number | null;
+  np_covoit: number | null;
+  np_mobalt: number | null;
+  np_stlav: number | null;
+  np_2rmot: number | null;
+  np_veltot: number | null;
+  np_velec: number | null;
   ta_resmoi: number | null;
   connecte: number | null;
   libres: number | null;
@@ -81,6 +88,25 @@ export function hauteurBordeaux(std: number | null, max: number | null): Hauteur
 const exploitant = (v: string | null) =>
   v ? v.replace(/_/g, ' ').toLowerCase().replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase()) : null;
 
+/** Services : seuls les nombres de places strictement positifs sont gardés */
+export function servicesBordeaux(e: Partial<EnregistrementBM>): Services | null {
+  const s: Services = {};
+  const champs: [keyof Services, keyof EnregistrementBM][] = [
+    ['recharge', 'np_vle'],
+    ['velos', 'np_veltot'],
+    ['velosElectriques', 'np_velec'],
+    ['motos', 'np_2rmot'],
+    ['covoiturage', 'np_covoit'],
+    ['autopartage', 'np_mobalt'],
+    ['lavage', 'np_stlav'],
+  ];
+  for (const [cle, champ] of champs) {
+    const n = positif(e[champ] as number | null | undefined);
+    if (n != null) (s as Record<string, number>)[cle] = n;
+  }
+  return Object.keys(s).length ? s : null;
+}
+
 export function versParking(e: EnregistrementBM): Parking {
   const tarifs: Tarif[] = TARIFS.flatMap(([champ, libelle]) =>
     typeof e[champ] === 'number' ? [{ libelle, prix: e[champ] as number }] : [],
@@ -102,6 +128,7 @@ export function versParking(e: EnregistrementBM): Parking {
     exploitant: exploitant(e.exploit),
     url: e.url,
     infos: e.infor,
+    services: servicesBordeaux(e),
     entrees: [],
     tempsReel: e.connecte || e.libres != null ? { fournisseur: 'bordeaux-metropole', ref: e.gid } : null,
     sources: [{ id: 'bordeaux-metropole', ref: e.ident, date: e.mdate }],

@@ -32,8 +32,8 @@ Pas de compte, pas de serveur : ton garage et tes favoris restent sur ton télé
 
 | Donnée | Source | Licence |
 |---|---|---|
-| Parkings de Bordeaux Métropole (hauteur, tarifs, capacité) et places libres en direct | [Bordeaux Métropole — Parkings hors voirie](https://opendata.bordeaux-metropole.fr/explore/dataset/st_park_p/) | [Licence Ouverte / Etalab](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
-| Parkings couverts, hauteurs (`maxheight`), entrées (`amenity=parking_entrance`), durée max (`maxstay`) | [OpenStreetMap](https://www.openstreetmap.org) via [Overpass API](https://overpass-api.de) | [ODbL](https://opendatacommons.org/licenses/odbl/) — © contributeurs OpenStreetMap |
+| Parkings de Bordeaux Métropole (hauteur, tarifs, capacité, services) et places libres en direct | [Bordeaux Métropole — Parkings hors voirie](https://opendata.bordeaux-metropole.fr/explore/dataset/st_park_p/) | [Licence Ouverte / Etalab](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
+| Parkings couverts, hauteurs (`maxheight`), entrées (`amenity=parking_entrance`), durée max (`maxstay`), horaires, paiement par carte, bornes de recharge | [OpenStreetMap](https://www.openstreetmap.org) via [Overpass API](https://overpass-api.de) | [ODbL](https://opendatacommons.org/licenses/odbl/) — © contributeurs OpenStreetMap |
 | Fond de carte | [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org) | © OpenMapTiles, données © contributeurs OpenStreetMap |
 | Hauteurs des véhicules *(étape 2)* | [Wikidata](https://www.wikidata.org) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Lieux de stationnement France *(étape 4)* | [transport.data.gouv.fr](https://transport.data.gouv.fr) (schéma « lieux de stationnement ») | selon chaque jeu de données |

@@ -27,8 +27,11 @@ n'apparaît que sur GitHub.
   manque, et la zone haute quand elle permet peut-être d'entrer.
 - Dans la liste : les parkings où l'on passe en premier, et un filtre « seulement où je passe ».
 - Le véhicule utilisé est affiché en haut de la carte ; un appui permet d'en changer.
-- Depuis la fiche d'un parking : corriger sa hauteur max pour soi (ou indiquer « pas de limite »), avec une note,
-  ou masquer le parking. Les corrections restent sur le téléphone et se retrouvent dans Paramètres › Mes
+- Dans la fiche d'un parking, une rangée d'icônes montre ses services : couvert, ouvert 24 h/24, places PMR,
+  bornes de recharge, paiement par carte, vélos, deux-roues motorisés, covoiturage, autopartage, lavage,
+  surveillance. Un appui sur une icône affiche son libellé (avec le nombre de places quand il est connu).
+- En bas de la fiche d'un parking : corriger sa hauteur max pour soi (ou indiquer « pas de limite »), avec une
+  note, ou masquer le parking. Les corrections restent sur le téléphone et se retrouvent dans Paramètres › Mes
   corrections, où l'on peut les annuler ou réafficher un parking masqué.
 - La fiche d'un parking a trois crans : barre réduite (nom, hauteur, places libres), mi-hauteur et plein
   écran. Elle s'ouvre à mi-hauteur, se replie quand on déplace la carte, et se ferme en la glissant vers le bas
@@ -51,12 +54,19 @@ n'apparaît que sur GitHub.
 
 - Les parkings gris des hangars 16 à 19 (quai des Chartrons) sont désormais réunis avec Bord'Eau Village,
   dont ils font partie ; le doublon de Bourse - Jaurès disparaît.
+- La capacité d'un parking et le total des places en direct pouvaient différer sans explication (Paludate -
+  Saint Jean : 566 places, mais « 391 libres / 585 ») : la fiche indique maintenant sur combien de places porte
+  le comptage en direct quand il diffère de la capacité publiée.
 
 ### Technique
 
 - Fusion des sources : rapprochement exact quand OpenStreetMap reprend l'identifiant de Bordeaux Métropole
   (`ref:FR:CUB`), rattachement des éléments voisins de même exploitant, regroupement des éléments OSM
   accolés qui décrivent un même parking.
+- Services des parkings : champs `np_vle`, `np_veltot`, `np_velec`, `np_2rmot`, `np_covoit`, `np_mobalt`,
+  `np_stlav` de Bordeaux Métropole, complétés par les tags OSM `payment:*`, `capacity:charging` et
+  `supervised`. Bordeaux Métropole publie deux totaux (`np_total` à l'inventaire, `total` du comptage en
+  direct) qui diffèrent pour 50 de ses 55 parkings connectés.
 - Base des modèles de voitures récupérée depuis Wikidata par `scripts/fetch-cars.ts` : requêtes par lots de
   marques, bascule entre query.wikidata.org, query-next et QLever, Pull Request mensuelle à relire.
 - Fichier de compléments `data/voitures-complements.csv` (100 lignes : modèles courants sans hauteur sur

@@ -6,7 +6,9 @@
   import PlacesDirect from './PlacesDirect.svelte';
   import VerdictParking from './VerdictParking.svelte';
   import CorrectionParking from './CorrectionParking.svelte';
+  import ServicesParking from './ServicesParking.svelte';
   import type { Correction } from '../lib/corrections.ts';
+  import { totalComptageDifferent } from '../lib/services.ts';
 
   interface Props {
     parking: Parking;
@@ -21,6 +23,8 @@
 
   const h = $derived(p.hauteur);
   const ref = $derived(hauteurReference(h));
+  /** Total du comptage en direct (« 391 libres / 585 ») quand il diffère de la capacité publiée */
+  const comptage = $derived(totalComptageDifferent(p.capacite, etat));
 </script>
 
 <div class="fiche">
@@ -40,7 +44,7 @@
     {/if}
   </div>
 
-  <CorrectionParking parking={p} {correction} {onmasque} {onagrandir} />
+  <ServicesParking parking={p} />
 
   {#if p.tempsReel}
     <div class="bloc">
@@ -58,7 +62,12 @@
 
   <dl class="infos">
     <dt>Capacité</dt>
-    <dd>{p.capacite != null ? `${p.capacite} places` : 'non renseignée'}{p.placesPmr ? ` · ${p.placesPmr} PMR` : ''}</dd>
+    <dd>
+      {p.capacite != null ? `${p.capacite} places` : 'non renseignée'}
+      {#if comptage != null}
+        <div class="precision">Le comptage des places libres en direct porte sur {comptage} places.</div>
+      {/if}
+    </dd>
     <dt>Durée max</dt>
     <dd>{p.dureeMax ?? 'non renseignée'}</dd>
     {#if p.horaires}
@@ -120,6 +129,10 @@
   <p class="avertissement">
     Information indicative, issue de données ouvertes. Seule la signalisation à l’entrée du parking fait foi.
   </p>
+
+  <div class="pied">
+    <CorrectionParking parking={p} {correction} {onmasque} {onagrandir} />
+  </div>
 </div>
 
 <style>
@@ -169,6 +182,14 @@
   }
   dd {
     margin: 0;
+  }
+  .pied {
+    padding-top: 12px;
+    border-top: 1px solid var(--bordure);
+  }
+  .precision {
+    font-size: 13px;
+    color: var(--texte-doux);
   }
   .code {
     font-family: ui-monospace, monospace;

@@ -39,7 +39,23 @@ export interface Entree {
   ref: string; // « node/123 »
 }
 
-export type TypeParking = 'souterrain' | 'silo' | 'surface' | 'mixte' | 'enclos' | 'toit' | 'inconnu';
+/**
+ * Équipements et services publiés par les sources : nombre de places quand il est connu,
+ * `true` quand seule la présence l'est. Absent : non renseigné (pas forcément absent).
+ */
+export interface Services {
+  recharge?: number | true;
+  velos?: number;
+  velosElectriques?: number;
+  motos?: number;
+  covoiturage?: number;
+  autopartage?: number;
+  lavage?: number;
+  carteBancaire?: true;
+  surveille?: true;
+}
+
+export type TypeParking ='souterrain' | 'silo' | 'surface' | 'mixte' | 'enclos' | 'toit' | 'inconnu';
 
 export interface Parking {
   /** Identifiant stable Portik : « bm:245 » (gid Bordeaux), « osm:way/123 » */
@@ -60,6 +76,7 @@ export interface Parking {
   exploitant?: string | null;
   url?: string | null;
   infos?: string | null;
+  services?: Services | null;
   /** Entrées véhicules connues (OSM amenity=parking_entrance). Vide : utiliser lat/lon. */
   entrees: Entree[];
   /** Où chercher les places libres en direct */

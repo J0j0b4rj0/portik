@@ -4,7 +4,7 @@
 import { fetchJson } from '../../lib/http.ts';
 import { parseMaxheight } from '../../../src/lib/hauteur.ts';
 import type { Point } from '../../../src/lib/geo.ts';
-import type { Entree, Parking, TypeParking } from '../../../src/lib/model.ts';
+import type { Entree, Parking, Services, TypeParking } from '../../../src/lib/model.ts';
 
 export const MIROIRS_OVERPASS = [
   'https://overpass-api.de/api/interpreter',
@@ -67,6 +67,20 @@ const TYPES: Record<string, TypeParking> = {
 
 const entier = (v?: string) => (v && /^\d+$/.test(v.trim()) ? Number(v) : null);
 
+const CARTES = ['payment:credit_cards', 'payment:debit_cards', 'payment:cards', 'payment:visa', 'payment:mastercard', 'payment:cb'];
+
+/** Services d'après les tags OSM (paiement par carte, bornes de recharge, surveillance) */
+export function servicesOSM(t: Record<string, string>): Services | null {
+  const s: Services = {};
+  if (CARTES.some((k) => t[k] === 'yes')) s.carteBancaire = true;
+  const bornes = t['capacity:charging'];
+  const nb = entier(bornes);
+  if (nb) s.recharge = nb;
+  else if (bornes === 'yes') s.recharge = true;
+  if (t.supervised === 'yes') s.surveille = true;
+  return Object.keys(s).length ? s : null;
+}
+
 function contourDe(e: ElementOSM): Point[] {
   if (e.geometry) return e.geometry;
   if (e.members) return e.members.filter((m) => m.role !== 'inner').flatMap((m) => m.geometry ?? []);
@@ -123,6 +137,7 @@ export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
       exploitant: t.operator ?? null,
       url: t.website ?? t['contact:website'] ?? null,
       infos: t.access === 'customers' ? 'Réservé à la clientèle' : null,
+      services: servicesOSM(t),
       entrees: [],
       tempsReel: null,
       sources: [{ id: 'osm', ref, date: e.timestamp ?? null }],

@@ -2,7 +2,7 @@
 // OSM complète (entrées, durée max, horaires, hauteur manquante) et ajoute
 // les parkings couverts absents de la source officielle.
 import { distance, distanceContour, similariteNoms, type Point } from '../../src/lib/geo.ts';
-import type { Entree, Parking } from '../../src/lib/model.ts';
+import type { Entree, Parking, Services } from '../../src/lib/model.ts';
 import { formatHauteur } from '../../src/lib/hauteur.ts';
 import type { DonneesOSM } from './sources/osm.ts';
 
@@ -39,11 +39,18 @@ function score(off: Parking, osm: ParkingOSM): number | null {
   return null;
 }
 
+/** Réunit des services ; à clé égale, le dernier l'emporte (on passe la source qui prime en dernier) */
+export function fusionnerServices(...liste: (Services | null | undefined)[]): Services | null {
+  const s: Services = Object.assign({}, ...liste.filter(Boolean));
+  return Object.keys(s).length ? s : null;
+}
+
 function completer(off: Parking, osm: ParkingOSM): void {
   off.entrees = [...off.entrees, ...osm.entrees];
   off.dureeMax ??= osm.dureeMax;
   off.horaires ??= osm.horaires;
   off.capacite ??= osm.capacite;
+  off.services = fusionnerServices(osm.services, off.services);
   off.sources.push(...osm.sources);
   const hOsm = osm.hauteur;
   if (!hOsm) return;
@@ -190,6 +197,7 @@ export function regrouperVoisins(parkings: ParkingOSM[]): Parking[] {
       horaires: g.find((p) => p.horaires)?.horaires ?? null,
       exploitant: g.find((p) => p.exploitant)?.exploitant ?? null,
       url: g.find((p) => p.url)?.url ?? null,
+      services: fusionnerServices(...g.map((p) => p.services)),
       entrees: g.flatMap((p) => p.entrees),
       sources: g.flatMap((p) => p.sources),
     };
