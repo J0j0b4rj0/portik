@@ -9,6 +9,7 @@
   import ServicesParking from './ServicesParking.svelte';
   import ItineraireParking from './ItineraireParking.svelte';
   import type { Correction } from '../lib/corrections.ts';
+  import { formatHoraires } from '../lib/horaires.ts';
   import { totalComptageDifferent } from '../lib/services.ts';
 
   interface Props {
@@ -75,7 +76,13 @@
     <dd>{p.dureeMax ?? 'non renseignée'}</dd>
     {#if p.horaires}
       <dt>Horaires</dt>
-      <dd class="code">{p.horaires}</dd>
+      <!-- Traduits en français ; texte brut d'OpenStreetMap si le format est trop complexe -->
+      {@const lignes = formatHoraires(p.horaires)}
+      {#if lignes}
+        <dd>{#each lignes as ligne, i (i)}<div>{ligne}</div>{/each}</dd>
+      {:else}
+        <dd class="code">{p.horaires}</dd>
+      {/if}
     {/if}
     {#if p.adresse}
       <dt>Adresse</dt>

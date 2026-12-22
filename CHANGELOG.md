@@ -43,6 +43,8 @@ n'apparaît que sur GitHub.
 - À l'ouverture d'un parking, la carte montre le parking et l'entrée choisie ensemble, entre le bandeau du
   véhicule et la fiche.
 - Une marge d'au moins 1 m s'affiche en mètres (« marge de 2,11 m » au lieu de « 211 cm »).
+- Les horaires d'ouverture s'affichent en français (« Tous les jours, 4 h 30 – minuit ») ; s'ils sont trop
+  complexes pour être traduits sans risque d'erreur, ils restent au format d'OpenStreetMap.
 
 ### Corrigé
 
@@ -65,6 +67,9 @@ n'apparaît que sur GitHub.
   plateforme (détection Android/iOS, partage et téléchargement de fichiers, liens d'itinéraire `geo:`, Plans,
   Google Maps, Waze).
   Seules les coordonnées de destination (et le nom du parking sur Android) partent dans ces liens.
+- `src/lib/horaires.ts` traduit les cas simples du format `opening_hours` d'OpenStreetMap (jours, jours
+  fériés, plages horaires, `24/7`, `off`) et renvoie `null` au-delà (mois, semaines, lever du soleil,
+  commentaires…).
 
 ## [0.3.0] - 2026-12-21
 
