@@ -1,26 +1,46 @@
 <script lang="ts">
   // « Y aller » : itinéraire vers une entrée véhicules du parking (OpenStreetMap),
-  // sinon vers sa position. L'entrée la plus proche est choisie si la position est connue.
+  // sinon vers sa position. L'entrée la plus proche est choisie si la position est connue ;
+  // l'entrée choisie est mise en évidence sur la carte.
   import type { Parking } from '../lib/model.ts';
-  import { destinationsDe, formatDistance } from '../lib/itineraire.ts';
+  import { destinationsDe, formatDistance, phraseVers } from '../lib/itineraire.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
   import { liensItineraire } from '../lib/platform.ts';
   import { formatHauteur } from '../lib/hauteur.ts';
+  import { entreeChoisie } from '../lib/entree.svelte.ts';
 
   let { parking }: { parking: Parking } = $props();
 
   const pos = $derived(positionRecente());
   const destinations = $derived(destinationsDe(parking, pos));
-  let indexChoisi = $state(0);
-  const choisie = $derived(destinations[Math.min(indexChoisi, destinations.length - 1)]);
+  /** Choix de l'utilisateur, par libellé : une position mise à jour réordonne les pastilles sans le perdre */
+  let libelleChoisi = $state<string | null>(null);
+  const choisie = $derived(destinations.find((d) => d.libelle === libelleChoisi) ?? destinations[0]);
   const liens = $derived(liensItineraire(choisie.lat, choisie.lon, parking.nom));
 
-  // Autre parking ou position mise à jour : on repart de la première (la plus proche)
+  // Autre parking : on repart de la première entrée (la plus proche)
   $effect(() => {
     void parking.id;
-    void pos;
-    indexChoisi = 0;
+    libelleChoisi = null;
   });
+
+  // La carte met en évidence l'entrée choisie
+  $effect(() => {
+    entreeChoisie.parkingId = parking.id;
+    entreeChoisie.libelle = choisie.estEntree ? choisie.libelle : null;
+    return () => {
+      entreeChoisie.parkingId = null;
+      entreeChoisie.libelle = null;
+    };
+  });
+
+  function choisir(libelle: string) {
+    libelleChoisi = libelle;
+    // Mis à jour tout de suite (sans attendre l'effet ci-dessus) : la carte se centre sur cette entrée
+    entreeChoisie.parkingId = parking.id;
+    entreeChoisie.libelle = libelle;
+    entreeChoisie.demande++;
+  }
 
   const details = (d: (typeof destinations)[number]) =>
     [d.distanceM != null ? formatDistance(d.distanceM) : null, d.hauteur ? `${formatHauteur(d.hauteur)} affiché` : null]
@@ -28,16 +48,23 @@
       .join(' · ');
 </script>
 
-<div class="itineraire">
+<!-- data-fin-mi : la fiche à mi-hauteur montre au moins ce bloc (pastilles et « Y aller ») -->
+<div class="itineraire" data-fin-mi>
   {#if destinations.length > 1}
     <fieldset>
       <legend>
         {destinations.length} entrées repérées{pos ? ', la plus proche en premier' : ' : choisis la tienne'}
       </legend>
       <div class="pastilles" data-defilement-horizontal>
-      {#each destinations as d, i (d.libelle)}
-        <label class="entree" class:choisie={i === indexChoisi}>
-          <input type="radio" name="entree-{parking.id}" value={i} bind:group={indexChoisi} />
+      {#each destinations as d (d.libelle)}
+        <label class="entree" class:choisie={d.libelle === choisie.libelle}>
+          <input
+            type="radio"
+            name="entree-{parking.id}"
+            value={d.libelle}
+            checked={d.libelle === choisie.libelle}
+            onchange={() => choisir(d.libelle)}
+          />
           <span>{d.libelle}{d.distanceM != null ? ` · ${formatDistance(d.distanceM).replace('à ', '')}` : ''}</span>
         </label>
       {/each}
@@ -45,14 +72,41 @@
     </fieldset>
   {/if}
 
-  <a
-    class="bouton bouton-principal bouton-large"
-    href={liens.principal.url}
-    target={liens.principal.web ? '_blank' : undefined}
-    rel="noopener"
-  >
-    <span aria-hidden="true">🧭</span> Y aller
-  </a>
+  <div class="actions">
+    <a
+      class="bouton bouton-principal y-aller"
+      href={liens.principal.url}
+      target={liens.principal.web ? '_blank' : undefined}
+      rel="noopener"
+    >
+      <span aria-hidden="true">🧭</span> Y aller
+    </a>
+    {#each liens.autres as l (l.url)}
+      <a
+        class="bouton appli"
+        href={l.url}
+        target="_blank"
+        rel="noopener"
+        aria-label="Itinéraire avec {l.libelle}"
+        title="Itinéraire avec {l.libelle}"
+      >
+        {#if l.libelle === 'Waze'}
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 15.5c-1 0-1.6-.7-1.6-1.5.9 0 1.6-.9 1.6-2.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5-3.6 7.5-8 7.5c-.6 0-1.2 0-1.8-.2" />
+            <circle cx="8.3" cy="19" r="1.6" />
+            <circle cx="15.5" cy="19" r="1.6" />
+            <path d="M9.5 12.5c.9 1.2 3.9 1.2 4.9 0" />
+          </svg>
+        {:else}
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11Z" />
+            <circle cx="12" cy="10" r="2.4" />
+          </svg>
+        {/if}
+        <span>{l.libelle === 'Google Maps' ? 'Maps' : l.libelle}</span>
+      </a>
+    {/each}
+  </div>
 
   <p class="aide">
     {#if !choisie.estEntree}
@@ -60,10 +114,8 @@
     {:else if destinations.length === 1}
       Vers l’entrée repérée sur OpenStreetMap{details(choisie) ? ` (${details(choisie)})` : ''}.
     {:else}
-      Vers {choisie.libelle.charAt(0).toLowerCase() + choisie.libelle.slice(1)}{details(choisie) ? ` (${details(choisie)})` : ''}.
+      {phraseVers(choisie.libelle)}{details(choisie) ? ` (${details(choisie)})` : ''}.
     {/if}
-    Autre appli :
-    {#each liens.autres as l, i (l.url)}{i ? ' · ' : ' '}<a href={l.url} target="_blank" rel="noopener">{l.libelle}</a>{/each}
   </p>
 </div>
 
@@ -126,10 +178,37 @@
     outline: 2px solid var(--bleu);
     outline-offset: 2px;
   }
-  a.bouton {
-    text-decoration: none;
+  /* « Y aller » reste le bouton principal ; les autres applis en petits boutons à côté */
+  .actions {
+    display: flex;
+    gap: 8px;
+  }
+  .y-aller {
+    flex: 1;
+  }
+  .appli {
+    flex: none;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 56px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--texte-doux);
+  }
+  .appli svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: var(--texte);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .aide {
     margin: 0;
+    font-size: 14px;
+    color: var(--texte-doux);
   }
 </style>

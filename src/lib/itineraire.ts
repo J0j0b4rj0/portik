@@ -62,3 +62,11 @@ export function formatDistance(m: number): string {
   if (m < 1000) return `à ${Math.max(10, Math.round(m / 10) * 10)} m`;
   return `à ${(m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: m < 10_000 ? 1 : 0 })} km`;
 }
+
+/**
+ * Destination dans une phrase : le nom d'une entrée est gardé tel quel (« Vers Salinières »),
+ * seul le mot « Entrée » des libellés est mis en minuscule (« Vers l’entrée nord »).
+ */
+export function phraseVers(libelle: string): string {
+  return /^entrée\b/i.test(libelle) ? `Vers l’e${libelle.slice(1)}` : `Vers ${libelle}`;
+}

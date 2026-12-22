@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { destinationsDe, formatDistance, orientation } from '../src/lib/itineraire.ts';
+import { destinationsDe, formatDistance, orientation, phraseVers } from '../src/lib/itineraire.ts';
 import { liensItineraire } from '../src/lib/platform.ts';
 import type { Entree, Parking } from '../src/lib/model.ts';
 
@@ -73,6 +73,16 @@ describe('formatDistance', () => {
     [1234, 'à 1,2 km'],
     [15400, 'à 15 km'],
   ])('%i m → %s', (m, attendu) => expect(formatDistance(m)).toBe(attendu));
+});
+
+describe('phraseVers', () => {
+  it.each([
+    ['Salinières', 'Vers Salinières'],
+    ['Entrée nord 2', 'Vers l’entrée nord 2'],
+    ['Entrée', 'Vers l’entrée'],
+    ['Entrée cours Clemenceau', 'Vers l’entrée cours Clemenceau'],
+    ['Entrepôt Lainé', 'Vers Entrepôt Lainé'],
+  ])('%s → %s', (libelle, attendu) => expect(phraseVers(libelle)).toBe(attendu));
 });
 
 describe('liensItineraire', () => {

@@ -11,7 +11,7 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
-## [0.4.0] - 2026-12-21
+## [0.4.0] - 2026-12-22
 
 Étape 3 : favoris, sauvegarde de tes données et itinéraire jusqu'à l'entrée du parking.
 
@@ -30,9 +30,9 @@ n'apparaît que sur GitHub.
   OpenStreetMap (ou vers sa position si aucune entrée n'est connue). S'il y a plusieurs entrées, on choisit la
   sienne ; la plus proche est proposée en premier quand la localisation est activée sur la carte. Sur Android,
   le téléphone propose ses applis de navigation ; sur iPhone, Plans s'ouvre ; Google Maps et Waze restent
-  proposés.
+  proposés en petits boutons à côté de « Y aller ».
 - Les entrées du parking choisi s'affichent sur la carte, avec leur nom et la hauteur affichée quand elle est
-  connue.
+  connue. L'entrée choisie dans la fiche ressort en bleu, et la carte se centre dessus quand on en change.
 
 ### Modifié
 

@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import {
     GeolocateControl,
     Map as CarteML,
     Marker,
     setWorkerUrl,
+    type ExpressionSpecification,
     type GeoJSONSource,
     type MapLayerMouseEvent,
     type MapMouseEvent,
@@ -20,6 +21,7 @@
   import { destinationsDe } from '../lib/itineraire.ts';
   import { formatHauteur } from '../lib/hauteur.ts';
   import { position } from '../lib/position.svelte.ts';
+  import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { dessinerEtoile, dessinerMarqueur, dessinerPastille, COULEURS, type Statut } from '../lib/marqueurs.ts';
 
   interface Props {
@@ -79,8 +81,11 @@
     };
   }
 
+  /** Bleu de l'appli (var(--bleu)) : entrée choisie dans la fiche */
+  const BLEU_ENTREE = '#0147d4';
+
   /** Entrées véhicules du parking sélectionné, avec les libellés de la fiche */
-  function geojsonEntrees(id: string | null): FeatureCollection {
+  function geojsonEntrees(id: string | null, choisie: string | null): FeatureCollection {
     const p = id ? parkings.find((x) => x.id === id) : null;
     const entrees = p ? destinationsDe(p).filter((d) => d.estEntree) : [];
     return {
@@ -88,7 +93,10 @@
       features: entrees.map((d) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [d.lon, d.lat] },
-        properties: { libelle: d.hauteur ? `${d.libelle} · ${formatHauteur(d.hauteur)}` : d.libelle },
+        properties: {
+          libelle: d.hauteur ? `${d.libelle} · ${formatHauteur(d.hauteur)}` : d.libelle,
+          choisie: d.libelle === choisie,
+        },
       })),
     };
   }
@@ -253,13 +261,21 @@
       // Entrées du parking sélectionné, sous les noms et les marqueurs.
       // MapLibre place les symboles de la couche la plus haute à la plus basse : les
       // libellés d'entrées, placés en dernier, évitent tout ce qui est déjà placé.
-      c.addSource('entrees', { type: 'geojson', data: geojsonEntrees(selection) });
+      c.addSource('entrees', { type: 'geojson', data: geojsonEntrees(null, null) });
+      const choisie: ExpressionSpecification = ['==', ['get', 'choisie'], true];
       c.addLayer(
         {
           id: 'entrees',
           type: 'circle',
           source: 'entrees',
-          paint: { 'circle-radius': 6, 'circle-color': '#1c2433', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#fff' },
+          // L'entrée choisie dans la fiche : plus grosse, en bleu, au-dessus des autres
+          layout: { 'circle-sort-key': ['case', choisie, 1, 0] },
+          paint: {
+            'circle-radius': ['case', choisie, 9, 6],
+            'circle-color': ['case', choisie, BLEU_ENTREE, '#1c2433'],
+            'circle-stroke-width': ['case', choisie, 3, 2.5],
+            'circle-stroke-color': '#fff',
+          },
         },
         'noms',
       );
@@ -277,8 +293,10 @@
             'text-variable-anchor': ['top', 'bottom', 'right', 'left', 'top-right', 'top-left', 'bottom-right', 'bottom-left'],
             'text-radial-offset': 0.8,
             'text-optional': true,
+            // Le libellé de l'entrée choisie est placé en premier, il est donc toujours affiché
+            'symbol-sort-key': ['case', choisie, 0, 1],
           },
-          paint: { 'text-color': '#1c2433', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
+          paint: { 'text-color': ['case', choisie, BLEU_ENTREE, '#1c2433'], 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
         },
         'noms',
       );
@@ -362,12 +380,37 @@
     if (!prete) return;
     const id = selection;
     carte!.setFilter('selection', ['==', ['get', 'id'], id ?? '']);
-    (carte!.getSource('entrees') as GeoJSONSource).setData(geojsonEntrees(id));
     // On recentre seulement quand le parking choisi change (jamais quand la fenêtre
     // change de cran, ce qui annulerait un déplacement de l'utilisateur), après
     // que la fenêtre a pris sa place à mi-hauteur.
     if (id) tick().then(() => centrer(id));
   });
+
+  // Entrées du parking sélectionné, l'entrée choisie dans la fiche mise en évidence
+  $effect(() => {
+    if (!prete) return;
+    const choisie = entreeChoisie.parkingId === selection ? entreeChoisie.libelle : null;
+    (carte!.getSource('entrees') as GeoJSONSource).setData(geojsonEntrees(selection, choisie));
+  });
+
+  // Choix d'une entrée dans la fiche : la carte se centre dessus
+  let demandeTraitee = untrack(() => entreeChoisie.demande);
+  $effect(() => {
+    const demande = entreeChoisie.demande;
+    if (!prete || demande === demandeTraitee) return;
+    demandeTraitee = demande;
+    untrack(centrerEntree);
+  });
+
+  /** Décalage vers le haut pour rester au-dessus de la fiche (plafonné quand elle est en plein écran) */
+  const paddingFiche = () => ({ top: 0, left: 0, right: 0, bottom: Math.min(margeBas, conteneur.clientHeight * 0.6) });
+
+  function centrerEntree() {
+    const p = parkings.find((x) => x.id === selection);
+    const e = p && entreeChoisie.parkingId === p.id ? destinationsDe(p).find((d) => d.libelle === entreeChoisie.libelle) : null;
+    if (!e || !carte) return;
+    carte.easeTo({ center: [e.lon, e.lat], zoom: Math.max(carte.getZoom(), 17), padding: paddingFiche(), duration: 500 });
+  }
 
   function centrer(id: string) {
     const p = parkings.find((x) => x.id === id);
@@ -375,8 +418,7 @@
       carte.easeTo({
         center: [p.lon, p.lat],
         zoom: Math.max(carte.getZoom(), 15),
-        // En plein écran, la feuille couvre presque tout : on plafonne le décalage
-        padding: { top: 0, left: 0, right: 0, bottom: Math.min(margeBas, conteneur.clientHeight * 0.6) },
+        padding: paddingFiche(),
         duration: 500,
       });
     }
