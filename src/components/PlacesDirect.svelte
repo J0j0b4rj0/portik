@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { EtatDirect } from '../lib/model.ts';
-  import { estPerime } from '../lib/parkings.ts';
 
   let { etat, capacite, grand = false }: { etat: EtatDirect; capacite?: number | null; grand?: boolean } = $props();
   const total = $derived(etat.total ?? capacite ?? null);
@@ -13,7 +12,8 @@
   );
 </script>
 
-<span class="places {niveau}" class:grand class:perime={estPerime(etat)}>
+<!-- Comptage encore en direct seulement : les données de plus de 2 h sont écartées en amont -->
+<span class="places {niveau}" class:grand>
   {#if etat.etat === 'ferme'}
     Fermé
   {:else if etat.etat === 'complet'}
@@ -38,9 +38,6 @@
   }
   .plein {
     color: #c0281c;
-  }
-  .perime {
-    opacity: 0.6;
   }
   .grand .nb {
     font-size: 28px;

@@ -29,6 +29,19 @@ export async function chargerEtats(parkings: Parking[], signal?: AbortSignal): P
   return res;
 }
 
-/** Une donnée « en direct » de plus de 2 h n'est plus vraiment en direct */
-export const estPerime = (e: EtatDirect, maintenant = Date.now()) =>
-  !e.date || maintenant - new Date(e.date).getTime() > 2 * 3600 * 1000;
+/**
+ * Une donnée « en direct » de plus de 2 h n'est plus vraiment en direct : le comptage de
+ * ce parking est arrêté (certains le sont depuis des mois dans le flux de Bordeaux Métropole).
+ */
+export const estPerime = (e: EtatDirect, maintenant = Date.now()) => {
+  const date = e.date ? new Date(e.date).getTime() : NaN;
+  return isNaN(date) || maintenant - date > 2 * 3600 * 1000;
+};
+
+/**
+ * États encore en direct, sans ceux dont le comptage est arrêté : ces parkings comptent
+ * comme sans donnée partout (affichage, tri par places libres, total du comptage).
+ */
+export function etatsFrais(etats: Record<string, EtatDirect>, maintenant = Date.now()): Record<string, EtatDirect> {
+  return Object.fromEntries(Object.entries(etats).filter(([, e]) => !estPerime(e, maintenant)));
+}

@@ -21,7 +21,7 @@
   import type { Version } from './lib/changelog.ts';
   import { marquerVu, nouveautesAuDemarrage } from './lib/nouveautes.ts';
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
-  import { chargerEtats, chargerZone, ZONES } from './lib/parkings.ts';
+  import { chargerEtats, chargerZone, etatsFrais, ZONES } from './lib/parkings.ts';
   import { LIBELLES_TYPE } from './lib/format.ts';
   import { chargerGarage, hauteurActiveMm, vehiculeActif } from './lib/garage.svelte.ts';
   import { COULEURS } from './lib/marqueurs.ts';
@@ -40,6 +40,11 @@
   let dataset = $state<ParkingDataset | null>(null);
   let erreur = $state<string | null>(null);
   let etats = $state<Record<string, EtatDirect>>({});
+  /**
+   * Places libres affichées et triées : seulement les comptages encore en direct (recalculé
+   * à chaque rafraîchissement, toutes les minutes, qui remplace « etats »)
+   */
+  const etatsEnDirect = $derived(etatsFrais(etats));
   let selection = $state<string | null>(null);
   /** Cran de la fiche du parking : mi-hauteur à l'ouverture, réduit quand on bouge la carte */
   let cranFiche = $state<'reduit' | 'mi' | 'plein'>('mi');
@@ -148,7 +153,7 @@
   <Carte bind:this={carte} {parkings} {zone} {selection} favoris={idsFavoris} {repere} {vehiculeMm} margeBas={hauteurFeuille} onselect={selectionner} ondeplacement={carteDeplacee} />
 
   {#if vue === 'liste'}
-    <div class="panneau"><ListeParkings {parkings} {etats} {vehiculeMm} favoris={idsFavoris} onselect={choisirDepuisListe} /></div>
+    <div class="panneau"><ListeParkings {parkings} etats={etatsEnDirect} {vehiculeMm} favoris={idsFavoris} onselect={choisirDepuisListe} /></div>
   {:else if vue === 'parametres'}
     <div class="panneau">
       {#if sousRoute[0] === 'garage' && sousRoute[1] === 'ajouter'}
@@ -225,7 +230,7 @@
           <span class="pastille" style:border-color={COULEURS[verdictChoisi!.statut]}>
             {choisi.hauteur?.sansLimite ? 'sans limite' : verdictChoisi!.limiteMm != null ? formatHauteur(verdictChoisi!.limiteMm / 1000) : 'hauteur ?'}
           </span>
-          {#if etats[choisi.id]}<PlacesDirect etat={etats[choisi.id]} capacite={choisi.capacite} />{/if}
+          {#if etatsEnDirect[choisi.id]}<PlacesDirect etat={etatsEnDirect[choisi.id]} capacite={choisi.capacite} />{/if}
           <span class="type">{LIBELLES_TYPE[choisi.type]}</span>
         </div>
       </div>
@@ -245,7 +250,8 @@
   {#if choisi}
     <FicheParking
       parking={choisi}
-      etat={etats[choisi.id]}
+      etat={etatsEnDirect[choisi.id]}
+      etatAncien={etats[choisi.id]}
       {vehiculeMm}
       {vehiculeNom}
       correction={correctionDe(choisi.id)}

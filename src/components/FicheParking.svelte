@@ -1,27 +1,29 @@
 <script lang="ts">
   import type { EtatDirect, Parking } from '../lib/model.ts';
   import { formatHauteur, hauteurReference } from '../lib/hauteur.ts';
-  import { formatDate, formatDepuis, formatPrix, LIBELLES_SOURCE, lienSource, segmentsRemarque } from '../lib/format.ts';
-  import { estPerime } from '../lib/parkings.ts';
+  import { formatDate, formatHeure, formatPrix, LIBELLES_SOURCE, lienSource, segmentsRemarque } from '../lib/format.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import VerdictParking from './VerdictParking.svelte';
   import CorrectionParking from './CorrectionParking.svelte';
   import ServicesParking from './ServicesParking.svelte';
   import ItineraireParking from './ItineraireParking.svelte';
   import type { Correction } from '../lib/corrections.ts';
-  import { formatHoraires } from '../lib/horaires.ts';
   import { totalComptageDifferent } from '../lib/services.ts';
+  import { formatHoraires } from '../lib/horaires.ts';
 
   interface Props {
     parking: Parking;
+    /** Comptage en direct (moins de 2 h) */
     etat?: EtatDirect;
+    /** Dernier comptage reçu, même ancien : sa date dit depuis quand le comptage est arrêté */
+    etatAncien?: EtatDirect;
     vehiculeMm: number | null;
     vehiculeNom: string | null;
     correction: Correction | null;
     onmasque: () => void;
     onagrandir: () => void;
   }
-  let { parking: p, etat, vehiculeMm, vehiculeNom, correction, onmasque, onagrandir }: Props = $props();
+  let { parking: p, etat, etatAncien, vehiculeMm, vehiculeNom, correction, onmasque, onagrandir }: Props = $props();
 
   const h = $derived(p.hauteur);
   const ref = $derived(hauteurReference(h));
@@ -55,8 +57,13 @@
       <div class="etiquette">Places disponibles</div>
       {#if etat}
         <PlacesDirect {etat} capacite={p.capacite} grand />
-        <div class="detail" class:alerte={estPerime(etat)}>
-          {estPerime(etat) ? 'Donnée ancienne : ' : 'Mis à jour '}{formatDepuis(etat.date)}
+        <div class="detail">Mis à jour {formatHeure(etat.date)}</div>
+      {:else if etatAncien}
+        <!-- Comptage arrêté : aucun chiffre, il pourrait envoyer vers un parking plein -->
+        <div class="detail alerte">
+          Pas de comptage en direct : {formatHeure(etatAncien.date)
+            ? `la dernière donnée date du ${formatDate(etatAncien.date)}.`
+            : 'la donnée reçue n’est pas datée.'}
         </div>
       {:else}
         <div class="detail">Chargement des places en direct…</div>

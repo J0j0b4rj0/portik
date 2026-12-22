@@ -54,6 +54,10 @@ n'apparaît que sur GitHub.
   les plans sont à télécharger.
 - L'entrée choisie dans la fiche revenait à la première quand on fermait puis rouvrait la fiche du même
   parking : elle est maintenant gardée tant qu'on n'ouvre pas un autre parking.
+- Un parking dont le comptage en direct est arrêté (le flux de Bordeaux Métropole en compte plusieurs, parfois
+  depuis des mois) affichait son dernier chiffre comme s'il était à jour. Au-delà de 2 h, plus aucun chiffre :
+  la fiche indique « Pas de comptage en direct » avec la date de la dernière donnée, et ces parkings passent en
+  fin de liste dans le tri par places libres. Quand le comptage est à jour, la fiche donne son heure.
 
 ### Technique
 
@@ -70,6 +74,9 @@ n'apparaît que sur GitHub.
 - `src/lib/horaires.ts` traduit les cas simples du format `opening_hours` d'OpenStreetMap (jours, jours
   fériés, plages horaires, `24/7`, `off`) et renvoie `null` au-delà (mois, semaines, lever du soleil,
   commentaires…).
+- `etatsFrais` (`src/lib/parkings.ts`) écarte une fois pour toutes, dans `App.svelte`, les comptages de plus de
+  2 h ou non datés : liste, tri, en-tête et fiche ne reçoivent que des données en direct ; la fiche reçoit à
+  part le dernier état connu, pour sa date.
 
 ## [0.3.0] - 2026-12-21
 

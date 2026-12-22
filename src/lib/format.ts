@@ -9,14 +9,17 @@ export function formatDate(iso: string | null | undefined): string {
   return isNaN(+d) ? 'date inconnue' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-/** « à l'instant », « il y a 5 min », « il y a 2 h », sinon la date */
-export function formatDepuis(iso: string | null | undefined, maintenant = Date.now()): string {
-  if (!iso) return '';
-  const s = (maintenant - new Date(iso).getTime()) / 1000;
-  if (s < 60) return 'à l’instant';
-  if (s < 3600) return `il y a ${Math.round(s / 60)} min`;
-  if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
-  return `le ${formatDate(iso)}`;
+/** Heure d'une donnée : « à 22 h 21 », « hier à 23 h 50 », sinon la date */
+export function formatHeure(iso: string | null | undefined, maintenant = Date.now()): string {
+  const d = new Date(iso ?? '');
+  if (isNaN(+d)) return '';
+  const heure = `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+  const jour = (t: Date) => t.toDateString();
+  const auj = new Date(maintenant);
+  if (jour(d) === jour(auj)) return `à ${heure}`;
+  const hier = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() - 1);
+  if (jour(d) === jour(hier)) return `hier à ${heure}`;
+  return `le ${formatDate(iso)} à ${heure}`;
 }
 
 export const LIBELLES_TYPE: Record<string, string> = {
