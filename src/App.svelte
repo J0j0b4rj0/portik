@@ -29,6 +29,7 @@
   import { formatHauteur } from './lib/hauteur.ts';
   import PlacesDirect from './components/PlacesDirect.svelte';
   import { naviguer, onglet, route, type Onglet } from './lib/route.svelte.ts';
+  import { ouvrirParking } from './lib/entree.svelte.ts';
 
   const zone = ZONES[0];
   const RAFRAICHISSEMENT_MS = 60_000;
@@ -62,6 +63,7 @@
   const verdictChoisi = $derived(choisi ? evaluer(choisi.hauteur, vehiculeMm) : null);
 
   function selectionner(id: string | null) {
+    if (id) ouvrirParking(id);
     selection = id;
     repere = null;
     if (id) cranFiche = 'mi';

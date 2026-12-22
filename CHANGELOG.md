@@ -49,6 +49,8 @@ n'apparaît que sur GitHub.
 - Une adresse web dans les remarques d'un parking débordait de l'écran et n'était pas cliquable : elle devient
   un lien court, comme « Plans du parking (fichiers AutoCAD) », vers la page publique de Bordeaux Métropole où
   les plans sont à télécharger.
+- L'entrée choisie dans la fiche revenait à la première quand on fermait puis rouvrait la fiche du même
+  parking : elle est maintenant gardée tant qu'on n'ouvre pas un autre parking.
 
 ### Technique
 

@@ -13,16 +13,13 @@
 
   const pos = $derived(positionRecente());
   const destinations = $derived(destinationsDe(parking, pos));
-  /** Choix de l'utilisateur, par libellé : une position mise à jour réordonne les pastilles sans le perdre */
-  let libelleChoisi = $state<string | null>(null);
+  /**
+   * Choix de l'utilisateur, par libellé : une position mise à jour réordonne les pastilles sans
+   * le perdre. Sans choix sur ce parking, on part de la première entrée (la plus proche).
+   */
+  const libelleChoisi = $derived(entreeChoisie.choix?.parkingId === parking.id ? entreeChoisie.choix.libelle : null);
   const choisie = $derived(destinations.find((d) => d.libelle === libelleChoisi) ?? destinations[0]);
   const liens = $derived(liensItineraire(choisie.lat, choisie.lon, parking.nom));
-
-  // Autre parking : on repart de la première entrée (la plus proche)
-  $effect(() => {
-    void parking.id;
-    libelleChoisi = null;
-  });
 
   // La carte met en évidence l'entrée choisie
   $effect(() => {
@@ -35,7 +32,7 @@
   });
 
   function choisir(libelle: string) {
-    libelleChoisi = libelle;
+    entreeChoisie.choix = { parkingId: parking.id, libelle };
     // Mis à jour tout de suite (sans attendre l'effet ci-dessus) : la carte se centre sur cette entrée
     entreeChoisie.parkingId = parking.id;
     entreeChoisie.libelle = libelle;
