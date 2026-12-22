@@ -42,6 +42,7 @@ n'apparaît que sur GitHub.
 - À mi-hauteur, la fiche d'un parking s'ouvre assez haut pour montrer ses entrées et le bouton « Y aller ».
 - À l'ouverture d'un parking, la carte montre le parking et l'entrée choisie ensemble, entre le bandeau du
   véhicule et la fiche.
+- Une marge d'au moins 1 m s'affiche en mètres (« marge de 2,11 m » au lieu de « 211 cm »).
 
 ### Corrigé
 

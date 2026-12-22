@@ -34,10 +34,15 @@ export function evaluer(hauteur: Hauteur | null | undefined, vehiculeMm: number 
 }
 
 /**
- * « 12 cm », arrondi du côté prudent : une marge positive vers le bas (jamais plus
- * de place qu'il n'y en a), un manque vers le haut (jamais moins qu'il n'en faut).
+ * « 12 cm », puis en mètres à partir de 1 m (« 2,11 m »), arrondi du côté prudent : une
+ * marge positive vers le bas (jamais plus de place qu'il n'y en a), un manque vers le
+ * haut (jamais moins qu'il n'en faut).
  */
-export const formatMarge = (mm: number) => `${mm >= 0 ? Math.floor(mm / 10) : Math.ceil(-mm / 10)} cm`;
+export function formatMarge(mm: number): string {
+  const cm = mm >= 0 ? Math.floor(mm / 10) : Math.ceil(-mm / 10);
+  if (cm < 100) return `${cm} cm`;
+  return (cm / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m';
+}
 
 /** Ordre d'affichage : ce qui passe d'abord */
 export const RANG_STATUT: Record<Statut, number> = { vert: 0, orange: 1, rouge: 2, gris: 3 };

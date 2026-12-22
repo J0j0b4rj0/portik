@@ -62,4 +62,10 @@ describe('formatMarge', () => {
     expect(formatMarge(-75)).toBe('8 cm'); // manque : vers le haut
     expect(formatMarge(-1)).toBe('1 cm');
   });
+  it('passe en mètres à partir de 1 m', () => {
+    expect(formatMarge(999)).toBe('99 cm');
+    expect(formatMarge(1000)).toBe('1,00 m');
+    expect(formatMarge(2119)).toBe('2,11 m'); // toujours vers le bas
+    expect(formatMarge(-1201)).toBe('1,21 m'); // manque : vers le haut
+  });
 });
