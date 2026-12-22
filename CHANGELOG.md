@@ -58,6 +58,8 @@ n'apparaît que sur GitHub.
   depuis des mois) affichait son dernier chiffre comme s'il était à jour. Au-delà de 2 h, plus aucun chiffre :
   la fiche indique « Pas de comptage en direct » avec la date de la dernière donnée, et ces parkings passent en
   fin de liste dans le tri par places libres. Quand le comptage est à jour, la fiche donne son heure.
+- Le marqueur du parking ouvert pouvait être caché par celui d'un voisin : il passe au-dessus, avec sa hauteur
+  et son nom. Le point bleu de l'entrée choisie reste visible, même au pied du marqueur.
 
 ### Technique
 

@@ -9,6 +9,8 @@
     type GeoJSONSource,
     type MapLayerMouseEvent,
     type MapMouseEvent,
+    type FilterSpecification,
+    type SymbolLayerSpecification,
   } from 'maplibre-gl';
   import type { FeatureCollection, Point } from 'geojson';
   import 'maplibre-gl/dist/maplibre-gl.css';
@@ -55,6 +57,10 @@
   const PASTILLES_ZOOM_MIN = 14;
   /** Hors bulles : seuls les parkings individuels */
   const INDIVIDUELS: ['!', ['has', string]] = ['!', ['has', 'point_count']];
+  /** Couches qui redessinent le parking sélectionné au-dessus des autres, avec leur filtre d'origine */
+  const COUCHES_CHOISI = new Map<string, FilterSpecification>();
+  const filtreChoisi = (base: FilterSpecification, id: string | null): FilterSpecification =>
+    ['all', base as ExpressionSpecification, ['==', ['get', 'id'], id ?? '']];
 
   const libelleHauteur = (limiteMm: number | null) =>
     limiteMm == null ? '' : (limiteMm / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m';
@@ -187,7 +193,7 @@
         paint: { 'circle-radius': 24, 'circle-color': '#0147d4', 'circle-opacity': 0.25, 'circle-stroke-width': 2, 'circle-stroke-color': '#0147d4' },
       });
       // Noms, au-dessus du marqueur, aux zooms rapprochés
-      c.addLayer({
+      const noms: SymbolLayerSpecification = {
         id: 'noms',
         type: 'symbol',
         source: 'parkings',
@@ -205,11 +211,12 @@
           'text-optional': true,
         },
         paint: { 'text-color': '#1c2433', 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
-      });
+      };
+      c.addLayer(noms);
       // Marqueurs, toujours tous affichés ; ceux où l'on passe dessinés par-dessus.
       // Ils n'entrent pas dans la détection des chevauchements (sinon chaque marqueur
       // masquerait sa propre pastille).
-      c.addLayer({
+      const marqueurs: SymbolLayerSpecification = {
         id: 'parkings',
         type: 'symbol',
         source: 'parkings',
@@ -220,9 +227,10 @@
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
         },
-      });
+      };
+      c.addLayer(marqueurs);
       // Étoile des favoris, sur le coin haut droit du marqueur
-      c.addLayer({
+      const etoiles: SymbolLayerSpecification = {
         id: 'etoiles',
         type: 'symbol',
         source: 'parkings',
@@ -233,12 +241,13 @@
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
         },
-      });
+      };
+      c.addLayer(etoiles);
       // Pastilles de hauteur, collées sous le marqueur : fond blanc, bordure épaisse à
       // la couleur du statut, texte gras. Dessinées par-dessus les marqueurs pour rester
       // lisibles ; elles ne se chevauchent pas entre elles, et celles des parkings où
       // l'on passe sont placées en priorité.
-      c.addLayer({
+      const pastilles: SymbolLayerSpecification = {
         id: 'pastilles',
         type: 'symbol',
         source: 'parkings',
@@ -257,7 +266,8 @@
           'icon-text-fit-padding': [3, 7, 2, 7],
         },
         paint: { 'text-color': '#1c2433' },
-      });
+      };
+      c.addLayer(pastilles);
       // Entrées du parking sélectionné, sous les noms et les marqueurs.
       // MapLibre place les symboles de la couche la plus haute à la plus basse : les
       // libellés d'entrées, placés en dernier, évitent tout ce qui est déjà placé.
@@ -319,7 +329,28 @@
         },
         'noms',
       );
-      const cliquables = ['parkings', 'etoiles', 'pastilles'];
+      // Parking sélectionné, redessiné par-dessus tous les autres (marqueur, étoile, pastille
+      // de hauteur, nom) : un voisin ne cache jamais sa hauteur. Ses couches, les plus hautes,
+      // sont placées en premier : pastilles et noms des voisins s'écartent des siens.
+      const auDessus = (base: SymbolLayerSpecification, extra: SymbolLayerSpecification['layout'] = {}) => {
+        const id = `choisi-${base.id}`;
+        COUCHES_CHOISI.set(id, base.filter!);
+        c.addLayer({ ...base, id, filter: filtreChoisi(base.filter!, null), layout: { ...base.layout, ...extra } });
+      };
+      auDessus(marqueurs);
+      auDessus(etoiles);
+      auDessus(pastilles, { 'text-allow-overlap': true, 'icon-allow-overlap': true });
+      auDessus(noms, { 'text-allow-overlap': true });
+      // Point bleu de l'entrée choisie, par-dessus tout : visible même quand l'entrée est
+      // au pied du marqueur (les autres entrées restent dessous)
+      c.addLayer({
+        id: 'entree-choisie-dessus',
+        type: 'circle',
+        source: 'entrees',
+        filter: choisie,
+        paint: { 'circle-radius': 9, 'circle-color': BLEU_ENTREE, 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' },
+      });
+      const cliquables = ['parkings', 'etoiles', 'pastilles', ...COUCHES_CHOISI.keys()];
       for (const couche of cliquables) {
         c.on('click', couche, (e: MapLayerMouseEvent) => {
           const id = e.features?.[0]?.properties?.id;
@@ -385,6 +416,7 @@
     if (!prete) return;
     const id = selection;
     carte!.setFilter('selection', ['==', ['get', 'id'], id ?? '']);
+    for (const [couche, filtre] of COUCHES_CHOISI) carte!.setFilter(couche, filtreChoisi(filtre, id));
     // On recentre seulement quand le parking choisi change (jamais quand la fenêtre
     // change de cran, ce qui annulerait un déplacement de l'utilisateur), après
     // que la fenêtre a pris sa place à mi-hauteur.
