@@ -27,7 +27,8 @@
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (ouvert = false)} />
 
-<header class="barre">
+<!-- data-bandeau-carte : la carte cadre le parking choisi sous ce bandeau -->
+<header class="barre" data-bandeau-carte>
   <button class="vehicule" onclick={appui} aria-expanded={garage.vehicules.length ? ouvert : undefined} aria-haspopup="true">
     <img src="./icons/icon-192.png" alt="Portik" width="32" height="32" />
     <span class="textes">

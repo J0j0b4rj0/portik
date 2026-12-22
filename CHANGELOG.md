@@ -40,6 +40,8 @@ n'apparaît que sur GitHub.
 - Favoris et corrections suivent un parking même s'il change d'identifiant dans les données ouvertes (par
   exemple quand OpenStreetMap le rattache à un parking de Bordeaux Métropole).
 - À mi-hauteur, la fiche d'un parking s'ouvre assez haut pour montrer ses entrées et le bouton « Y aller ».
+- À l'ouverture d'un parking, la carte montre le parking et l'entrée choisie ensemble, entre le bandeau du
+  véhicule et la fiche.
 
 ### Corrigé
 

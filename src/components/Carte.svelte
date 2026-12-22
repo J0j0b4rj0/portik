@@ -342,9 +342,14 @@
         if (!c.queryRenderedFeatures(e.point, { layers: [...cliquables, 'groupes', 'groupes-etoiles'] }).length) onselect(null);
       });
       // Gestes de l'utilisateur (les mouvements programmés n'ont pas d'originalEvent)
-      c.on('dragstart', () => ondeplacement?.());
+      c.on('dragstart', () => {
+        ouverture = null;
+        ondeplacement?.();
+      });
       c.on('zoomstart', (e) => {
-        if (e.originalEvent) ondeplacement?.();
+        if (!e.originalEvent) return;
+        ouverture = null;
+        ondeplacement?.();
       });
       prete = true;
     });
@@ -383,7 +388,23 @@
     // On recentre seulement quand le parking choisi change (jamais quand la fenêtre
     // change de cran, ce qui annulerait un déplacement de l'utilisateur), après
     // que la fenêtre a pris sa place à mi-hauteur.
-    if (id) tick().then(() => centrer(id));
+    if (id)
+      tick().then(() => {
+        ouverture = { id, date: performance.now() };
+        centrer(id);
+      });
+  });
+
+  // Juste après l'ouverture, la fiche prend sa hauteur définitive une fois son contenu
+  // mesuré : on recadre pour que le parking ne finisse pas caché sous elle (sauf si
+  // l'utilisateur a déjà bougé la carte)
+  let ouverture: { id: string; date: number } | null = null;
+  $effect(() => {
+    void margeBas;
+    untrack(() => {
+      if (!prete || !ouverture || ouverture.id !== selection || performance.now() - ouverture.date > 1000) return;
+      centrer(ouverture.id);
+    });
   });
 
   // Entrées du parking sélectionné, l'entrée choisie dans la fiche mise en évidence
@@ -402,26 +423,60 @@
     untrack(centrerEntree);
   });
 
-  /** Décalage vers le haut pour rester au-dessus de la fiche (plafonné quand elle est en plein écran) */
-  const paddingFiche = () => ({ top: 0, left: 0, right: 0, bottom: Math.min(margeBas, conteneur.clientHeight * 0.6) });
+  /** Marge autour de ce qui doit rester visible : marqueur du parking, point d'entrée et son nom */
+  const MARGE_CADRAGE = 52;
+
+  /**
+   * Zone de carte réellement visible : sous le bandeau du véhicule, posé sur la carte, et
+   * au-dessus de la fiche (décalage plafonné quand elle est en plein écran).
+   */
+  function paddingVisible() {
+    const bandeau = document.querySelector('[data-bandeau-carte]');
+    const haut = bandeau ? Math.max(0, bandeau.getBoundingClientRect().bottom - conteneur.getBoundingClientRect().top) : 0;
+    return { top: haut, left: 0, right: 0, bottom: Math.min(margeBas, conteneur.clientHeight * 0.6) };
+  }
+
+  /** Entrée choisie dans la fiche pour ce parking (ou la première, choisie par défaut) */
+  function entreeChoisieDe(p: Parking) {
+    if (entreeChoisie.parkingId !== p.id || !entreeChoisie.libelle) return null;
+    return destinationsDe(p).find((d) => d.libelle === entreeChoisie.libelle) ?? null;
+  }
 
   function centrerEntree() {
     const p = parkings.find((x) => x.id === selection);
-    const e = p && entreeChoisie.parkingId === p.id ? destinationsDe(p).find((d) => d.libelle === entreeChoisie.libelle) : null;
+    const e = p ? entreeChoisieDe(p) : null;
     if (!e || !carte) return;
-    carte.easeTo({ center: [e.lon, e.lat], zoom: Math.max(carte.getZoom(), 17), padding: paddingFiche(), duration: 500 });
+    carte.easeTo({ center: [e.lon, e.lat], zoom: Math.max(carte.getZoom(), 17), padding: paddingVisible(), duration: 500 });
   }
 
+  /**
+   * Ouverture d'un parking : lui et son entrée choisie, visibles ensemble entre le bandeau et
+   * la fiche. Assez près pour distinguer l'entrée du marqueur, jamais au point d'en couper un.
+   */
   function centrer(id: string) {
     const p = parkings.find((x) => x.id === id);
-    if (p && carte) {
-      carte.easeTo({
-        center: [p.lon, p.lat],
-        zoom: Math.max(carte.getZoom(), 15),
-        padding: paddingFiche(),
-        duration: 500,
-      });
+    if (!p || !carte) return;
+    const visible = paddingVisible();
+    const e = entreeChoisieDe(p);
+    if (!e) {
+      carte.easeTo({ center: [p.lon, p.lat], zoom: Math.max(carte.getZoom(), 15), padding: visible, duration: 500 });
+      return;
     }
+    const m = MARGE_CADRAGE;
+    const cadre = { top: visible.top + m, bottom: visible.bottom + m, left: m, right: m };
+    const largeur = conteneur.clientWidth - cadre.left - cadre.right;
+    const hauteur = conteneur.clientHeight - cadre.top - cadre.bottom;
+    // Écart en pixels au zoom actuel ; il double à chaque cran de zoom
+    const a = carte.project([p.lon, p.lat]);
+    const b = carte.project([e.lon, e.lat]);
+    const rapport = Math.min(largeur / Math.abs(a.x - b.x), hauteur / Math.abs(a.y - b.y));
+    const zoomCadre = largeur > 0 && hauteur > 0 ? carte.getZoom() + Math.log2(rapport) : Infinity;
+    carte.easeTo({
+      center: [(p.lon + e.lon) / 2, (p.lat + e.lat) / 2],
+      zoom: Math.min(zoomCadre, Math.max(carte.getZoom(), 17)),
+      padding: cadre,
+      duration: 500,
+    });
   }
 
   /** Recentre la carte (après un retour depuis la liste, la taille a pu changer) */
