@@ -28,13 +28,19 @@ export function peutPartagerFichier(fichier: File): boolean {
   }
 }
 
-/** Ouvre la feuille de partage ; « annule » si l'utilisateur la referme */
-export async function partagerFichier(fichier: File, titre: string): Promise<'partage' | 'annule'> {
+/**
+ * Ouvre la feuille de partage ; « annule » si l'utilisateur la referme, « refuse » si le
+ * navigateur refuse le partage malgré canShare() : Chrome Android, par exemple, accepte un
+ * .json dans canShare() puis le rejette dans share() (NotAllowedError « Permission denied »).
+ */
+export async function partagerFichier(fichier: File, titre: string): Promise<'partage' | 'annule' | 'refuse'> {
   try {
     await navigator.share({ files: [fichier], title: titre });
     return 'partage';
   } catch (e) {
-    if ((e as DOMException).name === 'AbortError') return 'annule';
+    const nom = (e as DOMException).name;
+    if (nom === 'AbortError') return 'annule';
+    if (nom === 'NotAllowedError' || nom === 'TypeError' || nom === 'DataError') return 'refuse';
     throw e;
   }
 }

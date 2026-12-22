@@ -23,13 +23,23 @@
     messageExport = null;
     enCours = true;
     try {
-      const fichier = await fichierSauvegarde();
-      if (maniere === 'partage' && peutPartagerFichier(fichier)) {
-        if ((await partagerFichier(fichier, 'Sauvegarde Portik')) === 'annule') return;
-        messageExport = { ok: true, texte: `Fichier ${fichier.name} partagé.` };
+      // Partage en .txt (Chrome Android refuse les .json), enregistrement en .json
+      const aPartager = maniere === 'partage' ? await fichierSauvegarde('txt') : null;
+      const partage = aPartager && peutPartagerFichier(aPartager) ? await partagerFichier(aPartager, 'Sauvegarde Portik') : null;
+      if (partage === 'annule') return;
+      if (partage === 'partage') {
+        messageExport = { ok: true, texte: `Fichier ${aPartager!.name} partagé.` };
       } else {
+        // Partage impossible ou refusé par le navigateur : repli sur le téléchargement
+        const fichier = await fichierSauvegarde('json');
         telechargerFichier(fichier);
-        messageExport = { ok: true, texte: `Fichier ${fichier.name} enregistré dans les téléchargements.` };
+        messageExport = {
+          ok: true,
+          texte:
+            maniere === 'partage'
+              ? `Ce navigateur ne permet pas de partager le fichier\u00a0: ${fichier.name} a été enregistré dans les téléchargements.`
+              : `Fichier ${fichier.name} enregistré dans les téléchargements.`,
+        };
       }
       await noterExport();
     } catch (e) {
@@ -132,7 +142,7 @@
       {#if !lecture}
         <label class="bouton choisir">
           Choisir un fichier de sauvegarde…
-          <input bind:this={champFichier} type="file" accept="application/json,.json" onchange={fichierChoisi} />
+          <input bind:this={champFichier} type="file" accept="application/json,.json,text/plain,.txt" onchange={fichierChoisi} />
         </label>
       {:else if !lecture.ok}
         <p class="encart encart-attention" role="alert"><strong>{nomLu}</strong><br />{lecture.erreur}</p>

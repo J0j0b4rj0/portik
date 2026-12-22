@@ -34,6 +34,7 @@ const sauvegarde = (d: Partial<Donnees>): Sauvegarde => creerSauvegarde({ ...vid
 describe('fichier', () => {
   it('nom daté', () => {
     expect(nomFichier(new Date(2026, 11, 21, 23, 30))).toBe('portik-sauvegarde-2026-12-21.json');
+    expect(nomFichier(new Date(2026, 11, 21, 23, 30), 'txt')).toBe('portik-sauvegarde-2026-12-21.txt');
   });
 
   it('aller-retour : ce qui est exporté se relit à l’identique', () => {

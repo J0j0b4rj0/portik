@@ -25,7 +25,8 @@ n'apparaît que sur GitHub.
   dernière position connue.
 - Paramètres › Sauvegarde : exporter ses véhicules, favoris et corrections dans un fichier (partagé vers
   Drive, un mail… ou enregistré sur l'appareil), et les importer : en complétant les données du téléphone,
-  ou en les remplaçant. Un fichier abîmé ou d'une version plus récente de Portik est refusé sans rien modifier.
+  ou en les remplaçant. Si le navigateur refuse le partage, le fichier est enregistré dans les
+  téléchargements. Un fichier abîmé ou d'une version plus récente de Portik est refusé sans rien modifier.
 - « Y aller » dans la fiche d'un parking : itinéraire en voiture vers son entrée véhicules repérée sur
   OpenStreetMap (ou vers sa position si aucune entrée n'est connue). S'il y a plusieurs entrées, on choisit la
   sienne ; la plus proche est proposée en premier quand la localisation est activée sur la carte. Sur Android,
@@ -53,9 +54,11 @@ n'apparaît que sur GitHub.
   correction ; au chargement des données, ils sont rattachés au parking actuel (même identifiant, sinon même
   référence de source à moins de 300 m, sinon nom proche à moins de 100 m), réunis s'ils désignent
   désormais le même parking.
-- Sauvegarde au format JSON `portik-sauvegarde` version 1 ; import écrit en une seule transaction
-  IndexedDB (tout ou rien). `src/lib/platform.ts` regroupe ce qui dépend de la plateforme (détection
-  Android/iOS, partage et téléchargement de fichiers, liens d'itinéraire `geo:`, Plans, Google Maps, Waze).
+- Sauvegarde au format JSON `portik-sauvegarde` version 1, enregistrée en `.json` et partagée en `.txt`
+  (`text/plain`), car Chrome Android refuse de partager un `.json` ; l'import accepte les deux. Import écrit
+  en une seule transaction IndexedDB (tout ou rien). `src/lib/platform.ts` regroupe ce qui dépend de la
+  plateforme (détection Android/iOS, partage et téléchargement de fichiers, liens d'itinéraire `geo:`, Plans,
+  Google Maps, Waze).
   Seules les coordonnées de destination (et le nom du parking sur Android) partent dans ces liens.
 
 ## [0.3.0] - 2026-12-21

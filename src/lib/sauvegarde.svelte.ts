@@ -1,6 +1,6 @@
 // Export et import des données personnelles (Paramètres › Sauvegarde).
 import * as stockage from './stockage.ts';
-import { creerSauvegarde, importer, nomFichier, type Bilan, type ModeImport, type Sauvegarde } from './sauvegarde.ts';
+import { creerSauvegarde, importer, nomFichier, type Bilan, type Extension, type ModeImport, type Sauvegarde } from './sauvegarde.ts';
 import { chargerGarage } from './garage.svelte.ts';
 import { chargerFavoris, reconcilierFavoris } from './favoris.svelte.ts';
 import { chargerCorrections, reconcilierCorrections } from './corrections.svelte.ts';
@@ -15,11 +15,12 @@ export async function chargerDernierExport(): Promise<void> {
   sauvegarde.dernierExport = (await stockage.lireReglage<string>(CLE_DERNIER_EXPORT)) ?? null;
 }
 
-/** Fichier de sauvegarde de toutes les données du téléphone */
-export async function fichierSauvegarde(): Promise<File> {
+/** Fichier de sauvegarde de toutes les données du téléphone : .json, ou .txt pour le partage */
+export async function fichierSauvegarde(extension: Extension = 'json'): Promise<File> {
   const maintenant = new Date();
   const s = creerSauvegarde(await stockage.lireTout(), maintenant, VERSION);
-  return new File([JSON.stringify(s, null, 2)], nomFichier(maintenant), { type: 'application/json' });
+  const type = extension === 'txt' ? 'text/plain' : 'application/json';
+  return new File([JSON.stringify(s, null, 2)], nomFichier(maintenant, extension), { type });
 }
 
 export async function noterExport(): Promise<void> {

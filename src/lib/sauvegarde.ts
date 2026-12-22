@@ -30,10 +30,16 @@ export function creerSauvegarde(d: Donnees, maintenant: Date, versionAppli: stri
   return { format: FORMAT, version: VERSION_FORMAT, exporteLe: maintenant.toISOString(), appli: versionAppli, ...d };
 }
 
+/**
+ * Extension du fichier : .json pour l'enregistrer, .txt pour le partager (Chrome Android
+ * refuse de partager un .json ; le contenu est le même JSON, relu à l'import dans les deux cas).
+ */
+export type Extension = 'json' | 'txt';
+
 /** « portik-sauvegarde-2026-12-21.json » (date locale) */
-export function nomFichier(d: Date): string {
+export function nomFichier(d: Date, extension: Extension = 'json'): string {
   const deux = (n: number) => String(n).padStart(2, '0');
-  return `${FORMAT}-${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}.json`;
+  return `${FORMAT}-${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}.${extension}`;
 }
 
 // ——— Lecture ———
