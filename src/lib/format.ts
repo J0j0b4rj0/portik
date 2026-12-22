@@ -44,3 +44,44 @@ export function lienSource(id: string, ref: string): string | null {
     return `https://opendata.bordeaux-metropole.fr/explore/dataset/st_park_p/table/?q=ident%3D${encodeURIComponent(ref)}`;
   return null;
 }
+
+export type Segment = { texte: string; url?: undefined } | { texte: string; url: string };
+
+const URL_DANS_TEXTE = /https?:\/\/[^\s<>"]+/g;
+/** Lien du back-office de Bordeaux Métropole (page de connexion) → page publique des exports */
+const BACKOFFICE_BM = /^https?:\/\/opendata\.bordeaux-metropole\.fr\/backoffice\/catalog\/datasets\/([\w-]+)\/?(#.*)?$/;
+/** « PLANS PARKING SUR » juste avant le lien : remplacé par le libellé du lien */
+const ANNONCE_PLANS = /plans?\s+(?:du\s+)?parking\s+sur\s*:?\s*$/i;
+
+/**
+ * Découpe une remarque des données en texte et liens courts : une URL brute déborde de
+ * l'écran et n'est pas cliquable. Le lien des plans de Bordeaux Métropole, qui mène à leur
+ * back-office, est remplacé par la page publique où les plans sont à télécharger.
+ */
+export function segmentsRemarque(texte: string): Segment[] {
+  const segments: Segment[] = [];
+  let reste = texte.replace(/\s+/g, ' ').trim();
+  for (;;) {
+    URL_DANS_TEXTE.lastIndex = 0;
+    const m = URL_DANS_TEXTE.exec(reste);
+    if (!m) break;
+    // Ponctuation collée à la fin : hors du lien
+    const brute = m[0].replace(/[.,;:!?)\]]+$/, '');
+    let avant = reste.slice(0, m.index);
+    let url = brute;
+    let libelle: string;
+    const bm = BACKOFFICE_BM.exec(brute);
+    if (bm) url = `https://opendata.bordeaux-metropole.fr/explore/dataset/${bm[1]}/export/`;
+    if (ANNONCE_PLANS.test(avant)) {
+      avant = avant.replace(ANNONCE_PLANS, '');
+      libelle = bm ? 'Plans du parking (fichiers AutoCAD)' : 'Plans du parking';
+    } else {
+      libelle = new URL(url).hostname.replace(/^www\./, '');
+    }
+    if (avant.trim()) segments.push({ texte: avant.trim() });
+    segments.push({ texte: libelle, url });
+    reste = reste.slice(m.index + brute.length).replace(/^[\s.,;:]+/, '');
+  }
+  if (reste) segments.push({ texte: reste });
+  return segments;
+}

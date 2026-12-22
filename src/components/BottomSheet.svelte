@@ -1,7 +1,8 @@
 <script lang="ts">
   // Fenêtre qui monte du bas, façon Uber, à trois crans :
   //  - réduit : seulement l'en-tête (nom, hauteur, places libres) ;
-  //  - mi-hauteur : cran d'ouverture ;
+  //  - mi-hauteur : cran d'ouverture, assez haut pour montrer le contenu jusqu'à
+  //    l'élément marqué « data-fin-mi » (pastilles d'entrées et bouton « Y aller ») ;
   //  - plein écran : le contenu défile.
   // On glisse vers le haut pour agrandir, vers le bas pour réduire ; vers le bas
   // depuis le cran réduit, la fenêtre se ferme. Elle s'arrête au-dessus de la barre
@@ -28,13 +29,46 @@
   let margeSure = $state(0); // env(safe-area-inset-bottom), mesurée par une sonde
   let hTete = $state(72);
   let decalageDrag = $state<number | null>(null);
+  let feuille = $state<HTMLElement>();
+  let contenu = $state<HTMLDivElement>();
+  let interne = $state<HTMLDivElement>();
+  /** Hauteur (depuis le haut de la fenêtre) à montrer au cran du milieu, 0 sans repère */
+  let hFinMi = $state(0);
+
+  function mesurerMi() {
+    const repere = interne?.querySelector('[data-fin-mi]');
+    if (!repere || !feuille || !contenu) {
+      hFinMi = 0;
+      return;
+    }
+    // Les deux rectangles subissent la même translation : leur écart ne dépend pas du cran
+    hFinMi = Math.ceil(repere.getBoundingClientRect().bottom - feuille.getBoundingClientRect().top + contenu.scrollTop) + 12;
+  }
+
+  // Le contenu change de taille (autre parking, pastilles, verdict) : on remesure
+  $effect(() => {
+    if (!interne) return;
+    const observateur = new ResizeObserver(mesurerMi);
+    observateur.observe(interne);
+    return () => observateur.disconnect();
+  });
+  $effect(() => {
+    void hTete;
+    void hFenetre;
+    mesurerMi();
+  });
+  // Hors plein écran le contenu ne défile pas : on le ramène en haut
+  $effect(() => {
+    if (cran !== 'plein' && contenu) contenu.scrollTop = 0;
+  });
 
   // Hauteur disponible, hauteur totale de la fenêtre et décalage (translateY) de chaque cran
   const hDispo = $derived(hFenetre - BARRE_ONGLETS - margeSure);
   const hTotal = $derived(Math.round(hDispo * 0.94));
   const decalages = $derived({
     plein: 0,
-    mi: Math.max(0, hTotal - Math.round(hDispo * 0.5)),
+    // Au moins la moitié de l'écran, au plus 80 % pour rester en dessous du plein écran
+    mi: Math.max(0, hTotal - Math.round(Math.min(Math.max(hFinMi, hDispo * 0.5), hDispo * 0.8))),
     reduit: Math.max(0, hTotal - hTete),
     ferme: hTotal + 24,
   });
@@ -110,6 +144,7 @@
 <div class="sonde" bind:clientHeight={margeSure} aria-hidden="true"></div>
 
 <section
+  bind:this={feuille}
   class="feuille"
   class:glisse={decalageDrag != null}
   class:plein={cran === 'plein' && decalageDrag == null}
@@ -136,8 +171,11 @@
       {@render entete()}
       <button class="fermer" onclick={onclose} aria-label="Fermer">✕</button>
     </div>
-  </div>  <div class="contenu">
-    {@render children()}
+  </div>
+  <div class="contenu" bind:this={contenu}>
+    <div bind:this={interne}>
+      {@render children()}
+    </div>
   </div>
 </section>
 

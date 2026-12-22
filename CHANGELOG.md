@@ -38,10 +38,14 @@ n'apparaît que sur GitHub.
 
 - Favoris et corrections suivent un parking même s'il change d'identifiant dans les données ouvertes (par
   exemple quand OpenStreetMap le rattache à un parking de Bordeaux Métropole).
+- À mi-hauteur, la fiche d'un parking s'ouvre assez haut pour montrer ses entrées et le bouton « Y aller ».
 
 ### Corrigé
 
 - Dans la liste, sans véhicule choisi, le menu « Trier par » était vide : il affiche désormais « nom ».
+- Une adresse web dans les remarques d'un parking débordait de l'écran et n'était pas cliquable : elle devient
+  un lien court, comme « Plans du parking (fichiers AutoCAD) », vers la page publique de Bordeaux Métropole où
+  les plans sont à télécharger.
 
 ### Technique
 

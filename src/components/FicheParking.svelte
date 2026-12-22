@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { EtatDirect, Parking } from '../lib/model.ts';
   import { formatHauteur, hauteurReference } from '../lib/hauteur.ts';
-  import { formatDate, formatDepuis, formatPrix, LIBELLES_SOURCE, lienSource } from '../lib/format.ts';
+  import { formatDate, formatDepuis, formatPrix, LIBELLES_SOURCE, lienSource, segmentsRemarque } from '../lib/format.ts';
   import { estPerime } from '../lib/parkings.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import VerdictParking from './VerdictParking.svelte';
@@ -108,7 +108,13 @@
   {/if}
 
   {#if p.infos}
-    <p class="note">{p.infos}</p>
+    <!-- Liens bruts des données remplacés par des liens courts, chacun sur sa ligne : rien ne déborde -->
+    {@const segments = segmentsRemarque(p.infos)}
+    {@const texte = segments.filter((seg) => !seg.url).map((seg) => seg.texte).join(' ')}
+    {#if texte}<p class="note">{texte}</p>{/if}
+    {#each segments.filter((seg) => seg.url) as lien (lien.url)}
+      <p><a href={lien.url} target="_blank" rel="noopener">{lien.texte} ↗</a></p>
+    {/each}
   {/if}
   {#if p.url}
     <p><a href={p.url} target="_blank" rel="noopener">Site de l’exploitant ↗</a></p>
@@ -219,6 +225,11 @@
   .doux,
   .note {
     color: var(--texte-doux);
+  }
+  .note {
+    overflow-wrap: anywhere;
+    user-select: text;
+    -webkit-user-select: text;
   }
   .sources {
     margin: 0;
