@@ -44,6 +44,36 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
   l'emporte), produit par `scripts/voitures/` à chaque déploiement.
 - `assets/` : logos sources (`Portik.png` logo complet, `Portik_icone.png` « P » simple).
 
+## Règles du verdict et des données
+
+Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test.ts` et `tests/merge.test.ts`.
+
+- **La plus basse l'emporte** (`src/lib/acces.ts`) : le verdict se fait entrée par entrée, sur la plus basse des
+  hauteurs du parking et de l'entrée. La fiche montre alors cette vraie limite en gros, puis le parking et l'entrée
+  avec leurs sources. Une entrée sans hauteur suit simplement celle du parking, et peut donc être verte ; elle n'est
+  ramenée à orange au mieux que si une autre entrée du même parking a une hauteur connue plus basse que le
+  parking. Un parking sans hauteur reste gris, sauf si le véhicule dépasse toutes ses entrées, toutes connues
+  (rouge). Marge de 0 à 2 cm : orange « Très risqué ».
+- **La correction de l'utilisateur passe avant tout**, parking et entrées ; la fiche rappelle la hauteur
+  OpenStreetMap de l'entrée qu'elle remplace.
+- Hauteurs d'entrée et de sortie : écrire « 1,80 m selon OpenStreetMap », jamais « affiché » (rien ne garantit
+  que ce soit le panneau).
+- **Tri des sorties**, à la génération des données (`scripts/parkings/sens.ts`) : sens unique de la voie, côté
+  du contour OSM du parking, pente des rampes des souterrains. Pas la distance au centre du parking, trompeuse.
+  Sorties retirées des entrées (gardées pour signaler une sortie plus basse que le parking), accès piétons
+  écartés, sens douteux gardé en « Entrée à vérifier (peut-être une sortie) » ; si tous les points d'un parking
+  semblent des sorties, tous restent des entrées à vérifier. Sans les voies dans la réponse d'Overpass, garder
+  l'instantané.
+- **Fusion des doublons** (`fusionnerDoublons`, `scripts/parkings/merge.ts`) : même nom aux mots génériques
+  près (« parking », « parc relais », « mixte »), jamais un nom vide ; au moins une fiche officielle ; à moins
+  de 150 m (30 m entre deux fiches officielles) ; jamais deux fiches ayant chacune leur comptage en direct.
+  De deux hauteurs, la plus basse est gardée et la remarque donne les deux avec leur source ; le texte d'un
+  parc relais reste visible, sans additionner la capacité ; les références de la fiche absorbée suivent, pour
+  que favoris et corrections du téléphone la retrouvent (`src/lib/empreinte.ts`). Chaque fusion est écrite dans
+  le journal de génération : montrer la liste à l'utilisateur avant d'élargir la règle.
+- **Jamais d'exception en dur pour un parking** : passer par les données (OSM, corrigé sur place par
+  l'utilisateur) ou par ses corrections.
+
 ## Commits et publication
 
 - **Conventional Commits en français** : `feat(garage): ajouter…`, `fix(fiche): …`, `data(voitures): …`.
@@ -56,7 +86,8 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
   Modifié, Corrigé, Supprimé = écran « Nouveautés » de l'appli ; Technique = GitHub seulement).
 - Avant de pousser : `npm run check`, `npm test`, `npm run build` doivent passer.
 - Une version (commit `chore(release)`, tag `vX.Y.Z`, Release GitHub) ne part jamais sans l'accord explicite
-  de l'utilisateur. Une étape = une version mineure (étape 2 = 0.3.0, étape 3 = 0.4.0…).
+  de l'utilisateur. Une étape = une version mineure (étape 2 = 0.3.0, étape 3 = 0.4.0). La 0.5.0 (filtre
+  « Où je passe », verdict par entrée) s'est intercalée : l'étape 4 du README reste à faire, version à convenir.
 - Le dépôt est public : ne rien pousser que l'utilisateur n'a pas vu passer (récapitulatif à chaque push).
 
 ## Conventions de code
