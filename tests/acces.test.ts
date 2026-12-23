@@ -74,6 +74,14 @@ describe('evaluerAcces : entrée sans hauteur connue', () => {
     expect(v.notes.map((n) => n.texte)).toEqual(['Hauteur non connue à cette entrée, vérifie le panneau']);
   });
 
+  it('reste verte si l’autre entrée est plus haute que le parking : elle suit le parking', () => {
+    const p = parking(hauteur(2.2), [entree('Haute', 2.5), entree('Inconnue', null)]);
+    const inconnue = evaluerAcces(p, TRAVELLER, 'Inconnue').entree!;
+    expect(inconnue.destination.libelle).toBe('Inconnue');
+    expect(inconnue.statut).toBe('vert');
+    expect(inconnue.plafonnee).toBe(false);
+  });
+
   it('orange au mieux si une autre entrée est plus basse que le parking', () => {
     const p = parking(hauteur(2.2), [entree('Basse', 1.8), entree('Inconnue', null)]);
     const v = evaluerAcces(p, TRAVELLER);
