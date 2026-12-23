@@ -80,6 +80,8 @@
   });
 
   let y0 = 0, d0 = 0, t0 = 0, derniers: [number, number][] = [];
+  /** Le geste a commencé sur la poignée */
+  let surPoignee = false;
 
   function debut(e: PointerEvent) {
     if (e.button !== 0) return;
@@ -87,6 +89,7 @@
     // Éléments interactifs, et lignes qui défilent horizontalement (pastilles d'entrées)
     if (cible.closest('a, button:not(.poignee), input, select, label, [data-defilement-horizontal]')) return;
     if (cran === 'plein' && !cible.closest('.tete')) return;
+    surPoignee = !!cible.closest('.poignee');
     y0 = e.clientY;
     d0 = decalage;
     t0 = performance.now();
@@ -110,10 +113,16 @@
     const vitesse = tb > ta ? (yb - ya) / (tb - ta) : 0; // px/ms, > 0 vers le bas
     const pos = decalageDrag;
     decalageDrag = null;
-    const tape = Math.abs(pos - d0) < 6 && performance.now() - t0 < 300;
-    if (tape) {
-      // Une tape sur la barre réduite la rouvre à mi-hauteur (hors poignée, qui a son propre bouton)
-      if (cran === 'reduit' && !(e.target as HTMLElement).closest('.poignee')) cran = 'mi';
+    const immobile = Math.abs(pos - d0) < 6;
+    // Appui sur la poignée, au doigt comme à la souris : traité ici, car la capture du pointeur
+    // par la fenêtre détourne le clic de la poignée (à la souris, son bouton ne le recevait pas)
+    if (immobile && surPoignee && e.type === 'pointerup') {
+      basculer();
+      return;
+    }
+    if (immobile && performance.now() - t0 < 300) {
+      // Une tape sur la barre réduite la rouvre à mi-hauteur
+      if (cran === 'reduit') cran = 'mi';
       return;
     }
     let cible: (typeof ORDRE)[number];
@@ -160,9 +169,10 @@
   onpointercancel={fin}
 >
   <div class="tete" bind:clientHeight={hTete}>
+    <!-- Clic sans pointeur (Entrée, Espace) : au doigt et à la souris, voir fin() -->
     <button
       class="poignee"
-      onclick={basculer}
+      onclick={(e) => e.detail === 0 && basculer()}
       aria-label={cran === 'plein' ? 'Réduire' : 'Agrandir'}
     >
       <span></span>

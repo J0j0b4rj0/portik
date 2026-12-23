@@ -11,6 +11,10 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Corrigé
+
+- Sur ordinateur, un clic de souris sur la poignée de la fiche d'un parking l'agrandit ou la réduit bien.
+
 ## [0.4.0] - 2026-12-22
 
 Étape 3 : favoris, sauvegarde de tes données et itinéraire jusqu'à l'entrée du parking.
