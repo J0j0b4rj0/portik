@@ -55,6 +55,11 @@
   const GROUPES_ZOOM_MAX = 13;
   /** Pastilles de hauteur à partir de ce zoom (bulles alors séparées) */
   const PASTILLES_ZOOM_MIN = 14;
+  /**
+   * Entrées du parking sélectionné (points et noms) à partir de ce zoom : de plus loin, elles se
+   * confondent avec son marqueur, que le point bleu de l'entrée choisie recouvrirait
+   */
+  const ZOOM_ENTREES = 15;
   /** Hors bulles : seuls les parkings individuels */
   const INDIVIDUELS: ['!', ['has', string]] = ['!', ['has', 'point_count']];
   /** Couches qui redessinent le parking sélectionné au-dessus des autres, avec leur filtre d'origine */
@@ -278,6 +283,7 @@
           id: 'entrees',
           type: 'circle',
           source: 'entrees',
+          minzoom: ZOOM_ENTREES,
           // L'entrée choisie dans la fiche : plus grosse, en bleu, au-dessus des autres
           layout: { 'circle-sort-key': ['case', choisie, 1, 0] },
           paint: {
@@ -294,7 +300,7 @@
           id: 'entrees-noms',
           type: 'symbol',
           source: 'entrees',
-          minzoom: 15,
+          minzoom: ZOOM_ENTREES,
           layout: {
             'text-field': ['get', 'libelle'],
             'text-font': ['Noto Sans Bold'],
@@ -339,17 +345,19 @@
       };
       auDessus(marqueurs);
       auDessus(etoiles);
-      auDessus(pastilles, { 'text-allow-overlap': true, 'icon-allow-overlap': true });
-      auDessus(noms, { 'text-allow-overlap': true });
-      // Point bleu de l'entrée choisie, par-dessus tout : visible même quand l'entrée est
-      // au pied du marqueur (les autres entrées restent dessous)
+      // Point bleu de l'entrée choisie, par-dessus le marqueur : visible même quand l'entrée est
+      // à son pied (les autres entrées restent dessous). Mais sous la pastille de hauteur, qui
+      // reste lisible quand l'entrée tombe dessus (Aeroport P0 Confort, « Entrée 2 »).
       c.addLayer({
         id: 'entree-choisie-dessus',
         type: 'circle',
         source: 'entrees',
+        minzoom: ZOOM_ENTREES,
         filter: choisie,
         paint: { 'circle-radius': 9, 'circle-color': BLEU_ENTREE, 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' },
       });
+      auDessus(pastilles, { 'text-allow-overlap': true, 'icon-allow-overlap': true });
+      auDessus(noms, { 'text-allow-overlap': true });
       const cliquables = ['parkings', 'etoiles', 'pastilles', ...COUCHES_CHOISI.keys()];
       for (const couche of cliquables) {
         c.on('click', couche, (e: MapLayerMouseEvent) => {

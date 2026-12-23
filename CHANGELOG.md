@@ -13,6 +13,9 @@ n'apparaît que sur GitHub.
 
 ### Corrigé
 
+- La hauteur du parking choisi reste lisible quand le point bleu de l'entrée choisie tombe dessus (Aeroport
+  P0 Confort, « Entrée 2 »). Vue de loin, la carte n'affiche plus les points d'entrée, qui recouvraient le
+  marqueur du parking.
 - Sur ordinateur, un clic de souris sur la poignée de la fiche d'un parking l'agrandit ou la réduit bien.
 
 ## [0.4.0] - 2026-12-22
