@@ -18,12 +18,15 @@
   import DialogueNouveautes from './components/DialogueNouveautes.svelte';
   import BandeauMiseAJour from './components/BandeauMiseAJour.svelte';
   import BarreVehicule from './components/BarreVehicule.svelte';
+  import FiltreCarte from './components/FiltreCarte.svelte';
+  import { chargerFiltre, filtre } from './lib/filtre.svelte.ts';
+  import { filtrerOuJePasse } from './lib/filtre.ts';
   import type { Version } from './lib/changelog.ts';
   import { marquerVu, nouveautesAuDemarrage } from './lib/nouveautes.ts';
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
   import { chargerEtats, chargerZone, etatsFrais, ZONES } from './lib/parkings.ts';
   import { LIBELLES_TYPE } from './lib/format.ts';
-  import { chargerGarage, hauteurActiveMm, vehiculeActif } from './lib/garage.svelte.ts';
+  import { chargerGarage, garage, hauteurActiveMm, vehiculeActif } from './lib/garage.svelte.ts';
   import { COULEURS } from './lib/marqueurs.ts';
   import { evaluer } from './lib/compatibilite.ts';
   import { formatHauteur } from './lib/hauteur.ts';
@@ -66,6 +69,10 @@
   const vehiculeNom = $derived(vehiculeActif()?.nom ?? null);
   const choisi = $derived(parkings.find((p) => p.id === selection) ?? null);
   const verdictChoisi = $derived(choisi ? evaluer(choisi.hauteur, vehiculeMm) : null);
+  /** Filtre « Où je passe » de la carte, sur toute la zone */
+  const resultatFiltre = $derived(filtrerOuJePasse(parkings, vehiculeMm, filtre));
+  /** Parkings dessinés sur la carte, null : tous */
+  const idsAffiches = $derived(resultatFiltre.actif ? new Set(resultatFiltre.affiches.map((p) => p.id)) : null);
 
   function selectionner(id: string | null) {
     if (id) ouvrirParking(id);
@@ -124,6 +131,7 @@
 
   onMount(() => {
     chargerGarage();
+    chargerFiltre();
     chargerCorrections();
     chargerFavoris();
     chargerDernierExport();
@@ -150,7 +158,23 @@
 <BarreVehicule zone={zone.nom} />
 
 <main>
-  <Carte bind:this={carte} {parkings} {zone} {selection} favoris={idsFavoris} {repere} {vehiculeMm} margeBas={hauteurFeuille} onselect={selectionner} ondeplacement={carteDeplacee} />
+  <Carte
+    bind:this={carte}
+    {parkings}
+    affiches={idsAffiches}
+    {zone}
+    {selection}
+    favoris={idsFavoris}
+    {repere}
+    {vehiculeMm}
+    margeBas={hauteurFeuille}
+    onselect={selectionner}
+    ondeplacement={carteDeplacee}
+  />
+
+  {#if vue === 'carte' && garage.charge}
+    <FiltreCarte resultat={resultatFiltre} {vehiculeMm} />
+  {/if}
 
   {#if vue === 'liste'}
     <div class="panneau"><ListeParkings {parkings} etats={etatsEnDirect} {vehiculeMm} favoris={idsFavoris} onselect={choisirDepuisListe} /></div>
@@ -202,8 +226,9 @@
     <ul class="legende" aria-label="Légende">
       <li><span style:background={COULEURS.vert}></span>ça passe</li>
       <li><span style:background={COULEURS.orange}></span>moins de 10 cm</li>
-      <li><span style:background={COULEURS.rouge}></span>trop bas</li>
-      <li><span style:background={COULEURS.gris}></span>inconnu</li>
+      <!-- Filtre actif : seulement les couleurs encore présentes sur la carte -->
+      {#if !resultatFiltre.actif}<li><span style:background={COULEURS.rouge}></span>trop bas</li>{/if}
+      {#if !resultatFiltre.actif || filtre.afficherInconnus}<li><span style:background={COULEURS.gris}></span>inconnu</li>{/if}
     </ul>
   {/if}
 

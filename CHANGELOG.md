@@ -11,6 +11,18 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Ajouté
+
+- Bouton « Où je passe » sur la carte : il n'affiche que les parkings où ton véhicule passe (vert et orange),
+  avec leur nombre, et se met à jour quand tu changes de véhicule. Les bulles de regroupement ne comptent
+  que les parkings affichés. Les parkings à hauteur inconnue sont masqués aussi : une petite pastille donne
+  leur nombre et permet de les réafficher en gris. Sans véhicule, le bouton propose d'en choisir un.
+- Le bouton de la carte et la case « seulement où je passe » de la liste sont un seul et même réglage, que
+  Portik retient d'une ouverture à l'autre. La liste indique elle aussi les parkings à hauteur inconnue
+  masqués, avec « Afficher ».
+- Un parking ouvert depuis la liste ou tes favoris reste visible sur la carte même si le filtre le masque,
+  à part des bulles, jusqu'à ce que tu fermes sa fiche.
+
 ### Corrigé
 
 - La hauteur du parking choisi reste lisible quand le point bleu de l'entrée choisie tombe dessus (Aeroport

@@ -6,6 +6,8 @@
   import { COULEURS } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import { favorisEnTete } from '../lib/favoris.ts';
+  import { changerFiltre, filtre } from '../lib/filtre.svelte.ts';
+  import { filtrerOuJePasse, phraseInconnus } from '../lib/filtre.ts';
 
   interface Props {
     parkings: Parking[];
@@ -23,7 +25,6 @@
   /** « Ça passe d'abord » n'a de sens qu'avec un véhicule : sinon, tri par nom */
   const tri = $derived(triChoisi === 'passe' && vehiculeMm == null ? 'nom' : triChoisi);
   let seulementHauteur = $state(false);
-  let seulementPasse = $state(false);
   let seulementFavoris = $state(false);
 
   const verdicts = $derived(new Map<string, Verdict>(parkings.map((p) => [p.id, evaluer(p.hauteur, vehiculeMm)])));
@@ -31,15 +32,20 @@
 
   const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-  const liste = $derived.by(() => {
+  /** Recherche, favoris et « hauteur connue », puis le filtre « Où je passe » partagé avec la carte */
+  const resultatFiltre = $derived.by(() => {
     const q = normaliser(recherche.trim());
-    let l = parkings.filter(
+    const l = parkings.filter(
       (p) =>
         (!q || normaliser(`${p.nom} ${p.adresse ?? ''} ${p.exploitant ?? ''}`).includes(q)) &&
         (!seulementFavoris || favoris.has(p.id)) &&
-        (!seulementHauteur || hauteurReference(p.hauteur) != null || p.hauteur?.sansLimite) &&
-        (!avecVehicule || !seulementPasse || ['vert', 'orange'].includes(verdicts.get(p.id)!.statut)),
+        (avecVehicule || !seulementHauteur || hauteurReference(p.hauteur) != null || p.hauteur?.sansLimite),
     );
+    return filtrerOuJePasse(l, vehiculeMm, filtre);
+  });
+
+  const liste = $derived.by(() => {
+    let l = resultatFiltre.affiches;
     if (tri === 'passe' && avecVehicule) {
       // Ce qui passe d'abord, puis par marge décroissante
       const cle = (p: Parking) => verdicts.get(p.id)!;
@@ -75,13 +81,31 @@
         </select>
       </label>
       {#if avecVehicule}
-        <label class="case"><input type="checkbox" bind:checked={seulementPasse} /> seulement où je passe</label>
+        <label class="case"
+          ><input
+            type="checkbox"
+            checked={filtre.seulementPasse}
+            onchange={(e) => changerFiltre('seulementPasse', e.currentTarget.checked)}
+          /> seulement où je passe</label
+        >
       {:else}
         <label class="case"><input type="checkbox" bind:checked={seulementHauteur} /> hauteur connue</label>
       {/if}
       <label class="case"><input type="checkbox" bind:checked={seulementFavoris} /> Mes favoris</label>
     </div>
-    <div class="compte">{liste.length} parking{liste.length > 1 ? 's' : ''}</div>
+    <div class="compte">
+      {liste.length} parking{liste.length > 1 ? 's' : ''}
+      {#if resultatFiltre.actif && resultatFiltre.nbInconnus > 0}
+        ·
+        {#if filtre.afficherInconnus}
+          dont {resultatFiltre.nbInconnus} à hauteur inconnue
+          <button class="lien" onclick={() => changerFiltre('afficherInconnus', false)}>Masquer</button>
+        {:else}
+          {phraseInconnus(resultatFiltre.nbInconnus)}
+          <button class="lien" onclick={() => changerFiltre('afficherInconnus', true)}>Afficher</button>
+        {/if}
+      {/if}
+    </div>
   </div>
 
   <ul>
@@ -168,6 +192,15 @@
     margin-top: 6px;
     font-size: 13px;
     color: var(--texte-doux);
+  }
+  .compte .lien {
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    color: var(--bleu);
+    cursor: pointer;
   }
   ul {
     list-style: none;

@@ -28,6 +28,8 @@
 
   interface Props {
     parkings: Parking[];
+    /** Parkings dessinés (filtre « Où je passe »), null : tous */
+    affiches?: Set<string> | null;
     zone: Zone;
     selection: string | null;
     /** Identifiants des parkings favoris (petite étoile sur le marqueur) */
@@ -42,7 +44,8 @@
     /** L'utilisateur déplace ou zoome la carte à la main */
     ondeplacement?: () => void;
   }
-  let { parkings, zone, selection, favoris, repere = null, vehiculeMm, margeBas = 0, onselect, ondeplacement }: Props = $props();
+  let { parkings, affiches = null, zone, selection, favoris, repere = null, vehiculeMm, margeBas = 0, onselect, ondeplacement }: Props =
+    $props();
 
   let conteneur: HTMLDivElement;
   let carte: CarteML | undefined;
@@ -64,11 +67,22 @@
   const INDIVIDUELS: ['!', ['has', string]] = ['!', ['has', 'point_count']];
   /** Couches qui redessinent le parking sélectionné au-dessus des autres, avec leur filtre d'origine */
   const COUCHES_CHOISI = new Map<string, FilterSpecification>();
+  /** Couches du parking ouvert alors que le filtre le masque, dessiné à part (source « isole ») */
+  const COUCHES_ISOLE: string[] = [];
   const filtreChoisi = (base: FilterSpecification, id: string | null): FilterSpecification =>
     ['all', base as ExpressionSpecification, ['==', ['get', 'id'], id ?? '']];
 
   const libelleHauteur = (limiteMm: number | null) =>
     limiteMm == null ? '' : (limiteMm / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m';
+
+  /** Parkings dessinés sur la carte, filtre « Où je passe » appliqué */
+  const dessines = () => (affiches ? parkings.filter((p) => affiches.has(p.id)) : parkings);
+
+  /**
+   * Parking ouvert (depuis la liste, les favoris…) que le filtre masque : dessiné à part, hors
+   * des bulles de regroupement et de leur compte, tant que sa fiche est ouverte.
+   */
+  const isole = () => (selection && affiches && !affiches.has(selection) ? parkings.filter((p) => p.id === selection) : []);
 
   function geojson(liste: Parking[], vehicule: number | null, fav: Set<string>): FeatureCollection {
     return {
@@ -94,6 +108,12 @@
 
   /** Bleu de l'appli (var(--bleu)) : entrée choisie dans la fiche */
   const BLEU_ENTREE = '#0147d4';
+
+  /** Halo bleu autour du parking sélectionné */
+  const HALO_SELECTION = {
+    type: 'circle',
+    paint: { 'circle-radius': 24, 'circle-color': BLEU_ENTREE, 'circle-opacity': 0.25, 'circle-stroke-width': 2, 'circle-stroke-color': BLEU_ENTREE },
+  } as const;
 
   /** Entrées véhicules du parking sélectionné, avec les libellés de la fiche */
   function geojsonEntrees(id: string | null, choisie: string | null): FeatureCollection {
@@ -142,7 +162,7 @@
       c.addImage('etoile', dessinerEtoile(), { pixelRatio: 2 });
       c.addSource('parkings', {
         type: 'geojson',
-        data: geojson(parkings, vehiculeMm, favoris),
+        data: geojson(dessines(), vehiculeMm, favoris),
         cluster: true,
         clusterMaxZoom: GROUPES_ZOOM_MAX,
         clusterRadius: 42,
@@ -190,13 +210,7 @@
           'icon-ignore-placement': true,
         },
       });
-      c.addLayer({
-        id: 'selection',
-        type: 'circle',
-        source: 'parkings',
-        filter: ['==', ['get', 'id'], ''],
-        paint: { 'circle-radius': 24, 'circle-color': '#0147d4', 'circle-opacity': 0.25, 'circle-stroke-width': 2, 'circle-stroke-color': '#0147d4' },
-      });
+      c.addLayer({ ...HALO_SELECTION, id: 'selection', source: 'parkings', filter: ['==', ['get', 'id'], ''] });
       // Noms, au-dessus du marqueur, aux zooms rapprochés
       const noms: SymbolLayerSpecification = {
         id: 'noms',
@@ -338,10 +352,17 @@
       // Parking sélectionné, redessiné par-dessus tous les autres (marqueur, étoile, pastille
       // de hauteur, nom) : un voisin ne cache jamais sa hauteur. Ses couches, les plus hautes,
       // sont placées en premier : pastilles et noms des voisins s'écartent des siens.
+      // Le parking ouvert alors que le filtre le masque a les mêmes couches, sur sa propre source
+      // (sans regroupement), avec son halo de sélection.
+      c.addSource('isole', { type: 'geojson', data: geojson([], null, new Set()) });
+      c.addLayer({ ...HALO_SELECTION, id: 'isole-selection', source: 'isole' });
       const auDessus = (base: SymbolLayerSpecification, extra: SymbolLayerSpecification['layout'] = {}) => {
         const id = `choisi-${base.id}`;
+        const layout = { ...base.layout, ...extra };
         COUCHES_CHOISI.set(id, base.filter!);
-        c.addLayer({ ...base, id, filter: filtreChoisi(base.filter!, null), layout: { ...base.layout, ...extra } });
+        c.addLayer({ ...base, id, filter: filtreChoisi(base.filter!, null), layout });
+        COUCHES_ISOLE.push(`isole-${base.id}`);
+        c.addLayer({ ...base, id: `isole-${base.id}`, source: 'isole', layout });
       };
       auDessus(marqueurs);
       auDessus(etoiles);
@@ -358,7 +379,7 @@
       });
       auDessus(pastilles, { 'text-allow-overlap': true, 'icon-allow-overlap': true });
       auDessus(noms, { 'text-allow-overlap': true });
-      const cliquables = ['parkings', 'etoiles', 'pastilles', ...COUCHES_CHOISI.keys()];
+      const cliquables = ['parkings', 'etoiles', 'pastilles', ...COUCHES_CHOISI.keys(), ...COUCHES_ISOLE];
       for (const couche of cliquables) {
         c.on('click', couche, (e: MapLayerMouseEvent) => {
           const id = e.features?.[0]?.properties?.id;
@@ -396,7 +417,11 @@
   });
 
   $effect(() => {
-    if (prete) (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(parkings, vehiculeMm, favoris));
+    if (prete) (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(dessines(), vehiculeMm, favoris));
+  });
+
+  $effect(() => {
+    if (prete) (carte!.getSource('isole') as GeoJSONSource).setData(geojson(isole(), vehiculeMm, favoris));
   });
 
   // Favori disparu des données : repère à sa dernière position connue
@@ -467,12 +492,13 @@
   const MARGE_CADRAGE = 52;
 
   /**
-   * Zone de carte réellement visible : sous le bandeau du véhicule, posé sur la carte, et
+   * Zone de carte réellement visible : sous le bandeau du véhicule et le bouton « Où je passe », posés sur la carte, et
    * au-dessus de la fiche (décalage plafonné quand elle est en plein écran).
    */
   function paddingVisible() {
-    const bandeau = document.querySelector('[data-bandeau-carte]');
-    const haut = bandeau ? Math.max(0, bandeau.getBoundingClientRect().bottom - conteneur.getBoundingClientRect().top) : 0;
+    // Bandeau du véhicule et bouton « Où je passe », dessous
+    const bas = [...document.querySelectorAll('[data-bandeau-carte]')].map((el) => el.getBoundingClientRect().bottom);
+    const haut = Math.max(0, ...bas.map((b) => b - conteneur.getBoundingClientRect().top));
     return { top: haut, left: 0, right: 0, bottom: Math.min(margeBas, conteneur.clientHeight * 0.6) };
   }
 
