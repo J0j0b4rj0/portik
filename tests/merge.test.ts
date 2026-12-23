@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { fusionner, nomCommun, regrouperVoisins } from '../scripts/parkings/merge.ts';
+import { fusionner, fusionnerDoublons, memeNom, motsDistinctifs, nomCommun, regrouperVoisins, type Fusion } from '../scripts/parkings/merge.ts';
+import { reconcilier, empreinteDe } from '../src/lib/empreinte.ts';
+import { fusionnerFavoris, type Favori } from '../src/lib/favoris.ts';
+import { fusionnerCorrections, type Correction } from '../src/lib/corrections.ts';
 import type { Parking } from '../src/lib/model.ts';
 import type { DonneesOSM } from '../scripts/parkings/sources/osm.ts';
 
@@ -173,5 +176,99 @@ describe('fusionner : identifiant Bordeaux Métropole et exploitant', () => {
     expect(bm.sources.map((s) => s.ref)).toEqual(['CUBPK14', 'way/16', 'way/17', 'way/18']);
     expect(res.map((p) => p.id).sort()).toEqual(['bm:245', 'osm:way/19']);
     expect(res.find((p) => p.id === 'osm:way/19')).not.toHaveProperty('refCub');
+  });
+});
+
+describe('memeNom : doublons', () => {
+  it('même nom aux mots génériques, à l’ordre et aux accents près', () => {
+    expect(memeNom('Bourse - Jaures', 'Bourse-Jaurès')).toBe(true);
+    expect(memeNom('Parc Relais Pessac Centre, Mixte', 'Pessac Centre')).toBe(true);
+    expect(memeNom('Parc Relais Arena Floirac', 'Floirac Arena')).toBe(true);
+  });
+
+  it('jamais pour un nom vide une fois « Parking » retiré', () => {
+    expect(motsDistinctifs('Parking').size).toBe(0);
+    expect(memeNom('Parking', 'Parking')).toBe(false);
+    expect(memeNom('Parc relais', 'Parking')).toBe(false);
+  });
+
+  it('les numéros et les précisions distinguent deux parkings', () => {
+    expect(memeNom('P3 Belcier - Gare Saint Jean', 'P4 Belcier -  Gare Saint Jean')).toBe(false);
+    expect(memeNom('P3 Belcier - Gare Saint Jean', 'P3 Belcier Arret Minute - Gare Saint Jean')).toBe(false);
+    expect(memeNom('Parc Relais La Gardette Nord', 'Parc Relais La Gardette Sud')).toBe(false);
+  });
+});
+
+describe('fusionnerDoublons', () => {
+  const h = (std: number, source: 'bordeaux-metropole' | 'osm' = 'bordeaux-metropole') => ({ std, max: null, source });
+  const elementOSM = (o: Partial<Parking> & Pick<Parking, 'id' | 'nom' | 'lat' | 'lon'>): Parking =>
+    base({ sources: [{ id: 'osm', ref: o.id.slice(4), date: null }], ...o });
+  // Bourse-Jaurès : fiche officielle avec comptage, et un second élément OSM à 90 m
+  const bourse = () =>
+    base({ id: 'bm:227', nom: 'Bourse - Jaures', lat: 44.8437, lon: -0.5704, hauteur: { std: 2, max: 2.6, source: 'bordeaux-metropole' }, capacite: 1659, tempsReel: { fournisseur: 'bordeaux-metropole', ref: '227' } });
+  const bourseOSM = () =>
+    elementOSM({ id: 'osm:node/280933460', nom: 'Bourse-Jaurès', lat: 44.8429, lon: -0.5707, capacite: 968, infos: 'Réservé à la clientèle', entrees: [{ lat: 44.843, lon: -0.5709, hauteur: 2.65, ref: 'node/592477076' }] });
+
+  it('Bourse-Jaurès : l’élément OSM rejoint la fiche officielle, avec son entrée et sa référence', () => {
+    const fusions: Fusion[] = [];
+    const res = fusionnerDoublons([bourse(), bourseOSM()], fusions);
+    expect(res).toHaveLength(1);
+    expect(res[0].id).toBe('bm:227');
+    expect(res[0].entrees.map((e) => e.ref)).toEqual(['node/592477076']);
+    expect(res[0].sources.map((s) => `${s.id}:${s.ref}`)).toContain('osm:node/280933460');
+    expect(res[0].capacite).toBe(1659);
+    // Les infos d'un élément OSM seul ne passent pas (comme pour les autres rapprochements)
+    expect(res[0].infos).toBeUndefined();
+    expect(fusions).toEqual([{ garde: { id: 'bm:227', nom: 'Bourse - Jaures' }, absorbe: { id: 'osm:node/280933460', nom: 'Bourse-Jaurès' }, distanceM: 92 }]);
+  });
+
+  it('parc relais dans un parking Metpark : infos et tarif P+R gardés, capacité non additionnée', () => {
+    const metpark = base({ id: 'bm:275', nom: 'Pessac Centre', lat: 44.8051, lon: -0.6322, hauteur: h(1.8), capacite: 346, infos: 'Parc mixte', tempsReel: { fournisseur: 'bordeaux-metropole', ref: '275' }, tarifs: [{ libelle: '1 h', prix: 0 }] });
+    const pr = base({ id: 'bm:2113', nom: 'Parc Relais Pessac Centre, Mixte', lat: 44.80506, lon: -0.63223, capacite: 345, infos: '80 places parc relais', tarifs: [{ libelle: '24 h', prix: 4.5 }] });
+    const [p, ...reste] = fusionnerDoublons([pr, metpark]);
+    expect(reste).toEqual([]);
+    expect(p.id).toBe('bm:275');
+    expect(p.capacite).toBe(346);
+    expect(p.hauteur).toEqual(h(1.8));
+    // Espace insécable fine avant « € » (format français)
+    expect(p.infos?.replace(/\s/g, ' ')).toBe('Parc mixte · Parc Relais Pessac Centre, Mixte : 80 places parc relais · Tarifs Parc Relais Pessac Centre, Mixte : 24 h 4,50 €');
+    expect(p.tarifs).toEqual([{ libelle: '1 h', prix: 0 }]);
+  });
+
+  it('deux hauteurs différentes : la plus basse l’emporte, les deux sont montrées avec leur source', () => {
+    const a = base({ id: 'bm:1', nom: 'Gare', lat: 44.84, lon: -0.58, hauteur: h(2.1), tempsReel: { fournisseur: 'bordeaux-metropole', ref: '1' } });
+    const b = elementOSM({ id: 'osm:way/2', nom: 'Parking de la Gare', lat: 44.8401, lon: -0.58, hauteur: h(1.9, 'osm') });
+    const [p] = fusionnerDoublons([a, b]);
+    expect(p.hauteur?.std).toBe(1.9);
+    expect(p.hauteur?.source).toBe('osm');
+    expect(p.hauteur?.remarque).toBe(
+      'Deux fiches pour ce parking : 2,10 m selon Bordeaux Métropole (« Gare »), 1,90 m selon OpenStreetMap (« Parking de la Gare »). La plus basse est retenue.',
+    );
+  });
+
+  it('ne fusionne pas : nom vide, deux fiches OSM seules, trop loin, ou deux comptages en direct', () => {
+    // « Parking » officiel et « Parking » OSM à 10 m : nom vide, aucune fusion
+    expect(fusionnerDoublons([base({ id: 'bm:1', nom: 'Parking', lat: 44.84, lon: -0.58 }), elementOSM({ id: 'osm:way/1', nom: 'Parking', lat: 44.8401, lon: -0.58 })])).toHaveLength(2);
+    // Deux éléments OSM seuls au même nom : pas de fiche officielle, regroupés ailleurs s'il le faut
+    expect(fusionnerDoublons([elementOSM({ id: 'osm:way/1', nom: 'Hangar', lat: 44.84, lon: -0.58 }), elementOSM({ id: 'osm:way/2', nom: 'Hangar', lat: 44.8401, lon: -0.58 })])).toHaveLength(2);
+    // Gare de Blanquefort : deux fiches officielles à 95 m (parking provisoire et parc relais)
+    expect(fusionnerDoublons([base({ id: 'bm:450', nom: 'Gare Blanquefort', lat: 44.9188, lon: -0.6232 }), base({ id: 'bm:214', nom: 'Parc Relais Gare De Blanquefort', lat: 44.9189, lon: -0.6220 })])).toHaveLength(2);
+    // Deux comptages en direct : deux parkings gérés à part
+    const direct = (id: string, lat: number) => base({ id, nom: 'Gare', lat, lon: -0.58, tempsReel: { fournisseur: 'bordeaux-metropole', ref: id } });
+    expect(fusionnerDoublons([direct('bm:1', 44.84), direct('bm:2', 44.8401)])).toHaveLength(2);
+  });
+
+  it('favoris et corrections du parking absorbé suivent le parking gardé', () => {
+    const absorbe = bourseOSM();
+    const [garde] = fusionnerDoublons([bourse(), bourseOSM()]);
+    const favori = (p: Parking, ajouteLe: string): Favori => ({ id: p.id, type: 'parking', nom: p.nom, empreinte: empreinteDe(p), ajouteLe });
+    const favoris = reconcilier([favori(absorbe, '2026-01-01'), favori(bourse(), '2026-02-01')], [garde], fusionnerFavoris);
+    expect(favoris.elements).toHaveLength(1);
+    expect(favoris.elements[0].id).toBe('bm:227');
+    expect(favoris.aSupprimer).toEqual(['osm:node/280933460']);
+
+    const correction = (p: Parking, hauteurMm: number, modifieLe: string): Correction => ({ id: p.id, nom: p.nom, empreinte: empreinteDe(p), hauteurMm, modifieLe });
+    const corr = reconcilier([correction(absorbe, 2100, '2026-03-01'), correction(bourse(), 2000, '2026-01-01')], [garde], fusionnerCorrections);
+    expect(corr.elements).toEqual([expect.objectContaining({ id: 'bm:227', hauteurMm: 2100 })]);
   });
 });

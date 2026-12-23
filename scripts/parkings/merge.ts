@@ -2,8 +2,9 @@
 // OSM complète (entrées, durée max, horaires, hauteur manquante) et ajoute
 // les parkings couverts absents de la source officielle.
 import { distance, distanceContour, similariteNoms, type Point } from '../../src/lib/geo.ts';
-import type { Entree, Parking, Services } from '../../src/lib/model.ts';
-import { formatHauteur } from '../../src/lib/hauteur.ts';
+import type { Entree, Hauteur, Parking, Services } from '../../src/lib/model.ts';
+import { formatHauteur, hauteurReference } from '../../src/lib/hauteur.ts';
+import { formatPrix, LIBELLES_SOURCE } from '../../src/lib/format.ts';
 import type { DonneesOSM, EntreeOSM } from './sources/osm.ts';
 import { sensEntree } from './sens.ts';
 
@@ -100,7 +101,10 @@ const normaliserExploitant = (s: string | null | undefined) =>
 
 const identBordeaux = (p: Parking) => p.sources.find((s) => s.id === 'bordeaux-metropole')?.ref;
 
-export function fusionner(officiels: Parking[], osm: DonneesOSM): Parking[] {
+/**
+ * @param fusions reçoit les doublons fusionnés, pour le journal de la génération
+ */
+export function fusionner(officiels: Parking[], osm: DonneesOSM, fusions: Fusion[] = []): Parking[] {
   rattacherEntrees(osm.parkings, osm.entrees);
   const prisO = new Set<number>(), prisM = new Set<number>();
   /** Éléments OSM rattachés à chaque parking officiel (indice) */
@@ -154,7 +158,134 @@ export function fusionner(officiels: Parking[], osm: DonneesOSM): Parking[] {
 
   // 4. Éléments OSM restants : regroupement de ceux qui décrivent un même parking
   const restants = regrouperVoisins(osm.parkings.filter((_, m) => !prisM.has(m)));
-  return [...officiels, ...restants].map(repartirEntrees).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+
+  // 5. Doublons : deux fiches du même parking, dont au moins une officielle
+  const tous = fusionnerDoublons([...officiels, ...restants], fusions);
+  return tous.map(repartirEntrees).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+}
+
+/** Doublons : distance max (m) entre une fiche officielle et un élément OSM seul, et entre deux fiches officielles */
+export const RAYON_DOUBLON = 150;
+export const RAYON_DOUBLON_OFFICIELS = 30;
+
+/** Mots qui ne distinguent pas deux parkings : « Parc Relais Pessac Centre, Mixte » = « Pessac Centre » */
+const MOTS_GENERIQUES = new Set(['parking', 'parc', 'relais', 'mixte', 'de', 'du', 'des', 'la', 'le', 'les', 'et']);
+
+/**
+ * Mots qui distinguent un parking : sans accents ni casse, sans les mots génériques ni les lettres
+ * seules, mais avec les numéros (« P3 » et « P4 » restent deux parkings). Vide pour « Parking ».
+ */
+export function motsDistinctifs(nom: string): Set<string> {
+  return new Set(
+    nom
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .split(/[^a-z0-9]+/)
+      .filter((m) => (m.length > 1 || /\d/.test(m)) && !MOTS_GENERIQUES.has(m)),
+  );
+}
+
+/** Même nom à l'ordre et aux mots génériques près ; jamais pour un nom vide (« Parking ») */
+export function memeNom(a: string, b: string): boolean {
+  const A = motsDistinctifs(a), B = motsDistinctifs(b);
+  return A.size > 0 && A.size === B.size && [...A].every((m) => B.has(m));
+}
+
+export interface Fusion {
+  garde: { id: string; nom: string };
+  absorbe: { id: string; nom: string };
+  distanceM: number;
+}
+
+const estOfficiel = (p: Parking) => p.sources.some((s) => s.id === 'bordeaux-metropole');
+
+/** Fiche gardée : comptage en direct, puis officielle, puis avec hauteur, puis la plus grande */
+function rangPrincipal(p: Parking): number[] {
+  return [p.tempsReel ? 0 : 1, estOfficiel(p) ? 0 : 1, p.hauteur ? 0 : 1, -(p.capacite ?? 0)];
+}
+const avant = (a: Parking, b: Parking) => {
+  const ra = rangPrincipal(a), rb = rangPrincipal(b);
+  for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i] < rb[i];
+  return true;
+};
+
+/** Hauteur de référence (m), Infinity sans limite */
+const refHauteur = (h: Hauteur) => (h.sansLimite ? Infinity : hauteurReference(h));
+
+/**
+ * Hauteurs de deux fiches du même parking : la plus basse l'emporte, et la remarque donne
+ * les deux, chacune avec sa source.
+ */
+function hauteurDoublon(garde: Parking, absorbe: Parking): Hauteur | null {
+  const a = garde.hauteur, b = absorbe.hauteur;
+  if (!a || !b) return a ?? b;
+  const ra = refHauteur(a), rb = refHauteur(b);
+  if (ra == null || rb == null) return ra == null ? b : a;
+  if (Math.abs(ra - rb) < 0.005) return a;
+  const val = (r: number) => (r === Infinity ? 'sans limite' : formatHauteur(r));
+  const ligne = (p: Parking, h: Hauteur, r: number) => `${val(r)} selon ${LIBELLES_SOURCE[h.source]} (« ${p.nom} »)`;
+  const note = `Deux fiches pour ce parking : ${ligne(garde, a, ra)}, ${ligne(absorbe, b, rb)}. La plus basse est retenue.`;
+  const basse = rb < ra ? b : a;
+  return { ...basse, remarque: basse.remarque ? `${basse.remarque} ${note}` : note };
+}
+
+/** Infos et tarifs d'une fiche officielle absorbée (parc relais), en texte : sa capacité ne s'ajoute pas */
+function infosDoublon(garde: Parking, absorbe: Parking): string | null {
+  const ajouts: string[] = [];
+  if (absorbe.infos?.trim()) ajouts.push(`${absorbe.nom} : ${absorbe.infos.trim()}`);
+  const tarifs = absorbe.tarifs ?? [];
+  if (tarifs.length && JSON.stringify(tarifs) !== JSON.stringify(garde.tarifs ?? []))
+    ajouts.push(`Tarifs ${absorbe.nom} : ${tarifs.map((t) => `${t.libelle} ${formatPrix(t.prix)}`).join(', ')}`);
+  return [garde.infos?.trim(), ...ajouts].filter(Boolean).join(' · ') || null;
+}
+
+function absorber(garde: Parking, absorbe: Parking): void {
+  const refs = new Set(garde.entrees.map((e) => e.ref));
+  garde.entrees = [...garde.entrees, ...absorbe.entrees.filter((e) => !refs.has(e.ref))];
+  garde.hauteur = hauteurDoublon(garde, absorbe);
+  // Infos d'une fiche officielle seulement, comme pour les autres rapprochements avec OSM
+  if (estOfficiel(absorbe)) garde.infos = infosDoublon(garde, absorbe);
+  if (garde.type === 'inconnu') garde.type = absorbe.type;
+  garde.capacite ??= absorbe.capacite;
+  garde.placesPmr ??= absorbe.placesPmr;
+  garde.dureeMax ??= absorbe.dureeMax;
+  garde.horaires ??= absorbe.horaires;
+  garde.adresse ??= absorbe.adresse;
+  garde.exploitant ??= absorbe.exploitant;
+  garde.tempsReel ??= absorbe.tempsReel;
+  garde.services = fusionnerServices(absorbe.services, garde.services);
+  // Ses références suivent : favoris et corrections du téléphone retrouvent ainsi le parking gardé
+  garde.sources.push(...absorbe.sources);
+}
+
+/**
+ * Réunit deux fiches d'un même parking : même nom (aux mots génériques près), dont au moins une
+ * officielle, à moins de RAYON_DOUBLON (RAYON_DOUBLON_OFFICIELS entre deux fiches officielles).
+ * Jamais deux fiches qui ont chacune leur comptage en direct : ce sont deux parkings.
+ * Ex. Bourse-Jaurès saisi deux fois sur OSM, parc relais « Mixte » dans un parking Metpark.
+ */
+export function fusionnerDoublons(parkings: Parking[], fusions: Fusion[] = []): Parking[] {
+  const paires: { a: Parking; b: Parking; d: number }[] = [];
+  for (let i = 0; i < parkings.length; i++)
+    for (let j = i + 1; j < parkings.length; j++) {
+      const a = parkings[i], b = parkings[j];
+      if (!estOfficiel(a) && !estOfficiel(b)) continue;
+      if (a.tempsReel && b.tempsReel) continue;
+      const d = distance(a.lat, a.lon, b.lat, b.lon);
+      const rayon = estOfficiel(a) && estOfficiel(b) ? RAYON_DOUBLON_OFFICIELS : RAYON_DOUBLON;
+      if (d <= rayon && memeNom(a.nom, b.nom)) paires.push({ a, b, d });
+    }
+  paires.sort((x, y) => x.d - y.d);
+  const absorbes = new Set<Parking>();
+  for (const { a, b, d } of paires) {
+    if (absorbes.has(a) || absorbes.has(b)) continue;
+    const [garde, absorbe] = avant(a, b) ? [a, b] : [b, a];
+    absorber(garde, absorbe);
+    absorbes.add(absorbe);
+    fusions.push({ garde: { id: garde.id, nom: garde.nom }, absorbe: { id: absorbe.id, nom: absorbe.nom }, distanceM: Math.round(d) });
+  }
+  return parkings.filter((p) => !absorbes.has(p));
 }
 
 /** Distance max (m) entre les contours de deux éléments OSM d'un même parking */

@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { DatasetSource, ParkingDataset } from '../../src/lib/model.ts';
-import { fusionner } from './merge.ts';
+import { fusionner, type Fusion } from './merge.ts';
 import { telechargerBordeaux, versParking } from './sources/bordeaux.ts';
 import { convertirOSM, telechargerOSM, type Bbox } from './sources/osm.ts';
 
@@ -56,7 +56,8 @@ async function main() {
       recupere: maintenant,
     },
   ];
-  const parkings = fusionner(officiels, osm);
+  const fusions: Fusion[] = [];
+  const parkings = fusionner(officiels, osm, fusions);
   const dataset: ParkingDataset = { zone: 'Bordeaux Métropole', genere: maintenant, sources, parkings };
 
   await mkdir(dirname(SORTIE), { recursive: true });
@@ -67,6 +68,10 @@ async function main() {
   const nbAVerifier = parkings.reduce((n, p) => n + p.entrees.filter((e) => e.aVerifier).length, 0);
   console.log(`→ ${SORTIE} : ${parkings.length} parkings, ${avecHauteur} avec hauteur, ${avecEntree} avec entrée OSM`);
   console.log(`  ${nbSorties} sorties reconnues (retirées des entrées), ${nbAVerifier} entrées à vérifier`);
+  // Chaque fusion de doublons, pour repérer une fusion bizarre dans le journal de GitHub Actions
+  console.log(`  ${fusions.length} doublon${fusions.length > 1 ? 's' : ''} fusionné${fusions.length > 1 ? 's' : ''}${fusions.length ? ' :' : ''}`);
+  for (const f of fusions)
+    console.log(`    « ${f.absorbe.nom} » (${f.absorbe.id}) → « ${f.garde.nom} » (${f.garde.id}), à ${f.distanceM} m`);
 }
 
 main().catch((e) => {

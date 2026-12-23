@@ -52,12 +52,21 @@ n'apparaît que sur GitHub.
   ni « Y aller ». Un point dont le sens est incertain reste proposé, marqué « à vérifier ».
 - Les accès piétons de République et de Victoire ne sont plus proposés comme entrées pour les voitures.
 - L'écran Mes favoris tient compte de tes corrections de hauteur.
+- Les doublons sont réunis : Bourse-Jaurès n'apparaît plus deux fois (sa fiche gagne l'entrée repérée sur
+  OpenStreetMap), et les parcs relais de Pessac Centre, Mérignac Centre et Floirac Arena rejoignent le
+  parking Metpark qui les accueille, avec leur texte (« 80 places parc relais… ») mais sans doubler la
+  capacité. Si deux fiches donnaient des hauteurs différentes, la plus basse est retenue et la fiche montre
+  les deux. Tes favoris et corrections suivent le parking gardé.
 
 ### Technique
 
 - Entrées et sorties sont triées à la génération des données, d'après les voies à sens unique, le contour
   du parking et la pente des rampes des souterrains. Si Overpass ne renvoie pas ces voies, les dernières
   bonnes données sont gardées plutôt que de publier des entrées non triées.
+- Fusion des doublons à la génération des données : même nom aux mots génériques près (jamais un nom vide
+  comme « Parking »), au moins une fiche officielle, à moins de 150 m (30 m entre deux fiches officielles),
+  jamais deux fiches ayant chacune leur comptage en direct. Chaque fusion est écrite dans le journal de
+  GitHub Actions.
 
 ## [0.4.0] - 2026-12-22
 
