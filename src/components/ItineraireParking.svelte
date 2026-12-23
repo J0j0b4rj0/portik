@@ -42,8 +42,12 @@
 
   const choisir = (libelle: string) => choisirEntree(parking.id, libelle);
 
-  const details = (d: (typeof destinations)[number]) =>
-    [d.distanceM != null ? formatDistance(d.distanceM) : null, d.hauteur ? `${formatHauteur(d.hauteur)} affiché` : null]
+  /** « 450 m · 1,80 m selon OpenStreetMap » ; sans répéter la source quand la phrase la nomme déjà */
+  const details = (d: (typeof destinations)[number], source = true) =>
+    [
+      d.distanceM != null ? formatDistance(d.distanceM) : null,
+      d.hauteur ? (source ? `${formatHauteur(d.hauteur)} selon OpenStreetMap` : `hauteur ${formatHauteur(d.hauteur)}`) : null,
+    ]
       .filter(Boolean)
       .join(' · ');
 </script>
@@ -119,7 +123,7 @@
     {#if !choisie.estEntree}
       Vers la position du parking : son entrée n’est pas repérée sur OpenStreetMap, vérifie l’accès sur place.
     {:else if destinations.length === 1}
-      Vers l’entrée repérée sur OpenStreetMap{details(choisie) ? ` (${details(choisie)})` : ''}.
+      Vers l’entrée repérée sur OpenStreetMap{details(choisie, false) ? ` (${details(choisie, false)})` : ''}.
     {:else}
       {phraseVers(choisie.libelle)}{details(choisie) ? ` (${details(choisie)})` : ''}.
     {/if}

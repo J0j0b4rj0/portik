@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluerAcces, hauteurAffichee } from '../src/lib/acces.ts';
+import { evaluerAcces, hauteurAffichee, hauteurFiche } from '../src/lib/acces.ts';
 import { tresRisque, evaluer } from '../src/lib/compatibilite.ts';
 import { appliquerCorrections } from '../src/lib/corrections.ts';
 import type { Entree, Hauteur, Parking } from '../src/lib/model.ts';
@@ -27,7 +27,13 @@ describe('evaluerAcces : la plus basse des hauteurs l’emporte', () => {
     expect(v.statut).toBe('rouge');
     expect(v.limiteMm).toBe(1800);
     expect(hauteurAffichee(grandsHommes, v)).toBe('1,80 m');
-    expect(v.notes.map((n) => n.texte)).toContain('1,80 m affiché à cette entrée, plus bas que le parking (1,90 m)');
+    // Le bloc « Hauteur max » le dit : pas de note qui le répète sous le verdict
+    expect(v.notes).toEqual([]);
+    expect(hauteurFiche(grandsHommes, v)).toEqual({
+      valeur: '1,80 m',
+      inconnue: false,
+      detail: ['Parking : 1,90 m selon Bordeaux Métropole', 'Entrée : 1,80 m selon OpenStreetMap'],
+    });
   });
 
   it('Grands Hommes avec la correction à 2,00 m : vert partout pour le Traveller de 1,89 m', () => {
@@ -38,7 +44,8 @@ describe('evaluerAcces : la plus basse des hauteurs l’emporte', () => {
     expect(v.corrige).toBe(true);
     expect(v.entrees.every((e) => e.statut === 'vert')).toBe(true);
     expect(hauteurAffichee(corrige, v)).toBe('2,00 m');
-    expect(v.notes.map((n) => n.texte)).toEqual(['1,80 m noté sur OpenStreetMap à cette entrée · ta correction : 2,00 m']);
+    expect(v.notes.map((n) => n.texte)).toEqual(['1,80 m selon OpenStreetMap à cette entrée · ta correction : 2,00 m']);
+    expect(hauteurFiche(corrige, v)).toEqual({ valeur: '2,00 m', inconnue: false, detail: null });
   });
 
   it('Meriadeck : 2,30 m aux entrées sud, mais 1,80 m à l’intérieur', () => {
@@ -47,7 +54,16 @@ describe('evaluerAcces : la plus basse des hauteurs l’emporte', () => {
     expect(v.statut).toBe('rouge');
     expect(v.limiteMm).toBe(1800);
     expect(v.alternative).toBeNull();
-    expect(v.notes.map((n) => n.texte)).toEqual(['2,30 m à l’entrée, mais 1,80 m à l’intérieur']);
+    expect(v.notes.map((n) => n.texte)).toEqual(['2,30 m à l’entrée selon OpenStreetMap, mais 1,80 m à l’intérieur']);
+    expect(hauteurFiche(meriadeck, v)).toEqual({ valeur: '1,80 m', inconnue: false, detail: null });
+  });
+
+  it('nomme l’entrée qui porte un nom (Salinières)', () => {
+    const salinieres = parking(hauteur(2, { source: 'osm' }), [entree('Salinières', 1.9)]);
+    expect(hauteurFiche(salinieres, evaluerAcces(salinieres, null)).detail).toEqual([
+      'Parking : 2,00 m selon OpenStreetMap',
+      'Entrée Salinières : 1,90 m selon OpenStreetMap',
+    ]);
   });
 });
 
@@ -76,7 +92,12 @@ describe('evaluerAcces : hauteur du parking inconnue (Bourse-Jaurès)', () => {
     const v = evaluerAcces(bourse, TRAVELLER);
     expect(v.statut).toBe('gris');
     expect(v.limiteMm).toBeNull();
-    expect(v.notes.map((n) => n.texte)).toEqual(['2,65 m affiché à l’entrée, hauteur intérieure inconnue']);
+    expect(v.notes).toEqual([]);
+    expect(hauteurFiche(bourse, v)).toEqual({
+      valeur: 'inconnue',
+      inconnue: true,
+      detail: ['Parking : non renseignée', 'Entrée Bourse-Jaurès : 2,65 m selon OpenStreetMap'],
+    });
   });
 
   it('rouge si le véhicule dépasse toutes les entrées, toutes connues', () => {
@@ -117,12 +138,12 @@ describe('evaluerAcces : sorties', () => {
   it('signale une sortie plus basse que le parking', () => {
     const v = evaluerAcces(parking(hauteur(2.2), [], { sorties: [sortie(2)] }), TRAVELLER);
     expect(v.statut).toBe('vert');
-    expect(v.notes).toEqual([{ ton: 'attention', texte: 'Sortie nord-ouest : 2,00 m affiché, plus bas que le parking. Il faut aussi pouvoir ressortir.' }]);
+    expect(v.notes).toEqual([{ ton: 'attention', texte: 'Sortie nord-ouest : 2,00 m selon OpenStreetMap, plus bas que le parking. Il faut aussi pouvoir ressortir.' }]);
   });
 
   it('plus fermement si le véhicule la dépasse', () => {
     const v = evaluerAcces(parking(hauteur(2.2), [], { sorties: [sortie(1.8)] }), TRAVELLER);
-    expect(v.notes[0].texte).toBe('Sortie nord-ouest : 1,80 m affiché, moins que ta voiture (1,89 m). Il faut aussi pouvoir ressortir.');
+    expect(v.notes[0].texte).toBe('Sortie nord-ouest : 1,80 m selon OpenStreetMap, moins que ta voiture (1,89 m). Il faut aussi pouvoir ressortir.');
   });
 
   it('ne dit rien d’une sortie aussi haute que le parking', () => {

@@ -10,7 +10,7 @@
   import type { Correction } from '../lib/corrections.ts';
   import { totalComptageDifferent } from '../lib/services.ts';
   import { formatHoraires } from '../lib/horaires.ts';
-  import { evaluerAcces } from '../lib/acces.ts';
+  import { evaluerAcces, hauteurFiche } from '../lib/acces.ts';
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
 
@@ -37,6 +37,8 @@
   const acces = $derived(
     evaluerAcces(p, vehiculeMm, entreeChoisie.choix?.parkingId === p.id ? entreeChoisie.choix.libelle : null, positionRecente()),
   );
+  /** Hauteur en gros accordée au verdict ; parking et entrée détaillés quand l'entrée est plus basse */
+  const hf = $derived(hauteurFiche(p, acces));
   /** Total du comptage en direct (« 391 libres / 585 ») quand il diffère de la capacité publiée */
   const comptage = $derived(totalComptageDifferent(p.capacite, etat));
 </script>
@@ -44,16 +46,20 @@
 <div class="fiche">
   <VerdictParking parking={p} {acces} {vehiculeMm} {vehiculeNom} />
 
-  <div class="bloc hauteur" class:inconnue={ref == null && !h?.sansLimite}>
+  <div class="bloc hauteur" class:inconnue={hf.inconnue}>
     <div class="etiquette">Hauteur max</div>
-    <div class="valeur">{h?.sansLimite ? 'Sans limite' : formatHauteur(ref)}</div>
-    {#if h?.max != null && ref != null && h.max > ref}
+    <div class="valeur">{hf.valeur}</div>
+    {#if hf.detail}
+      {#each hf.detail as ligne (ligne)}
+        <div class="detail">{ligne}</div>
+      {/each}
+    {:else if h?.max != null && ref != null && h.max > ref}
       <div class="detail">Zone haute jusqu’à {formatHauteur(h.max)}</div>
     {/if}
     {#if h?.remarque}
       <div class="detail alerte">⚠ {h.remarque}</div>
     {/if}
-    {#if h}
+    {#if h && !hf.detail}
       <div class="detail source">Source : {LIBELLES_SOURCE[h.source]}</div>
     {/if}
   </div>

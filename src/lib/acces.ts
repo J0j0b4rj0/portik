@@ -5,6 +5,7 @@ import { evaluer, type Statut, type Verdict } from './compatibilite.ts';
 import { destinationsDe, orientation, type Destination } from './itineraire.ts';
 import { distance, type Point } from './geo.ts';
 import { formatHauteur, hauteurReference } from './hauteur.ts';
+import { LIBELLES_SOURCE } from './format.ts';
 import { formatMetres } from './vehicule.ts';
 import type { Entree, Hauteur, Parking } from './model.ts';
 
@@ -87,19 +88,16 @@ function notesDe(p: Parking, r: VerdictEntree | null, vehiculeMm: number | null,
   const d = r?.destination;
   const eMm = d?.hauteur != null ? Math.round(d.hauteur * 1000) : null;
   if (d?.aVerifier) notes.push({ ton: 'attention', texte: 'Entrée à vérifier (peut-être une sortie)' });
+  // Entrée plus basse que le parking, ou intérieur inconnu : pas de note, le bloc « Hauteur max »
+  // de la fiche montre les deux hauteurs (voir hauteurFiche)
   if (corrige) {
     if (eMm != null && refMm != null && refMm > eMm)
       notes.push({
         ton: 'info',
-        texte: `${m(eMm)} noté sur OpenStreetMap à cette entrée · ta correction : ${refMm === Infinity ? 'sans limite' : m(refMm)}`,
+        texte: `${m(eMm)} selon OpenStreetMap à cette entrée · ta correction : ${refMm === Infinity ? 'sans limite' : m(refMm)}`,
       });
-  } else if (eMm != null && refMm == null) {
-    notes.push({ ton: 'info', texte: `${m(eMm)} affiché à l’entrée, hauteur intérieure inconnue` });
   } else if (eMm != null && refMm != null && refMm !== Infinity && eMm > refMm) {
-    notes.push({ ton: 'info', texte: `${m(eMm)} à l’entrée, mais ${m(refMm)} à l’intérieur` });
-  } else if (eMm != null && refMm != null && eMm < refMm) {
-    const parking = refMm === Infinity ? 'sans limite' : m(refMm);
-    notes.push({ ton: 'info', texte: `${m(eMm)} affiché à cette entrée, plus bas que le parking (${parking})` });
+    notes.push({ ton: 'info', texte: `${m(eMm)} à l’entrée selon OpenStreetMap, mais ${m(refMm)} à l’intérieur` });
   } else if (r?.hauteurInconnue) {
     notes.push({
       ton: 'attention',
@@ -116,8 +114,8 @@ function notesDe(p: Parking, r: VerdictEntree | null, vehiculeMm: number | null,
     const nom = libelleSortie(p, s);
     notes.push(
       vehiculeMm != null && vehiculeMm > sMm
-        ? { ton: 'attention', texte: `${nom} : ${m(sMm)} affiché, moins que ta voiture (${formatMetres(vehiculeMm)}). Il faut aussi pouvoir ressortir.` }
-        : { ton: 'attention', texte: `${nom} : ${m(sMm)} affiché, plus bas que le parking. Il faut aussi pouvoir ressortir.` },
+        ? { ton: 'attention', texte: `${nom} : ${m(sMm)} selon OpenStreetMap, moins que ta voiture (${formatMetres(vehiculeMm)}). Il faut aussi pouvoir ressortir.` }
+        : { ton: 'attention', texte: `${nom} : ${m(sMm)} selon OpenStreetMap, plus bas que le parking. Il faut aussi pouvoir ressortir.` },
     );
   }
   return notes;
@@ -166,4 +164,35 @@ export function evaluerAcces(
 export function hauteurAffichee(p: Parking, v: Verdict): string | null {
   if (v.limiteMm != null) return m(v.limiteMm);
   return p.hauteur?.sansLimite ? 'sans limite' : null;
+}
+
+export interface HauteurFiche {
+  /** En gros : la vraie limite par l'entrée retenue (« 1,80 m », « Sans limite », « inconnue ») */
+  valeur: string;
+  inconnue: boolean;
+  /**
+   * Entrée plus basse que le parking, ou intérieur inconnu : les deux hauteurs avec leur source
+   * (« Parking : 1,90 m selon Bordeaux Métropole », « Entrée : 1,80 m selon OpenStreetMap »).
+   * null sinon : la hauteur du parking suffit.
+   */
+  detail: string[] | null;
+}
+
+/** Bloc « Hauteur max » de la fiche, accordé au verdict ; la correction de l'utilisateur l'emporte */
+export function hauteurFiche(p: Parking, acces: VerdictAcces): HauteurFiche {
+  const refMm = referenceMm(p.hauteur);
+  const d = acces.entree?.destination;
+  const eMm = d?.hauteur != null ? Math.round(d.hauteur * 1000) : null;
+  if (!acces.corrige && d && eMm != null && (refMm == null || eMm < refMm)) {
+    const source = p.hauteur ? LIBELLES_SOURCE[p.hauteur.source] : null;
+    const parking = refMm == null ? 'non renseignée' : `${refMm === Infinity ? 'sans limite' : m(refMm)} selon ${source}`;
+    const entree = /^entrée\b/i.test(d.libelle) ? d.libelle : `Entrée ${d.libelle}`;
+    return {
+      valeur: refMm == null ? 'inconnue' : m(eMm),
+      inconnue: refMm == null,
+      detail: [`Parking : ${parking}`, `${entree} : ${m(eMm)} selon OpenStreetMap`],
+    };
+  }
+  if (p.hauteur?.sansLimite) return { valeur: 'Sans limite', inconnue: false, detail: null };
+  return { valeur: formatHauteur(hauteurReference(p.hauteur)), inconnue: refMm == null, detail: null };
 }

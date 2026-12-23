@@ -23,9 +23,13 @@ n'apparaît que sur GitHub.
 - Un parking ouvert depuis la liste ou tes favoris reste visible sur la carte même si le filtre le masque,
   à part des bulles, jusqu'à ce que tu fermes sa fiche.
 - Le verdict tient compte de l'entrée : la plus basse des hauteurs entre le parking et l'entrée l'emporte,
-  sur la carte, dans la liste, le filtre et la fiche. La fiche explique quand elles diffèrent (« 2,30 m à
-  l'entrée, mais 1,80 m à l'intérieur »), et une entrée sans hauteur connue prend celle du parking, avec
-  « vérifie le panneau ». Chaque entrée de la fiche porte la couleur de son verdict.
+  sur la carte, dans la liste, le filtre et la fiche. Quand l'entrée est plus basse, la fiche affiche en
+  gros cette vraie limite, puis le détail avec les sources (« Parking : 1,90 m selon Bordeaux Métropole »,
+  « Entrée : 1,80 m selon OpenStreetMap ») ; quand elle est plus haute, la fiche l'explique (« 2,30 m à
+  l'entrée selon OpenStreetMap, mais 1,80 m à l'intérieur »). Une entrée sans hauteur connue prend celle du
+  parking, avec « vérifie le panneau ». Chaque entrée de la fiche porte la couleur de son verdict.
+- Les hauteurs d'entrée et de sortie sont données « selon OpenStreetMap » : rien ne garantit qu'elles
+  reprennent le panneau.
 - L'entrée choisie dans la fiche est gardée, même trop basse : la fiche passe au rouge et propose une autre
   entrée où tu passes. Si elle n'existe plus, Portik en prend une où tu passes.
 - Une sortie plus basse que le parking est signalée dans la fiche : il faut aussi pouvoir ressortir.
