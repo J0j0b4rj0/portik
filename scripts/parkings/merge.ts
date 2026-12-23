@@ -4,7 +4,8 @@
 import { distance, distanceContour, similariteNoms, type Point } from '../../src/lib/geo.ts';
 import type { Entree, Parking, Services } from '../../src/lib/model.ts';
 import { formatHauteur } from '../../src/lib/hauteur.ts';
-import type { DonneesOSM } from './sources/osm.ts';
+import type { DonneesOSM, EntreeOSM } from './sources/osm.ts';
+import { sensEntree } from './sens.ts';
 
 /** Distance max (m) entre une entrée et le contour de son parking */
 export const RAYON_ENTREE = 30;
@@ -14,8 +15,11 @@ export const RAYON_AVEC_NOM = 200;
 
 type ParkingOSM = DonneesOSM['parkings'][number];
 
-/** Rattache chaque entrée au parking OSM le plus proche (contour à moins de RAYON_ENTREE) */
-export function rattacherEntrees(parkings: ParkingOSM[], entrees: Entree[]): void {
+/**
+ * Rattache chaque entrée au parking OSM le plus proche (contour à moins de RAYON_ENTREE), et en
+ * déduit le sens (entrée, sortie…) d'après les voies qui y passent et le contour de ce parking
+ */
+export function rattacherEntrees(parkings: ParkingOSM[], entrees: EntreeOSM[]): void {
   for (const en of entrees) {
     let meilleur: ParkingOSM | null = null;
     let dMin = RAYON_ENTREE;
@@ -27,8 +31,34 @@ export function rattacherEntrees(parkings: ParkingOSM[], entrees: Entree[]): voi
         meilleur = p;
       }
     }
-    meilleur?.entrees.push(en);
+    if (!meilleur) continue;
+    const noeud = Number(en.ref.split('/')[1]);
+    const souterrain = !!en.souterrain || meilleur.type === 'souterrain';
+    en.sens = sensEntree(noeud, en, en.voies ?? [], meilleur.contour, souterrain);
+    meilleur.entrees.push(en);
   }
+}
+
+/** Ce qui est publié d'une entrée (sans les voies ni les indices de tri) */
+const publiee = ({ voies: _v, souterrain: _s, sens: _sens, ...e }: EntreeOSM): Entree => e;
+
+/**
+ * Sépare entrées et sorties d'un parking. Les sorties reconnues ne sont plus des entrées (ni
+ * pastille, ni verdict, ni « Y aller ») mais restent connues pour signaler leur hauteur ; un sens
+ * douteux reste une entrée « à vérifier ». Si tous les points semblent des sorties, c'est le tri
+ * qui est suspect : on les garde tous comme entrées à vérifier.
+ */
+export function repartirEntrees(p: Parking): Parking {
+  const points = p.entrees as EntreeOSM[];
+  const sorties = points.filter((e) => e.sens === 'sortie');
+  const autres = points.filter((e) => e.sens !== 'sortie');
+  const { sorties: _anciennes, ...reste } = p;
+  if (!autres.length) return { ...reste, entrees: sorties.map((e) => ({ ...publiee(e), aVerifier: true })) };
+  return {
+    ...reste,
+    entrees: autres.map((e) => (e.sens === 'doute' ? { ...publiee(e), aVerifier: true } : publiee(e))),
+    ...(sorties.length ? { sorties: sorties.map(publiee) } : {}),
+  };
 }
 
 function score(off: Parking, osm: ParkingOSM): number | null {
@@ -124,7 +154,7 @@ export function fusionner(officiels: Parking[], osm: DonneesOSM): Parking[] {
 
   // 4. Éléments OSM restants : regroupement de ceux qui décrivent un même parking
   const restants = regrouperVoisins(osm.parkings.filter((_, m) => !prisM.has(m)));
-  return [...officiels, ...restants].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  return [...officiels, ...restants].map(repartirEntrees).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }
 
 /** Distance max (m) entre les contours de deux éléments OSM d'un même parking */

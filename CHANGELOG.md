@@ -29,6 +29,16 @@ n'apparaît que sur GitHub.
   P0 Confort, « Entrée 2 »). Vue de loin, la carte n'affiche plus les points d'entrée, qui recouvraient le
   marqueur du parking.
 - Sur ordinateur, un clic de souris sur la poignée de la fiche d'un parking l'agrandit ou la réduit bien.
+- Les sorties de parking repérées sur OpenStreetMap ne sont plus proposées comme entrées (18 sorties dans
+  15 parkings, dont « Entrée nord » aux Grands Hommes et « Entrée nord-ouest » à Salinières) : ni pastille,
+  ni « Y aller ». Un point dont le sens est incertain reste proposé, marqué « à vérifier ».
+- Les accès piétons de République et de Victoire ne sont plus proposés comme entrées pour les voitures.
+
+### Technique
+
+- Entrées et sorties sont triées à la génération des données, d'après les voies à sens unique, le contour
+  du parking et la pente des rampes des souterrains. Si Overpass ne renvoie pas ces voies, les dernières
+  bonnes données sont gardées plutôt que de publier des entrées non triées.
 
 ## [0.4.0] - 2026-12-22
 

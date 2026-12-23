@@ -5,6 +5,7 @@ import { fetchJson } from '../../lib/http.ts';
 import { parseMaxheight } from '../../../src/lib/hauteur.ts';
 import type { Point } from '../../../src/lib/geo.ts';
 import type { Entree, Parking, Services, TypeParking } from '../../../src/lib/model.ts';
+import type { Sens, VoieOSM } from '../sens.ts';
 
 export const MIROIRS_OVERPASS = [
   'https://overpass-api.de/api/interpreter',
@@ -21,15 +22,29 @@ interface ElementOSM {
   lon?: number;
   bounds?: { minlat: number; minlon: number; maxlat: number; maxlon: number };
   geometry?: { lat: number; lon: number }[];
+  /** Identifiants des nœuds d'une voie (out geom) */
+  nodes?: number[];
   members?: { role: string; geometry?: { lat: number; lon: number }[] }[];
   timestamp?: string;
   tags?: Record<string, string>;
 }
 
+/** Entrée telle que lue dans OSM : voies et indices servent au tri entrée/sortie, ils ne sont pas publiés */
+export type EntreeOSM = Entree & {
+  /** Voies qui passent par le nœud */
+  voies?: VoieOSM[];
+  /** Le nœud se dit lui-même souterrain (parking=underground) */
+  souterrain?: boolean;
+  /** Sens déduit au rattachement au parking */
+  sens?: Sens;
+};
+
 export interface DonneesOSM {
   /** contour et refCub ne servent qu'à la fusion, ils ne sont pas publiés */
-  parkings: (Parking & { contour: Point[]; refCub?: string })[];
-  entrees: Entree[];
+  parkings: (Parking & { contour: Point[]; refCub?: string; entrees: EntreeOSM[] })[];
+  entrees: EntreeOSM[];
+  /** Voies lues autour des entrées : aucune alors qu'il y a des entrées, la réponse est incomplète */
+  nbVoies?: number;
 }
 
 export async function telechargerOSM(bbox: Bbox): Promise<ElementOSM[]> {
@@ -41,8 +56,10 @@ export async function telechargerOSM(bbox: Bbox): Promise<ElementOSM[]> {
   nwr["amenity"="parking"]["maxheight:physical"](${b});
 )->.p;
 .p out meta geom;
-node["amenity"="parking_entrance"](${b});
-out meta;`;
+node["amenity"="parking_entrance"](${b})->.e;
+.e out meta;
+way(bn.e)["highway"];
+out geom;`;
   const rep = await fetchJson<{ elements: ElementOSM[]; remark?: string }>(MIROIRS_OVERPASS, {
     init: {
       method: 'POST',
@@ -89,11 +106,23 @@ function contourDe(e: ElementOSM): Point[] {
 
 export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
   const parkings: DonneesOSM['parkings'] = [];
-  const entrees: Entree[] = [];
+  const entrees: EntreeOSM[] = [];
+  // Voies qui passent par les entrées, par nœud : pour savoir dans quel sens on les franchit
+  const voiesParNoeud = new Map<number, VoieOSM[]>();
+  let nbVoies = 0;
+  for (const e of elements) {
+    if (e.type !== 'way' || !e.tags?.highway || !e.nodes || !e.geometry) continue;
+    nbVoies++;
+    const voie: VoieOSM = { tags: e.tags, noeuds: e.nodes, geometrie: e.geometry };
+    for (const n of e.nodes) (voiesParNoeud.get(n) ?? voiesParNoeud.set(n, []).get(n)!).push(voie);
+  }
   for (const e of elements) {
     const t = e.tags ?? {};
+    if (e.type === 'way' && t.highway) continue;
     if (t.amenity === 'parking_entrance') {
       if (e.lat == null || ['private', 'no'].includes(t.access)) continue;
+      // Accès piéton (République, Victoire) : on n'y envoie pas une voiture
+      if (['no', 'private'].includes(t.motor_vehicle) || t.motorcar === 'no' || t.vehicle === 'no') continue;
       const h = parseMaxheight(t.maxheight ?? t['maxheight:physical']);
       entrees.push({
         lat: e.lat,
@@ -101,6 +130,8 @@ export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
         nom: t.name,
         hauteur: h === Infinity ? null : h,
         ref: `node/${e.id}`,
+        voies: voiesParNoeud.get(e.id) ?? [],
+        souterrain: t.parking === 'underground',
       });
       continue;
     }
@@ -146,5 +177,5 @@ export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
       refCub: t['ref:FR:CUB'],
     });
   }
-  return { parkings, entrees };
+  return { parkings, entrees, nbVoies };
 }

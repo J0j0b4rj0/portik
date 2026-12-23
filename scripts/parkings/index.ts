@@ -27,7 +27,10 @@ async function main() {
     console.log(`  ${officiels.length} parkings`);
     console.log('OpenStreetMap (Overpass)…');
     osm = convertirOSM(await telechargerOSM(BBOX_BORDEAUX));
-    console.log(`  ${osm.parkings.length} parkings couverts ou limités en hauteur, ${osm.entrees.length} entrées`);
+    console.log(`  ${osm.parkings.length} parkings couverts ou limités en hauteur, ${osm.entrees.length} entrées, ${osm.nbVoies} voies`);
+    // Sans les voies, entrées et sorties ne peuvent pas être triées : on ne publie pas des
+    // entrées non triées, on garde les dernières bonnes données
+    if (osm.entrees.length && !osm.nbVoies) throw new Error('réponse Overpass sans les voies des entrées');
   } catch (e) {
     const msg = `Source indisponible (${(e as Error).message}).`;
     if (existsSync(SORTIE)) {
@@ -60,7 +63,10 @@ async function main() {
   await writeFile(SORTIE, JSON.stringify(dataset));
   const avecHauteur = parkings.filter((p) => p.hauteur).length;
   const avecEntree = parkings.filter((p) => p.entrees.length).length;
+  const nbSorties = parkings.reduce((n, p) => n + (p.sorties?.length ?? 0), 0);
+  const nbAVerifier = parkings.reduce((n, p) => n + p.entrees.filter((e) => e.aVerifier).length, 0);
   console.log(`→ ${SORTIE} : ${parkings.length} parkings, ${avecHauteur} avec hauteur, ${avecEntree} avec entrée OSM`);
+  console.log(`  ${nbSorties} sorties reconnues (retirées des entrées), ${nbAVerifier} entrées à vérifier`);
 }
 
 main().catch((e) => {

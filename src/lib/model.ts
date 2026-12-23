@@ -37,6 +37,11 @@ export interface Entree {
   /** Hauteur affichée à l'entrée (m), si taguée sur le nœud OSM */
   hauteur?: number | null;
   ref: string; // « node/123 »
+  /**
+   * Sens incertain : indices contradictoires, ou toutes les entrées du parking semblaient des
+   * sorties (gardées par prudence). Affichée « Entrée à vérifier (peut-être une sortie) ».
+   */
+  aVerifier?: boolean;
 }
 
 /**
@@ -79,6 +84,11 @@ export interface Parking {
   services?: Services | null;
   /** Entrées véhicules connues (OSM amenity=parking_entrance). Vide : utiliser lat/lon. */
   entrees: Entree[];
+  /**
+   * Sorties reconnues parmi les parking_entrance d'OSM (sens unique qui quitte le parking) :
+   * jamais proposées comme entrée, gardées pour signaler une sortie plus basse que le parking
+   */
+  sorties?: Entree[];
   /** Où chercher les places libres en direct */
   tempsReel?: { fournisseur: 'bordeaux-metropole'; ref: string } | null;
   sources: SourceRef[];
