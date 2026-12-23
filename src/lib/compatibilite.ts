@@ -7,6 +7,12 @@ export type Statut = 'vert' | 'orange' | 'rouge' | 'gris';
 
 /** En dessous de cette marge, le parking passe en orange */
 export const MARGE_ORANGE_MM = 100;
+/** Jusqu'à cette marge (2 cm), « de justesse » devient « très risqué » : toujours orange, message plus ferme */
+export const MARGE_RISQUEE_MM = 20;
+
+/** Ça passe, mais de 0 à 2 cm près */
+export const tresRisque = (v: { statut: Statut; margeMm: number | null }) =>
+  v.statut === 'orange' && v.margeMm != null && v.margeMm <= MARGE_RISQUEE_MM;
 
 export interface Verdict {
   statut: Statut;

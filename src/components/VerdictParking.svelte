@@ -1,19 +1,22 @@
 <script lang="ts">
-  // « Ça passe ? » : le verdict pour le véhicule actif, en tête de la fiche.
+  // « Ça passe ? » : le verdict pour le véhicule actif, par l'entrée retenue, en tête de la fiche,
+  // avec ce qu'il faut savoir des entrées et des sorties.
   import type { Parking } from '../lib/model.ts';
-  import { evaluer, formatMarge } from '../lib/compatibilite.ts';
+  import { formatMarge, tresRisque } from '../lib/compatibilite.ts';
+  import type { VerdictAcces } from '../lib/acces.ts';
+  import { choisirEntree } from '../lib/entree.svelte.ts';
   import { formatHauteur } from '../lib/hauteur.ts';
   import { naviguer } from '../lib/route.svelte.ts';
   import { formatMetres } from '../lib/vehicule.ts';
 
   interface Props {
     parking: Parking;
+    /** Verdict par l'entrée retenue */
+    acces: VerdictAcces;
     vehiculeMm: number | null;
     vehiculeNom: string | null;
   }
-  let { parking, vehiculeMm, vehiculeNom }: Props = $props();
-
-  const v = $derived(evaluer(parking.hauteur, vehiculeMm));
+  let { parking, acces: v, vehiculeMm, vehiculeNom }: Props = $props();
 </script>
 
 {#if vehiculeMm == null}
@@ -33,11 +36,18 @@
         <span class="detail">
           {#if v.margeMm != null}marge de {formatMarge(v.margeMm)}{:else}pas de limite de hauteur{/if}
         </span>
+      {:else if v.statut === 'orange' && v.entree?.plafonnee}
+        <strong>Ça passe peut-être</strong>
+        <span class="detail">marge de {formatMarge(v.margeMm!)} d’après la hauteur du parking</span>
+      {:else if tresRisque(v)}
+        <strong>Très risqué</strong>
+        <span class="detail">marge de {formatMarge(v.margeMm!)}, vérifie la hauteur réelle de ta voiture</span>
       {:else if v.statut === 'orange'}
         <strong>Ça passe de justesse</strong>
         <span class="detail">marge de {formatMarge(v.margeMm!)} seulement : roule doucement à l’entrée</span>
       {:else if v.statut === 'rouge'}
-        <strong>Ça ne passe pas</strong>
+        <!-- « par cette entrée » seulement si une autre entrée passe : sinon, ce serait laisser espérer -->
+        <strong>Ça ne passe pas{v.alternative ? ' par cette entrée' : ''}</strong>
         <span class="detail">il manque {formatMarge(v.margeMm!)}</span>
       {:else}
         <strong>Hauteur limite inconnue</strong>
@@ -46,6 +56,11 @@
       <span class="vehicule">{vehiculeNom} · {formatMetres(vehiculeMm)}</span>
     </span>
   </div>
+  {#if v.alternative}
+    <button class="alternative" onclick={() => choisirEntree(parking.id, v.alternative!.destination.libelle)}>
+      Par <strong>{v.alternative.destination.libelle}</strong>, ça passe : prendre cette entrée
+    </button>
+  {/if}
   {#if v.zoneHaute}
     <p class="zone-haute">
       Ton véhicule passe peut-être en zone haute (jusqu’à {formatHauteur(parking.hauteur!.max)}) : vérifie l’accès
@@ -53,6 +68,9 @@
     </p>
   {/if}
 {/if}
+{#each v.notes as n (n.texte)}
+  <p class="note {n.ton}">{n.ton === 'attention' ? '⚠ ' : ''}{n.texte}</p>
+{/each}
 
 <style>
   .verdict {
@@ -121,6 +139,31 @@
     margin-top: 2px;
     font-size: 12px;
     opacity: 0.85;
+  }
+  .alternative {
+    padding: 10px 12px;
+    border: 2px solid #1a9e4b;
+    border-radius: 10px;
+    background: #eaf7ef;
+    font: inherit;
+    font-size: 14px;
+    color: #0f5f2d;
+    text-align: left;
+    cursor: pointer;
+  }
+  .alternative strong {
+    font-size: inherit;
+  }
+  .note {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--fond-doux);
+    font-size: 14px;
+  }
+  .note.attention {
+    background: #fff6e5;
+    color: #6b4500;
   }
   .zone-haute {
     margin: 0;

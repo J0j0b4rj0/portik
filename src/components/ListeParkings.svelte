@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { EtatDirect, Parking } from '../lib/model.ts';
-  import { formatHauteur, hauteurReference } from '../lib/hauteur.ts';
+  import { hauteurReference } from '../lib/hauteur.ts';
   import { formatDate, formatPrix, LIBELLES_SOURCE, LIBELLES_TYPE } from '../lib/format.ts';
-  import { evaluer, formatMarge, RANG_STATUT, type Verdict } from '../lib/compatibilite.ts';
+  import { formatMarge, RANG_STATUT, tresRisque } from '../lib/compatibilite.ts';
+  import { evaluerAcces, hauteurAffichee, type VerdictAcces } from '../lib/acces.ts';
   import { COULEURS } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import { favorisEnTete } from '../lib/favoris.ts';
@@ -27,7 +28,8 @@
   let seulementHauteur = $state(false);
   let seulementFavoris = $state(false);
 
-  const verdicts = $derived(new Map<string, Verdict>(parkings.map((p) => [p.id, evaluer(p.hauteur, vehiculeMm)])));
+  /** Verdict par la meilleure entrée de chaque parking */
+  const verdicts = $derived(new Map<string, VerdictAcces>(parkings.map((p) => [p.id, evaluerAcces(p, vehiculeMm)])));
   const avecVehicule = $derived(vehiculeMm != null);
 
   const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -110,7 +112,6 @@
 
   <ul>
     {#each liste as p (p.id)}
-      {@const h = hauteurReference(p.hauteur)}
       {@const e = etats[p.id]}
       {@const t = tarifHeure(p)}
       {@const v = verdicts.get(p.id)!}
@@ -118,15 +119,16 @@
         <button onclick={() => onselect(p.id)}>
           <div class="haut">
             <span class="pastille" style:border-color={COULEURS[v.statut]} aria-hidden="true">
-              {p.hauteur?.sansLimite ? 'sans limite' : h == null ? '?' : formatHauteur(h)}
+              {hauteurAffichee(p, v) ?? '?'}
             </span>
             <span class="nom">{#if favoris.has(p.id)}<span class="etoile" aria-label="Favori">⭐</span>{/if}{p.nom}</span>
           </div>
           {#if avecVehicule && v.statut !== 'gris'}
             <div class="verdict {v.statut}">
               {#if v.statut === 'vert'}✓ ça passe{v.margeMm != null ? ` · marge ${formatMarge(v.margeMm)}` : ''}
-              {:else if v.statut === 'orange'}! de justesse · marge {formatMarge(v.margeMm!)}
-              {:else}✕ trop bas · il manque {formatMarge(v.margeMm!)}{v.zoneHaute ? ' (zone haute possible)' : ''}{/if}
+              {:else if v.statut === 'orange'}! {tresRisque(v) ? 'très risqué' : 'de justesse'} · marge {formatMarge(v.margeMm!)}
+              {:else}✕ trop bas · il manque {formatMarge(v.margeMm!)}{v.zoneHaute ? ' (zone haute possible)' : ''}{/if}{#if v.selonEntree}
+                · selon l’entrée{/if}
             </div>
           {:else if avecVehicule}
             <div class="verdict gris">hauteur inconnue : vérifie le panneau</div>

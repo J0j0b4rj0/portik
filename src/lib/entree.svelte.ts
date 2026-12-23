@@ -16,3 +16,12 @@ export const entreeChoisie = $state({
 export function ouvrirParking(id: string): void {
   if (entreeChoisie.choix && entreeChoisie.choix.parkingId !== id) entreeChoisie.choix = null;
 }
+
+/** L'utilisateur choisit une entrée dans la fiche : retenue, et la carte se centre dessus */
+export function choisirEntree(parkingId: string, libelle: string): void {
+  entreeChoisie.choix = { parkingId, libelle };
+  // Mis à jour tout de suite (sans attendre la fiche) : la carte se centre sur cette entrée
+  entreeChoisie.parkingId = parkingId;
+  entreeChoisie.libelle = libelle;
+  entreeChoisie.demande++;
+}

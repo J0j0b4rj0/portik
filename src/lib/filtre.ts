@@ -1,6 +1,6 @@
 // Filtre « Où je passe », commun à la carte et à la liste : seulement les parkings où le
 // véhicule actif passe (vert et orange), ceux à hauteur inconnue pouvant être réaffichés.
-import { evaluer } from './compatibilite.ts';
+import { evaluerAcces } from './acces.ts';
 import type { Parking } from './model.ts';
 
 export interface ReglageFiltre {
@@ -27,7 +27,8 @@ export function filtrerOuJePasse(parkings: Parking[], vehiculeMm: number | null,
   let nbPasse = 0;
   let nbInconnus = 0;
   for (const p of parkings) {
-    const { statut } = evaluer(p.hauteur, vehiculeMm);
+    // Meilleure entrée : le parking reste si l'on passe par au moins une
+    const { statut } = evaluerAcces(p, vehiculeMm);
     if (statut === 'vert' || statut === 'orange') {
       nbPasse++;
       affiches.push(p);

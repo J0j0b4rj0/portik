@@ -28,11 +28,10 @@
   import { LIBELLES_TYPE } from './lib/format.ts';
   import { chargerGarage, garage, hauteurActiveMm, vehiculeActif } from './lib/garage.svelte.ts';
   import { COULEURS } from './lib/marqueurs.ts';
-  import { evaluer } from './lib/compatibilite.ts';
-  import { formatHauteur } from './lib/hauteur.ts';
+  import { evaluerAcces, hauteurAffichee } from './lib/acces.ts';
   import PlacesDirect from './components/PlacesDirect.svelte';
   import { naviguer, onglet, route, type Onglet } from './lib/route.svelte.ts';
-  import { ouvrirParking } from './lib/entree.svelte.ts';
+  import { entreeChoisie, ouvrirParking } from './lib/entree.svelte.ts';
 
   const zone = ZONES[0];
   const RAFRAICHISSEMENT_MS = 60_000;
@@ -61,6 +60,8 @@
   const corriges = $derived(appliquerCorrections(dataset?.parkings ?? [], corrections.liste));
   const parkings = $derived(corriges.visibles);
   const idsMasques = $derived(new Set(corriges.masques.map((p) => p.id)));
+  /** Tous les parkings, masqués compris, avec les corrections : les favoris en ont besoin */
+  const tousCorriges = $derived([...corriges.visibles, ...corriges.masques]);
   const idsFavoris = $derived(new Set(favoris.liste.map((f) => f.id)));
   /** Favori disparu des données, signalé sur la carte à sa dernière position connue */
   let repere = $state<{ nom: string; lat: number; lon: number } | null>(null);
@@ -68,7 +69,10 @@
   const vehiculeMm = $derived(hauteurActiveMm());
   const vehiculeNom = $derived(vehiculeActif()?.nom ?? null);
   const choisi = $derived(parkings.find((p) => p.id === selection) ?? null);
-  const verdictChoisi = $derived(choisi ? evaluer(choisi.hauteur, vehiculeMm) : null);
+  /** Verdict par l'entrée retenue dans la fiche (celle que montre la carte) */
+  const verdictChoisi = $derived(
+    choisi ? evaluerAcces(choisi, vehiculeMm, entreeChoisie.parkingId === choisi.id ? entreeChoisie.libelle : null) : null,
+  );
   /** Filtre « Où je passe » de la carte, sur toute la zone */
   const resultatFiltre = $derived(filtrerOuJePasse(parkings, vehiculeMm, filtre));
   /** Parkings dessinés sur la carte, null : tous */
@@ -188,7 +192,7 @@
         <EcranGarage />
       {:else if sousRoute[0] === 'favoris'}
         <EcranFavoris
-          tous={dataset?.parkings ?? []}
+          tous={tousCorriges}
           masques={idsMasques}
           {vehiculeMm}
           onvoir={choisirDepuisListe}
@@ -253,7 +257,7 @@
         <h2>{choisi.nom}</h2>
         <div class="resume">
           <span class="pastille" style:border-color={COULEURS[verdictChoisi!.statut]}>
-            {choisi.hauteur?.sansLimite ? 'sans limite' : verdictChoisi!.limiteMm != null ? formatHauteur(verdictChoisi!.limiteMm / 1000) : 'hauteur ?'}
+            {hauteurAffichee(choisi, verdictChoisi!) ?? 'hauteur ?'}
           </span>
           {#if etatsEnDirect[choisi.id]}<PlacesDirect etat={etatsEnDirect[choisi.id]} capacite={choisi.capacite} />{/if}
           <span class="type">{LIBELLES_TYPE[choisi.type]}</span>

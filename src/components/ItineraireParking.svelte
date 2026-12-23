@@ -1,24 +1,33 @@
 <script lang="ts">
-  // « Y aller » : itinéraire vers une entrée véhicules du parking (OpenStreetMap),
-  // sinon vers sa position. L'entrée la plus proche est choisie si la position est connue ;
-  // l'entrée choisie est mise en évidence sur la carte.
+  // « Y aller » : itinéraire vers une entrée véhicules du parking (OpenStreetMap), sinon vers
+  // sa position. L'entrée retenue (choisie, sinon une où l'on passe, la plus proche d'abord) est
+  // mise en évidence sur la carte.
   import type { Parking } from '../lib/model.ts';
+  import type { VerdictAcces } from '../lib/acces.ts';
+  import { COULEURS } from '../lib/marqueurs.ts';
   import { destinationsDe, formatDistance, phraseVers } from '../lib/itineraire.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
   import { liensItineraire } from '../lib/platform.ts';
   import { formatHauteur } from '../lib/hauteur.ts';
-  import { entreeChoisie } from '../lib/entree.svelte.ts';
+  import { choisirEntree, entreeChoisie } from '../lib/entree.svelte.ts';
 
-  let { parking }: { parking: Parking } = $props();
+  interface Props {
+    parking: Parking;
+    /** Verdict d'accès calculé par la fiche (entrée retenue, verdict de chaque entrée) */
+    acces: VerdictAcces;
+    /** Un véhicule est choisi : chaque pastille d'entrée porte la couleur de son verdict */
+    avecVehicule: boolean;
+  }
+  let { parking, acces, avecVehicule }: Props = $props();
 
   const pos = $derived(positionRecente());
   const destinations = $derived(destinationsDe(parking, pos));
   /**
-   * Choix de l'utilisateur, par libellé : une position mise à jour réordonne les pastilles sans
-   * le perdre. Sans choix sur ce parking, on part de la première entrée (la plus proche).
+   * Entrée retenue par le verdict, par libellé : une position mise à jour réordonne les pastilles
+   * sans perdre le choix. Sans entrée repérée, la position du parking.
    */
-  const libelleChoisi = $derived(entreeChoisie.choix?.parkingId === parking.id ? entreeChoisie.choix.libelle : null);
-  const choisie = $derived(destinations.find((d) => d.libelle === libelleChoisi) ?? destinations[0]);
+  const choisie = $derived(destinations.find((d) => d.libelle === acces.entree?.destination.libelle) ?? destinations[0]);
+  const statutDe = $derived(new Map(acces.entrees.map((e) => [e.destination.libelle, e.statut])));
   const liens = $derived(liensItineraire(choisie.lat, choisie.lon, parking.nom));
 
   // La carte met en évidence l'entrée choisie
@@ -31,13 +40,7 @@
     };
   });
 
-  function choisir(libelle: string) {
-    entreeChoisie.choix = { parkingId: parking.id, libelle };
-    // Mis à jour tout de suite (sans attendre l'effet ci-dessus) : la carte se centre sur cette entrée
-    entreeChoisie.parkingId = parking.id;
-    entreeChoisie.libelle = libelle;
-    entreeChoisie.demande++;
-  }
+  const choisir = (libelle: string) => choisirEntree(parking.id, libelle);
 
   const details = (d: (typeof destinations)[number]) =>
     [d.distanceM != null ? formatDistance(d.distanceM) : null, d.hauteur ? `${formatHauteur(d.hauteur)} affiché` : null]
@@ -62,7 +65,14 @@
             checked={d.libelle === choisie.libelle}
             onchange={() => choisir(d.libelle)}
           />
-          <span>{d.libelle}{d.distanceM != null ? ` · ${formatDistance(d.distanceM).replace('à ', '')}` : ''}</span>
+          {#if avecVehicule && statutDe.get(d.libelle) !== 'gris'}
+            <span class="point" style:background={COULEURS[statutDe.get(d.libelle) ?? 'gris']} aria-hidden="true"></span>
+          {/if}
+          <span
+            >{d.libelle}{d.aVerifier ? ' (à vérifier)' : ''}{d.distanceM != null
+              ? ` · ${formatDistance(d.distanceM).replace('à ', '')}`
+              : ''}</span
+          >
         </label>
       {/each}
       </div>
@@ -159,6 +169,14 @@
     font-size: 14px;
     white-space: nowrap;
     cursor: pointer;
+  }
+  .point {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border-radius: 50%;
+    vertical-align: 1px;
   }
   .entree.choisie {
     border-color: var(--bleu);

@@ -22,6 +22,20 @@ n'apparaît que sur GitHub.
   masqués, avec « Afficher ».
 - Un parking ouvert depuis la liste ou tes favoris reste visible sur la carte même si le filtre le masque,
   à part des bulles, jusqu'à ce que tu fermes sa fiche.
+- Le verdict tient compte de l'entrée : la plus basse des hauteurs entre le parking et l'entrée l'emporte,
+  sur la carte, dans la liste, le filtre et la fiche. La fiche explique quand elles diffèrent (« 2,30 m à
+  l'entrée, mais 1,80 m à l'intérieur »), et une entrée sans hauteur connue prend celle du parking, avec
+  « vérifie le panneau ». Chaque entrée de la fiche porte la couleur de son verdict.
+- L'entrée choisie dans la fiche est gardée, même trop basse : la fiche passe au rouge et propose une autre
+  entrée où tu passes. Si elle n'existe plus, Portik en prend une où tu passes.
+- Une sortie plus basse que le parking est signalée dans la fiche : il faut aussi pouvoir ressortir.
+
+### Modifié
+
+- Avec une marge de 0 à 2 cm, la fiche affiche « Très risqué » et te demande de vérifier la hauteur réelle de
+  ta voiture.
+- Ta correction de hauteur l'emporte sur tout, y compris sur la hauteur notée à une entrée ; la fiche montre
+  les deux.
 
 ### Corrigé
 
@@ -33,6 +47,7 @@ n'apparaît que sur GitHub.
   15 parkings, dont « Entrée nord » aux Grands Hommes et « Entrée nord-ouest » à Salinières) : ni pastille,
   ni « Y aller ». Un point dont le sens est incertain reste proposé, marqué « à vérifier ».
 - Les accès piétons de République et de Victoire ne sont plus proposés comme entrées pour les voitures.
+- L'écran Mes favoris tient compte de tes corrections de hauteur.
 
 ### Technique
 

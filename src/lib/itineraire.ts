@@ -11,6 +11,8 @@ export interface Destination {
   estEntree: boolean;
   /** Hauteur affichée à l'entrée (m), si connue */
   hauteur?: number | null;
+  /** Sens incertain : peut-être une sortie */
+  aVerifier?: boolean;
   /** Distance depuis la position de l'utilisateur (m), si elle est connue */
   distanceM?: number;
 }
@@ -41,7 +43,7 @@ export function destinationsDe(p: Parking, position: Point | null = null): Desti
         : distance(p.lat, p.lon, e.lat, e.lon) >= DISTANCE_ORIENTATION
           ? `Entrée ${orientation(p, e)}`
           : 'Entrée';
-    return avecDistance({ lat: e.lat, lon: e.lon, libelle, estEntree: true, hauteur: e.hauteur ?? null });
+    return avecDistance({ lat: e.lat, lon: e.lon, libelle, estEntree: true, hauteur: e.hauteur ?? null, aVerifier: !!e.aVerifier });
   });
   // Libellés en double : numérotés (« Entrée nord 1 », « Entrée nord 2 »)
   const compte = new Map<string, number>();

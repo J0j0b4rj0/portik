@@ -10,6 +10,9 @@
   import type { Correction } from '../lib/corrections.ts';
   import { totalComptageDifferent } from '../lib/services.ts';
   import { formatHoraires } from '../lib/horaires.ts';
+  import { evaluerAcces } from '../lib/acces.ts';
+  import { entreeChoisie } from '../lib/entree.svelte.ts';
+  import { positionRecente } from '../lib/position.svelte.ts';
 
   interface Props {
     parking: Parking;
@@ -27,12 +30,19 @@
 
   const h = $derived(p.hauteur);
   const ref = $derived(hauteurReference(h));
+  /**
+   * Verdict par l'entrée choisie par l'utilisateur, gardée même trop basse tant qu'elle existe ;
+   * sinon une où l'on passe, la plus proche d'abord
+   */
+  const acces = $derived(
+    evaluerAcces(p, vehiculeMm, entreeChoisie.choix?.parkingId === p.id ? entreeChoisie.choix.libelle : null, positionRecente()),
+  );
   /** Total du comptage en direct (« 391 libres / 585 ») quand il diffère de la capacité publiée */
   const comptage = $derived(totalComptageDifferent(p.capacite, etat));
 </script>
 
 <div class="fiche">
-  <VerdictParking parking={p} {vehiculeMm} {vehiculeNom} />
+  <VerdictParking parking={p} {acces} {vehiculeMm} {vehiculeNom} />
 
   <div class="bloc hauteur" class:inconnue={ref == null && !h?.sansLimite}>
     <div class="etiquette">Hauteur max</div>
@@ -48,7 +58,7 @@
     {/if}
   </div>
 
-  <ItineraireParking parking={p} />
+  <ItineraireParking parking={p} {acces} avecVehicule={vehiculeMm != null} />
 
   <ServicesParking parking={p} />
 

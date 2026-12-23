@@ -4,12 +4,12 @@
   import { favoris, retirerFavori } from '../lib/favoris.svelte.ts';
   import { statutFavori, type Favori } from '../lib/favoris.ts';
   import type { Parking } from '../lib/model.ts';
-  import { evaluer, formatMarge } from '../lib/compatibilite.ts';
-  import { formatHauteur } from '../lib/hauteur.ts';
+  import { formatMarge, tresRisque } from '../lib/compatibilite.ts';
+  import { evaluerAcces, hauteurAffichee } from '../lib/acces.ts';
   import { COULEURS } from '../lib/marqueurs.ts';
 
   interface Props {
-    /** Tous les parkings des données, masqués compris */
+    /** Tous les parkings des données, masqués compris, avec les corrections de l'utilisateur */
     tous: Parking[];
     /** Identifiants des parkings masqués par l'utilisateur */
     masques: Set<string>;
@@ -39,18 +39,22 @@
         {#each liste as f (f.id)}
           {@const statut = statutFavori(f, connus, masques)}
           {@const p = parId.get(f.id)}
-          {@const v = p ? evaluer(p.hauteur, vehiculeMm) : null}
+          {@const v = p ? evaluerAcces(p, vehiculeMm) : null}
           <li class:disparu={statut === 'disparu'}>
             <div class="infos">
               <strong>⭐ {f.nom}</strong>
               {#if p && v}
                 <span class="hauteur">
                   <span class="pastille" style:border-color={COULEURS[v.statut]}>
-                    {p.hauteur?.sansLimite ? 'sans limite' : v.limiteMm != null ? formatHauteur(v.limiteMm / 1000) : 'hauteur ?'}
+                    {hauteurAffichee(p, v) ?? 'hauteur ?'}
                   </span>
                   {#if vehiculeMm != null && v.statut !== 'gris'}
                     <span class="verdict {v.statut}">
-                      {v.statut === 'vert' ? '✓ ça passe' : v.statut === 'orange' ? `! de justesse (${formatMarge(v.margeMm!)})` : `✕ trop bas (il manque ${formatMarge(v.margeMm!)})`}
+                      {v.statut === 'vert'
+                        ? '✓ ça passe'
+                        : v.statut === 'orange'
+                          ? `! ${tresRisque(v) ? 'très risqué' : 'de justesse'} (${formatMarge(v.margeMm!)})`
+                          : `✕ trop bas (il manque ${formatMarge(v.margeMm!)})`}{v.selonEntree ? ' · selon l’entrée' : ''}
                     </span>
                   {/if}
                 </span>

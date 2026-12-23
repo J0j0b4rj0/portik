@@ -3,7 +3,7 @@ import { filtrerOuJePasse, phraseInconnus } from '../src/lib/filtre.ts';
 import type { Hauteur, Parking } from '../src/lib/model.ts';
 
 const parking = (id: string, hauteur: Partial<Hauteur> | null): Parking =>
-  ({ id, nom: id, hauteur: hauteur && { std: null, max: null, source: 'bordeaux-metropole', ...hauteur } }) as Parking;
+  ({ id, nom: id, lat: 44.84, lon: -0.58, type: 'souterrain', sources: [], entrees: [], hauteur: hauteur && { std: null, max: null, source: 'bordeaux-metropole', ...hauteur } }) as Parking;
 
 const parkings = [
   parking('large', { std: 2.2 }), // vert pour 1,90 m
@@ -35,6 +35,21 @@ describe('filtrerOuJePasse', () => {
     const r = filtrerOuJePasse(parkings, 2100, { seulementPasse: true, afficherInconnus: false });
     expect(ids(r.affiches)).toEqual(['large', 'sans-limite']);
     expect(r.nbPasse).toBe(2);
+  });
+
+  it('garde un parking où l’on passe par au moins une entrée', () => {
+    const deuxEntrees = {
+      ...parking('deux-entrees', { std: 2.2 }),
+      entrees: [
+        { lat: 44.84, lon: -0.58, nom: 'Basse', hauteur: 1.8, ref: 'node/1' },
+        { lat: 44.84, lon: -0.58, nom: 'Haute', hauteur: 2.1, ref: 'node/2' },
+      ],
+    };
+    const r = filtrerOuJePasse([deuxEntrees], 1900, { seulementPasse: true, afficherInconnus: false });
+    expect(ids(r.affiches)).toEqual(['deux-entrees']);
+    // Toutes les entrées trop basses : masqué
+    const basses = { ...deuxEntrees, entrees: [deuxEntrees.entrees[0]] };
+    expect(filtrerOuJePasse([basses], 1900, { seulementPasse: true, afficherInconnus: false }).affiches).toEqual([]);
   });
 
   it('ne filtre rien quand le réglage est désactivé', () => {

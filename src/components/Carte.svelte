@@ -19,7 +19,8 @@
   import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
   import type { Parking } from '../lib/model.ts';
   import type { Zone } from '../lib/parkings.ts';
-  import { evaluer, RANG_STATUT } from '../lib/compatibilite.ts';
+  import { RANG_STATUT } from '../lib/compatibilite.ts';
+  import { evaluerAcces, hauteurAffichee } from '../lib/acces.ts';
   import { destinationsDe } from '../lib/itineraire.ts';
   import { formatHauteur } from '../lib/hauteur.ts';
   import { position } from '../lib/position.svelte.ts';
@@ -72,9 +73,6 @@
   const filtreChoisi = (base: FilterSpecification, id: string | null): FilterSpecification =>
     ['all', base as ExpressionSpecification, ['==', ['get', 'id'], id ?? '']];
 
-  const libelleHauteur = (limiteMm: number | null) =>
-    limiteMm == null ? '' : (limiteMm / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m';
-
   /** Parkings dessinés sur la carte, filtre « Où je passe » appliqué */
   const dessines = () => (affiches ? parkings.filter((p) => affiches.has(p.id)) : parkings);
 
@@ -88,7 +86,9 @@
     return {
       type: 'FeatureCollection',
       features: liste.map((p) => {
-        const v = evaluer(p.hauteur, vehicule);
+        // Parking ouvert : verdict par l'entrée choisie dans la fiche ; les autres, par leur meilleure entrée
+        const choisie = p.id === selection && entreeChoisie.parkingId === p.id ? entreeChoisie.libelle : null;
+        const v = evaluerAcces(p, vehicule, choisie);
         return {
           type: 'Feature',
           id: p.id,
@@ -97,7 +97,7 @@
             id: p.id,
             nom: p.nom,
             statut: v.statut satisfies Statut,
-            hauteur: p.hauteur?.sansLimite ? 'sans limite' : libelleHauteur(v.limiteMm),
+            hauteur: hauteurAffichee(p, v) ?? '',
             rang: RANG_STATUT[v.statut],
             favori: fav.has(p.id) ? 1 : 0,
           },
