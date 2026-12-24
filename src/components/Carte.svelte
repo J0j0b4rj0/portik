@@ -7,8 +7,9 @@
     setWorkerUrl,
     type ExpressionSpecification,
     type GeoJSONSource,
-    type MapLayerMouseEvent,
+    type MapGeoJSONFeature,
     type MapMouseEvent,
+    type PointLike,
     type FilterSpecification,
     type SymbolLayerSpecification,
   } from 'maplibre-gl';
@@ -25,7 +26,7 @@
   import { formatHauteur } from '../lib/hauteur.ts';
   import { position } from '../lib/position.svelte.ts';
   import { entreeChoisie } from '../lib/entree.svelte.ts';
-  import { dessinerBulleTarif, dessinerEtoile, dessinerMarqueur, dessinerPastille, COULEURS, type Statut } from '../lib/marqueurs.ts';
+  import { dessinerEtoile, dessinerMarqueur, dessinerPastille, dessinerPastilleTarif, BLEU_TARIF, COULEURS, type Statut } from '../lib/marqueurs.ts';
   import { moinsChers, peutEtreMoinsCher, resumeTarif, type CandidatPrix, type ResumeTarif } from '../lib/tarif.ts';
   import { grouperSuperposes, hauteurGroupe, lireMembres, membresTexte } from '../lib/superposes.ts';
   import type { Verdict } from '../lib/compatibilite.ts';
@@ -89,12 +90,48 @@
    * parkings visibles montre son tarif (en bleu) : tous les tarifs y feraient du bruit.
    */
   const TARIFS_ZOOM_MIN = 15;
-  /** Texte des bulles de tarif (px) */
-  const TAILLE_TARIF = 11.5;
-  /** Position du texte de la bulle de tarif (em) : à droite du marqueur, un peu au-dessus de son centre */
-  const DECALAGE_TARIF: [number, number] = [2.3, -0.25];
-  /** Marge de la bulle autour de son texte (px), à gauche et à droite */
-  const MARGE_TEXTE_TARIF = 6;
+  /** Texte des pastilles de hauteur et de tarif (px) : même taille pour les deux, à partir de ZOOM_TAILLE_NORMALE */
+  const TAILLE_PASTILLE = 13;
+  /**
+   * Au zoom des pastilles (14), tout est un peu plus petit (texte à 11 px), puis reprend sa taille normale
+   * progressivement jusqu'au zoom 16 : pastilles, marqueurs, étoiles, noms, dans les mêmes proportions
+   */
+  const ECHELLE_PETITE = 11 / TAILLE_PASTILLE;
+  const ZOOM_TAILLE_NORMALE = 16;
+  /** Valeur réduite au zoom 14, normale au zoom 16, entre les deux en proportion */
+  const selonZoom = (valeur: number | number[]): ExpressionSpecification => {
+    const petit = Array.isArray(valeur) ? ['literal', valeur.map((v) => v * ECHELLE_PETITE)] : valeur * ECHELLE_PETITE;
+    const normal = Array.isArray(valeur) ? ['literal', valeur] : valeur;
+    return ['interpolate', ['linear'], ['zoom'], 14, petit, ZOOM_TAILLE_NORMALE, normal] as ExpressionSpecification;
+  };
+  /** Échelle au zoom z, comme selonZoom (calculs de place en pixels) */
+  const echelle = (z: number) =>
+    ECHELLE_PETITE + (1 - ECHELLE_PETITE) * Math.min(1, Math.max(0, (z - 14) / (ZOOM_TAILLE_NORMALE - 14)));
+  /**
+   * Tolérance d'un appui (px) autour du point touché : un marqueur réduit (22 px au zoom 14) reste facile
+   * à toucher au doigt, sur 44 px au moins
+   */
+  const TOLERANCE_APPUI = 11;
+  /** Haut du texte de la pastille de hauteur, sous le marqueur (em) */
+  const DECALAGE_HAUTEUR = 1.15;
+  /**
+   * Haut du texte de la pastille de tarif (em) : sous celle de la hauteur (25 px de haut), 5 px plus bas.
+   * Moins, et la place qu'elle réserve (2 px autour d'elle) toucherait celle de la hauteur du même parking.
+   */
+  const DECALAGE_TARIF = DECALAGE_HAUTEUR + 30 / TAILLE_PASTILLE;
+  /**
+   * Haut du texte de la pastille de tarif d'un parking sans hauteur connue (em) : 3 px sous le carré du
+   * marqueur (13 px sous son centre), pastille (6 px au-dessus du texte) et sa marge (2 px) comprises
+   */
+  const DECALAGE_TARIF_SEUL = (13 + 3 + 6 + 2) / TAILLE_PASTILLE;
+  /** Marge d'une pastille autour de son texte (px, taille normale), sans la bordure de 3 px : haut, droite, bas, gauche */
+  const MARGE_PASTILLE = [3, 7, 2, 7];
+  const BORDURE_PASTILLE = 3;
+  /**
+   * Repli de la pastille du moins cher quand la place sous la hauteur est prise : à droite du marqueur (em),
+   * assez loin pour laisser l'étoile d'un favori dégagée, assez haut pour ne pas toucher la hauteur
+   */
+  const DECALAGE_REPLI: [number, number] = [2.5, -0.5];
   /** Hors bulles : seuls les parkings individuels */
   const INDIVIDUELS: ['!', ['has', string]] = ['!', ['has', 'point_count']];
   /** Marqueur de parkings superposés (au même endroit) : il porte la liste de ses membres */
@@ -245,7 +282,7 @@
   /** Halo bleu autour du parking sélectionné */
   const HALO_SELECTION = {
     type: 'circle',
-    paint: { 'circle-radius': 24, 'circle-color': BLEU_ENTREE, 'circle-opacity': 0.25, 'circle-stroke-width': 2, 'circle-stroke-color': BLEU_ENTREE },
+    paint: { 'circle-radius': selonZoom(24), 'circle-color': BLEU_ENTREE, 'circle-opacity': 0.25, 'circle-stroke-width': 2, 'circle-stroke-color': BLEU_ENTREE },
   } as const;
 
   /** Entrées véhicules du parking sélectionné, avec les libellés de la fiche */
@@ -293,9 +330,9 @@
         c.addImage(`pastille-${s}`, image, options);
       }
       c.addImage('etoile', dessinerEtoile(), { pixelRatio: 2 });
-      for (const [nom, moinsCher] of [['tarif', false], ['tarif-moins-cher', true]] as const) {
-        const { image, options } = dessinerBulleTarif(moinsCher);
-        c.addImage(nom, image, options);
+      for (const sorte of ['payant', 'gratuit', 'moins-cher'] as const) {
+        const { image, options } = dessinerPastilleTarif(sorte);
+        c.addImage(`tarif-${sorte}`, image, options);
       }
       c.addSource('parkings', {
         type: 'geojson',
@@ -363,7 +400,7 @@
           'symbol-sort-key': ['get', 'rang'],
           'text-field': ['get', 'nom'],
           'text-font': ['Noto Sans Bold'],
-          'text-size': 12,
+          'text-size': selonZoom(12),
           'text-anchor': 'bottom',
           // Plus haut au-dessus d'un favori, pour laisser la place à son étoile
           'text-offset': ['case', ['==', ['get', 'favori'], 1], ['literal', [0, -1.95]], ['literal', [0, -1.35]]],
@@ -384,6 +421,7 @@
         layout: {
           'symbol-sort-key': ['-', 3, ['get', 'rang']],
           'icon-image': ['concat', 'parking-', ['get', 'statut']],
+          'icon-size': selonZoom(1),
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
         },
@@ -398,7 +436,7 @@
         filter: SUPERPOSES,
         paint: {
           'circle-color': ['match', ['get', 'rang'], 0, COULEURS.vert, 1, COULEURS.orange, 2, COULEURS.rouge, COULEURS.gris],
-          'circle-radius': 14,
+          'circle-radius': selonZoom(14),
           'circle-stroke-width': 2,
           'circle-stroke-color': '#fff',
         },
@@ -411,7 +449,7 @@
         layout: {
           'text-field': ['to-string', ['get', 'nombre']],
           'text-font': ['Noto Sans Bold'],
-          'text-size': 15,
+          'text-size': selonZoom(15),
           'text-allow-overlap': true,
           'text-ignore-placement': true,
         },
@@ -425,17 +463,19 @@
         filter: ['all', INDIVIDUELS, ['==', ['get', 'favori'], 1]],
         layout: {
           'icon-image': 'etoile',
+          // Décalage multiplié par la taille de l'icône : l'étoile reste sur le coin du marqueur
+          'icon-size': selonZoom(1),
           'icon-offset': [12, -12],
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
         },
       };
       c.addLayer(etoiles);
-      // Bulles du tarif d'une heure, à droite du marqueur : plus petites que la hauteur, d'un gris
-      // neutre (jamais les couleurs du verdict), en bleu pour le moins cher des parkings visibles.
-      // Ordre de placement quand la place manque (couche la plus haute placée d'abord) : hauteur,
-      // tarif en bleu, autres tarifs (les moins chers d'abord), puis nom.
-      const coucheTarifs = (id: string, moinsCher: boolean): SymbolLayerSpecification => ({
+      // Pastilles du tarif d'une heure, sous celle de la hauteur et de la même taille, tout en bleu
+      // (jamais les couleurs du verdict) : payant sur fond blanc, gratuit sur fond bleu clair, le moins
+      // cher des parkings visibles en bleu plein. Ordre de placement quand la place manque (couche la
+      // plus haute placée d'abord) : hauteur, tarif bleu, autres tarifs (les moins chers d'abord), puis nom.
+      const coucheTarifs = (id: string, moinsCher: boolean, repli = false): SymbolLayerSpecification => ({
         id,
         type: 'symbol',
         source: 'parkings',
@@ -444,23 +484,60 @@
         layout: {
           'symbol-sort-key': ['get', 'prixHeure'],
           'text-field': ['get', 'tarif'],
-          'text-font': [moinsCher ? 'Noto Sans Bold' : 'Noto Sans Regular'],
-          'text-size': TAILLE_TARIF,
-          'text-anchor': 'left',
-          // À droite du marqueur, un peu au-dessus de son centre : plus bas, la bulle toucherait la pastille de
-          // hauteur du même parking et serait masquée ; assez loin pour laisser l'étoile d'un favori dégagée
-          'text-offset': DECALAGE_TARIF,
-          'text-padding': 1,
-          'icon-image': moinsCher ? 'tarif-moins-cher' : 'tarif',
+          'text-font': ['Noto Sans Bold'],
+          'text-size': selonZoom(TAILLE_PASTILLE),
+          // Sous la pastille de hauteur ; parking sans hauteur connue : juste sous le marqueur, à sa place.
+          // Repli du moins cher : à droite du marqueur.
+          ...(repli
+            ? { 'text-anchor': 'left' as const, 'text-offset': DECALAGE_REPLI }
+            : {
+                'text-anchor': 'top' as const,
+                'text-offset': [
+                  'case',
+                  ['==', ['get', 'hauteur'], ''],
+                  ['literal', [0, DECALAGE_TARIF_SEUL]],
+                  ['literal', [0, DECALAGE_TARIF]],
+                ] as ExpressionSpecification,
+              }),
+          // Place réservée : la pastille entière (boîte de l'image), un peu élargie pour ne pas mordre
+          // sur le bord d'une pastille de hauteur voisine, dont la place réservée est plus étroite
+          'text-padding': 0,
+          'icon-padding': 2,
+          'icon-image': moinsCher
+            ? 'tarif-moins-cher'
+            : ['case', ['==', ['get', 'prixHeure'], 0], 'tarif-gratuit', 'tarif-payant'],
           'icon-text-fit': 'both',
-          'icon-text-fit-padding': [1, MARGE_TEXTE_TARIF, 1, MARGE_TEXTE_TARIF],
+          'icon-text-fit-padding': selonZoom(MARGE_PASTILLE),
         },
-        paint: { 'text-color': moinsCher ? '#fff' : '#3d4757' },
+        paint: { 'text-color': moinsCher ? '#fff' : BLEU_TARIF },
       });
       const tarifs = coucheTarifs('tarifs', false);
       const tarifsMoinsChers = coucheTarifs('tarifs-moins-chers', true);
       c.addLayer(tarifs);
+      // Placée après la pastille du moins cher sous la hauteur, avant les autres tarifs : ne reçoit que
+      // les moins chers dont la pastille n'a pas trouvé sa place sous la hauteur (voir majRepli)
+      c.addLayer(coucheTarifs('tarifs-moins-chers-droite', true, true));
       c.addLayer(tarifsMoinsChers);
+      // Emprise invisible des marqueurs : ils sont dessinés sans réserver de place (pour ne pas
+      // masquer leur propre pastille ni leur nom) ; cette couche, placée après les hauteurs mais
+      // avant les tarifs, les noms et les libellés d'entrées, la réserve pour qu'ils les évitent :
+      // une pastille de tarif ne cache jamais le marqueur d'un voisin. Carré visible du marqueur
+      // seulement (26 px sur 30), pour ne pas écarter le nom du parking lui-même.
+      c.addLayer({
+        id: 'marqueurs-emprise',
+        type: 'symbol',
+        source: 'parkings',
+        minzoom: PASTILLES_ZOOM_MIN,
+        filter: INDIVIDUELS,
+        layout: {
+          'icon-image': 'parking-gris',
+          'icon-size': selonZoom(26 / 30),
+          'icon-padding': 0,
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': false,
+        },
+        paint: { 'icon-opacity': 0 },
+      });
       // Pastilles de hauteur, collées sous le marqueur : fond blanc, bordure épaisse à
       // la couleur du statut, texte gras. Dessinées par-dessus les marqueurs pour rester
       // lisibles ; elles ne se chevauchent pas entre elles, et celles des parkings où
@@ -475,15 +552,15 @@
           'symbol-sort-key': ['get', 'rang'],
           'text-field': ['get', 'hauteur'],
           'text-font': ['Noto Sans Bold'],
-          'text-size': 13,
+          'text-size': selonZoom(TAILLE_PASTILLE),
           'text-anchor': 'top',
-          'text-offset': [0, 1.15],
+          'text-offset': [0, DECALAGE_HAUTEUR],
           // La place réservée est celle du texte, élargie de la bordure de la pastille : celle de
-          // l'image étirée déborde sur le marqueur et masquait la bulle de tarif du même parking
-          'text-padding': 5,
+          // l'image étirée déborde sur le marqueur et masquait la pastille de tarif d'un voisin
+          'text-padding': selonZoom(5),
           'icon-image': ['concat', 'pastille-', ['get', 'statut']],
           'icon-text-fit': 'both',
-          'icon-text-fit-padding': [3, 7, 2, 7],
+          'icon-text-fit-padding': selonZoom(MARGE_PASTILLE),
           'icon-ignore-placement': true,
         },
         paint: { 'text-color': '#1c2433' },
@@ -532,25 +609,6 @@
         },
         'noms',
       );
-      // Emprise invisible des marqueurs : ils sont dessinés sans réserver de place (pour ne
-      // pas masquer leur propre pastille ni leur nom) ; cette couche, placée juste après
-      // eux et avant les libellés d'entrées, la réserve pour que ces libellés les évitent.
-      c.addLayer(
-        {
-          id: 'marqueurs-emprise',
-          type: 'symbol',
-          source: 'parkings',
-          minzoom: 15,
-          filter: INDIVIDUELS,
-          layout: {
-            'icon-image': 'parking-gris',
-            'icon-allow-overlap': true,
-            'icon-ignore-placement': false,
-          },
-          paint: { 'icon-opacity': 0 },
-        },
-        'noms',
-      );
       // Parking sélectionné, redessiné par-dessus tous les autres (marqueur, étoile, pastille
       // de hauteur, nom) : un voisin ne cache jamais sa hauteur. Ses couches, les plus hautes,
       // sont placées en premier : pastilles et noms des voisins s'écartent des siens.
@@ -590,32 +648,52 @@
         'etoiles',
         'tarifs',
         'tarifs-moins-chers',
+        'tarifs-moins-chers-droite',
         'pastilles',
         ...COUCHES_CHOISI.keys(),
         ...COUCHES_ISOLE,
       ];
-      for (const couche of cliquables) {
-        c.on('click', couche, (e: MapLayerMouseEvent) => {
-          const pr = e.features?.[0]?.properties;
-          // Parkings superposés : choix entre eux ; sinon, la fiche du parking
-          if (pr?.membres) onchoix?.(lireMembres(pr.membres));
-          else if (pr?.id) onselect(pr.id);
-        });
+      for (const couche of [...cliquables, 'groupes']) {
         c.on('mouseenter', couche, () => (c.getCanvas().style.cursor = 'pointer'));
         c.on('mouseleave', couche, () => (c.getCanvas().style.cursor = ''));
       }
-      // Appui sur une bulle : zoom juste assez pour la séparer
-      c.on('click', 'groupes', async (e: MapLayerMouseEvent) => {
-        const f = e.features?.[0];
-        if (!f) return;
-        const source = c.getSource('parkings') as GeoJSONSource;
-        const zoom = await source.getClusterExpansionZoom(f.properties.cluster_id);
-        c.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: zoom + 0.2, duration: 400 });
-      });
-      c.on('mouseenter', 'groupes', () => (c.getCanvas().style.cursor = 'pointer'));
-      c.on('mouseleave', 'groupes', () => (c.getCanvas().style.cursor = ''));
-      c.on('click', (e: MapMouseEvent) => {
-        if (!c.queryRenderedFeatures(e.point, { layers: [...cliquables, 'groupes', 'groupes-etoiles'] }).length) onselect(null);
+      // Appui : le parking (ou la bulle) le plus proche dans un carré autour du doigt, pas seulement sous
+      // le point touché, pour que les marqueurs réduits restent faciles à toucher
+      c.on('click', async (e: MapMouseEvent) => {
+        const t = TOLERANCE_APPUI;
+        const zone: [PointLike, PointLike] = [
+          [e.point.x - t, e.point.y - t],
+          [e.point.x + t, e.point.y + t],
+        ];
+        const plusProche = (couches: string[]) => {
+          let meilleur: MapGeoJSONFeature | null = null;
+          let ecart = Infinity;
+          for (const f of c.queryRenderedFeatures(zone, { layers: couches })) {
+            if (f.geometry.type !== 'Point') continue;
+            const q = c.project(f.geometry.coordinates as [number, number]);
+            // Le point d'un parking est le centre de son marqueur ; ses pastilles sont dessous
+            const d = Math.hypot(q.x - e.point.x, q.y - e.point.y);
+            if (d < ecart) [meilleur, ecart] = [f, d];
+          }
+          return meilleur;
+        };
+        const touche = plusProche(cliquables);
+        if (touche) {
+          const pr = touche.properties;
+          // Parkings superposés : choix entre eux ; sinon, la fiche du parking
+          if (pr?.membres) onchoix?.(lireMembres(pr.membres));
+          else if (pr?.id) onselect(pr.id);
+          return;
+        }
+        // Appui sur une bulle : zoom juste assez pour la séparer
+        const bulle = plusProche(['groupes', 'groupes-etoiles']);
+        if (bulle) {
+          const source = c.getSource('parkings') as GeoJSONSource;
+          const zoom = await source.getClusterExpansionZoom(bulle.properties.cluster_id);
+          c.easeTo({ center: (bulle.geometry as Point).coordinates as [number, number], zoom: zoom + 0.2, duration: 400 });
+          return;
+        }
+        onselect(null);
       });
       // Gestes de l'utilisateur (les mouvements programmés n'ont pas d'originalEvent)
       c.on('dragstart', () => {
@@ -632,6 +710,7 @@
       // Moins cher parmi les parkings visibles : recalculé une fois la carte arrêtée, pas pendant le geste
       c.on('moveend', majMoinsChers);
       c.on('resize', majMoinsChers);
+      c.on('idle', majRepli);
       prete = true;
     });
     return () => c.remove();
@@ -658,22 +737,46 @@
   function zoneVisible() {
     return { haut: paddingVisible().top, bas: conteneur.clientHeight - margeBas, gauche: 0, droite: conteneur.clientWidth };
   }
-  /** Demi-côté d'un marqueur (px) */
+  /** Demi-côté d'un marqueur (px, taille normale) */
   const DEMI_MARQUEUR = 15;
   let mesure: CanvasRenderingContext2D | null = null;
-  /** Largeur (px) du texte d'une bulle de tarif bleue, en gras */
+  /** Largeur (px) du texte d'une pastille de tarif, en gras */
   function largeurTexteTarif(texte: string): number {
     mesure ??= document.createElement('canvas').getContext('2d')!;
-    mesure.font = `700 ${TAILLE_TARIF}px 'Noto Sans', system-ui, sans-serif`;
+    mesure.font = `700 ${TAILLE_PASTILLE}px 'Noto Sans', system-ui, sans-serif`;
     return mesure.measureText(texte).width;
   }
   /**
-   * Le marqueur et toute la bulle de tarif, à sa droite, sont dans la partie visible : une bulle
-   * coupée par le bord de l'écran ne peut pas désigner le moins cher
+   * Le marqueur et toute la pastille de tarif, centrée sous lui, sont dans la partie visible : une
+   * pastille coupée par le bord de l'écran ne peut pas désigner le moins cher. k : échelle au zoom actuel.
    */
-  function bulleEntiere(x: number, y: number, texte: string, z: ReturnType<typeof zoneVisible>): boolean {
-    const droite = x + DECALAGE_TARIF[0] * TAILLE_TARIF + largeurTexteTarif(texte) + MARGE_TEXTE_TARIF;
-    return x - DEMI_MARQUEUR >= z.gauche && droite <= z.droite && y - DEMI_MARQUEUR >= z.haut && y + DEMI_MARQUEUR <= z.bas;
+  function bulleEntiere(x: number, y: number, texte: string, z: ReturnType<typeof zoneVisible>, k: number): boolean {
+    const [, cote, bas] = MARGE_PASTILLE.map((m) => m * k);
+    const bord = BORDURE_PASTILLE;
+    const demiLargeur = Math.max(DEMI_MARQUEUR * k, (largeurTexteTarif(texte) * k) / 2 + cote + bord);
+    const pied = y + (DECALAGE_TARIF + 1) * TAILLE_PASTILLE * k + bas + bord;
+    return x - demiLargeur >= z.gauche && x + demiLargeur <= z.droite && y - DEMI_MARQUEUR * k >= z.haut && pied <= z.bas;
+  }
+
+  /** Même chose pour la pastille repliée à droite du marqueur : le marqueur et elle, entiers */
+  function repliEntier(x: number, y: number, texte: string, z: ReturnType<typeof zoneVisible>, k: number): boolean {
+    const taille = TAILLE_PASTILLE * k;
+    const [haut, cote, bas] = MARGE_PASTILLE.map((m) => m * k);
+    const bord = BORDURE_PASTILLE;
+    const gauche = x + DECALAGE_REPLI[0] * taille - cote - bord;
+    const droite = x + DECALAGE_REPLI[0] * taille + largeurTexteTarif(texte) * k + cote + bord;
+    const milieu = y + DECALAGE_REPLI[1] * taille;
+    const demi = DEMI_MARQUEUR * k;
+    return (
+      // Le marqueur entier, puis la pastille à sa droite
+      x - demi >= z.gauche &&
+      y - demi >= z.haut &&
+      y + demi <= z.bas &&
+      gauche >= z.gauche &&
+      droite <= z.droite &&
+      milieu - taille / 2 - haut - bord >= z.haut &&
+      milieu + taille / 2 + bas + bord <= z.bas
+    );
   }
 
   /**
@@ -685,27 +788,74 @@
     const c = carte;
     const z = zoneVisible();
     let ids: string[] = [];
+    const aDroite: string[] = [];
     if (c.getZoom() >= PASTILLES_ZOOM_MIN && z.bas > z.haut) {
       const limites = c.getBounds();
       const candidats: CandidatPrix[] = [];
       for (const e of eligibles) {
         if (!limites.contains([e.lon, e.lat])) continue;
         const { x, y } = c.project([e.lon, e.lat]);
-        if (bulleEntiere(x, y, e.texte, z)) candidats.push({ id: e.id, prixHeure: e.prixHeure, x, y });
+        // Pastille entière sous la hauteur, ou à défaut à droite du marqueur (bas de l'écran, par exemple)
+        const k = echelle(c.getZoom());
+        if (bulleEntiere(x, y, e.texte, z, k)) candidats.push({ id: e.id, prixHeure: e.prixHeure, x, y });
+        else if (repliEntier(x, y, e.texte, z, k)) {
+          candidats.push({ id: e.id, prixHeure: e.prixHeure, x, y });
+          aDroite.push(e.id);
+        }
       }
       ids = moinsChers(candidats, { x: (z.gauche + z.droite) / 2, y: (z.haut + z.bas) / 2 }).sort();
     }
     if (ids.length === moinsChersActuels.length && ids.every((id, i) => id === moinsChersActuels[i])) return;
     moinsChersActuels = ids;
+    // Coupés sous la hauteur : à droite d'emblée ; les autres, à droite seulement si la place sous la
+    // hauteur est prise, ce qu'on sait une fois la carte dessinée (majRepli)
+    repliImpose = ids.filter((id) => aDroite.includes(id));
+    repliActuel = repliImpose;
+    c.setFilter('tarifs-moins-chers-droite', filtreMoinsChers(repliActuel));
+    const dessous = ids.filter((id) => !repliImpose.includes(id));
     for (const [couche, filtre] of [
       ['tarifs', filtreTarifs(ids)],
-      ['tarifs-moins-chers', filtreMoinsChers(ids)],
+      ['tarifs-moins-chers', filtreMoinsChers(dessous)],
     ] as const) {
       c.setFilter(couche, filtre);
       // Copie du parking sélectionné, redessinée par-dessus : même filtre, restreint à lui
       COUCHES_CHOISI.set(`choisi-${couche}`, filtre);
       c.setFilter(`choisi-${couche}`, filtreChoisi(filtre, selection));
     }
+  }
+
+  /** Moins chers dont la pastille est repliée à droite du marqueur */
+  let repliActuel: string[] = [];
+  /** Ceux dont la pastille serait coupée sous la hauteur par le bord de la partie visible : à droite d'emblée */
+  let repliImpose: string[] = [];
+  /**
+   * Une fois la carte dessinée : un moins cher dont la pastille n'a pas trouvé sa place sous la hauteur
+   * (marqueur ou hauteur d'un voisin juste dessous) la montre à droite de son marqueur, si elle y tient
+   * entière à l'écran. Les autres tarifs n'ont jamais de repli.
+   */
+  function majRepli() {
+    if (!prete || !carte || !moinsChersActuels.length) return;
+    const c = carte;
+    const places = new Set(
+      c
+        .queryRenderedFeatures({ layers: ['tarifs-moins-chers', 'choisi-tarifs-moins-chers', 'isole-tarifs-moins-chers'] })
+        .map((f) => f.properties.id as string),
+    );
+    const z = zoneVisible();
+    const k = echelle(c.getZoom());
+    const ids = moinsChersActuels
+      .filter((id) => {
+        if (repliImpose.includes(id)) return true;
+        if (places.has(id) || id === selection) return false;
+        const e = eligibles.find((x) => x.id === id);
+        if (!e) return false;
+        const { x, y } = c.project([e.lon, e.lat]);
+        return repliEntier(x, y, e.texte, z, k);
+      })
+      .sort();
+    if (ids.length === repliActuel.length && ids.every((id, i) => id === repliActuel[i])) return;
+    repliActuel = ids;
+    c.setFilter('tarifs-moins-chers-droite', filtreMoinsChers(ids));
   }
 
   $effect(() => {

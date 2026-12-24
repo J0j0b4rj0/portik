@@ -127,31 +127,35 @@
       {@const v = verdicts.get(p.id)!}
       <li>
         <button onclick={() => onselect(p.id)}>
-          <div class="haut">
+          <!-- À droite : la hauteur, et le tarif d'une heure juste en dessous, comme sur la carte -->
+          <div class="pastilles">
             <span class="pastille" style:border-color={COULEURS[v.statut]} aria-hidden="true">
               {hauteurAffichee(p, v) ?? '?'}
             </span>
-            <span class="nom">{#if favoris.has(p.id)}<span class="etoile" aria-label="Favori">⭐</span>{/if}{p.nom}</span>
+            {#if t}<span class="pastille-tarif" class:gratuit={t.prixHeure === 0}>{t.texte}</span>{/if}
           </div>
-          {#if avecVehicule && v.statut !== 'gris'}
-            <div class="verdict {v.statut}">
-              {#if v.statut === 'vert'}✓ ça passe{v.margeMm != null ? ` · marge ${formatMarge(v.margeMm)}` : ''}
-              {:else if v.statut === 'orange'}! {tresRisque(v) ? 'très risqué' : 'de justesse'} · marge {formatMarge(v.margeMm!)}
-              {:else}✕ trop bas · il manque {formatMarge(v.margeMm!)}{v.zoneHaute ? ' (zone haute possible)' : ''}{/if}{#if v.selonEntree}
-                · selon l’entrée{/if}
+          <div class="infos">
+            <div class="nom">{#if favoris.has(p.id)}<span class="etoile" aria-label="Favori">⭐</span>{/if}{p.nom}</div>
+            {#if avecVehicule && v.statut !== 'gris'}
+              <div class="verdict {v.statut}">
+                {#if v.statut === 'vert'}✓ ça passe{v.margeMm != null ? ` · marge ${formatMarge(v.margeMm)}` : ''}
+                {:else if v.statut === 'orange'}! {tresRisque(v) ? 'très risqué' : 'de justesse'} · marge {formatMarge(v.margeMm!)}
+                {:else}✕ trop bas · il manque {formatMarge(v.margeMm!)}{v.zoneHaute ? ' (zone haute possible)' : ''}{/if}{#if v.selonEntree}
+                  · selon l’entrée{/if}
+              </div>
+            {:else if avecVehicule}
+              <div class="verdict gris">hauteur inconnue : vérifie le panneau</div>
+            {/if}
+            <div class="details">
+              <span>{LIBELLES_TYPE[p.type]}</span>
+              {#if e}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
+              {#if !t && p.tarifsAVerifier}<span class="doux">tarif à vérifier</span>{/if}
+              {#if p.clientele}<span class="doux">réservé à la clientèle</span>{/if}
+              {#if p.dureeMax}<span>max {p.dureeMax}</span>{/if}
             </div>
-          {:else if avecVehicule}
-            <div class="verdict gris">hauteur inconnue : vérifie le panneau</div>
-          {/if}
-          <div class="details">
-            <span>{LIBELLES_TYPE[p.type]}</span>
-            {#if e}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
-            {#if t}<span class="tarif">{t.texte}</span>{:else if p.tarifsAVerifier}<span class="doux">tarif à vérifier</span>{/if}
-            {#if p.clientele}<span class="doux">réservé à la clientèle</span>{/if}
-            {#if p.dureeMax}<span>max {p.dureeMax}</span>{/if}
-          </div>
-          <div class="source">
-            {p.sources.map((s) => LIBELLES_SOURCE[s.id]).join(' + ')} · {formatDate(dateDonnee(p))}
+            <div class="source">
+              {p.sources.map((s) => LIBELLES_SOURCE[s.id]).join(' + ')} · {formatDate(dateDonnee(p))}
+            </div>
           </div>
         </button>
       </li>
@@ -222,7 +226,9 @@
     max-width: 720px;
   }
   li button {
-    display: block;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
     width: 100%;
     padding: 12px 16px;
     border: 0;
@@ -236,10 +242,17 @@
   li button:hover {
     background: var(--fond-doux);
   }
-  .haut {
+  .infos {
+    flex: 1;
+    min-width: 0;
+  }
+  .pastilles {
+    flex: none;
+    order: 2;
     display: flex;
-    gap: 12px;
-    align-items: baseline;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
   }
   .nom {
     font-weight: 600;
@@ -249,9 +262,6 @@
     font-size: 14px;
   }
   .pastille {
-    flex: none;
-    order: 2;
-    margin-left: auto;
     padding: 1px 8px;
     border: 3px solid;
     border-radius: 999px;
@@ -284,16 +294,6 @@
     gap: 4px 12px;
     margin-top: 2px;
     font-size: 14px;
-  }
-  /* Tarif d'une heure : même bulle neutre que sur la carte */
-  .tarif {
-    padding: 0 6px;
-    border: 1px solid #aab3c0;
-    border-radius: 7px;
-    background: #f2f4f8;
-    color: #3d4757;
-    font-size: 13px;
-    white-space: nowrap;
   }
   .doux {
     color: var(--texte-doux);

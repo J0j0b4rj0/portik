@@ -74,16 +74,22 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   que favoris et corrections du téléphone la retrouvent (`src/lib/empreinte.ts`). Chaque fusion est écrite dans
   le journal de génération : montrer la liste à l'utilisateur avant d'élargir la règle.
 - **Tarif d'une heure** (`src/lib/tarif.ts`, `tests/tarif.test.ts`) : « 2,40 €/h », « Gratuit », « 1 h gratuite »
-  (« 2 h gratuites »…), « 4,50 € forfait » (même prix de 15 min à 10 h). Inconnu : pas de bulle, jamais
+  (« 2 h gratuites »…), « 4,50 € forfait » (même prix de 15 min à 10 h). Inconnu : pas de pastille, jamais
   « Gratuit ». Incohérences cherchées à la génération (prix qui baisse quand la durée augmente, « Nuit » à part ;
   gratuit contredit par les prix ; payant à 0 € partout, sauf si le texte de la source dit que le parking
-  lui-même est gratuit, `confirmeGratuite`), jamais corrigées : ce contrôle passe avant « tout à 0 € = Gratuit ». La fiche marque le plus petit nombre de lignes qui explique l'incohérence ; la bulle
+  lui-même est gratuit, `confirmeGratuite`), jamais corrigées : ce contrôle passe avant « tout à 0 € = Gratuit ». La fiche marque le plus petit nombre de lignes qui explique l'incohérence ; la pastille
   disparaît dès que le tarif 1 h fait partie d'une paire incohérente (règle prudente).
-- **Le moins cher** (bulle bleue, jamais une couleur de verdict) : parmi les parkings dont le marqueur est
+- **Pastille du tarif** : même taille que la hauteur, juste en dessous (sur la carte et dans la Liste, à droite),
+  tout en bleu : payant = fond blanc, contour et texte bleus ; gratuit (« 2 h gratuites » compris) = fond bleu
+  clair ; le moins cher = bleu plein, texte blanc, même gratuit (carte seulement). Elle ne cache ni une hauteur
+  ni un marqueur voisin. Repli à droite du marqueur pour le moins cher seulement, si la place sous la hauteur
+  est prise ou s'il y serait coupé. Au zoom 14, tout est réduit (texte à 11 px), taille normale au zoom 16 ;
+  aucune hauteur ne doit disparaître (compter sur un échantillon de vues avant et après tout changement).
+- **Le moins cher** (pastille bleu plein, jamais une couleur de verdict) : parmi les parkings dont le marqueur est
   entier dans la partie vraiment visible de la carte (hors bandeau du véhicule et fiche du bas), où le véhicule
   passe (vert, orange ; sans véhicule : tous). Tarif inconnu ou douteux, ou réservé à la clientèle : jamais.
   Ex æquo : tous, au plus 3, les plus proches du centre de la partie visible. Priorité quand la place manque :
-  hauteur, tarif bleu, autres tarifs, puis nom. La bulle bleue doit être entière à l'écran.
+  hauteur, tarif bleu, autres tarifs, puis nom. La pastille bleue doit être entière à l'écran.
 - **Tri « moins cher (1 h) » de la Liste** : favoris en tête ; avec véhicule, où je passe, puis hauteur inconnue,
   puis trop bas ; dans chaque groupe par prix, tarifs inconnus ou douteux en fin de groupe.
 - **Parkings superposés** (`src/lib/superposes.ts`) : à moins de 10 m, un seul marqueur à l'affichage, jamais

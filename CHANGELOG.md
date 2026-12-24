@@ -13,23 +13,28 @@ n'apparaît que sur GitHub.
 
 ### Ajouté
 
-- Le tarif d'une heure s'affiche sur la carte, dans une petite bulle grise à droite du parking : « 2,40 €/h »,
-  « Gratuit », « 1 h gratuite » (ou « 2 h gratuites »), « 4,50 € forfait » pour les parcs relais. La
-  hauteur reste l'info principale : quand la place manque, c'est la bulle du tarif qui disparaît d'abord.
-  Tarif inconnu : pas de bulle, jamais « Gratuit » par défaut.
-- Le moins cher des parkings visibles à l'écran où ton véhicule passe a sa bulle en bleu, dès que les
-  hauteurs s'affichent ; les autres tarifs apparaissent en zoomant un cran de plus. Seule compte la partie
-  de la carte qu'on voit vraiment, hors bandeau du véhicule et fiche du bas. En cas d'égalité, tous les
-  ex æquo sont en bleu, au plus trois : les plus proches du centre. Un tarif inconnu ou à vérifier, ou un
-  parking réservé à la clientèle, n'est jamais mis en avant. Sans véhicule choisi, tous les parkings
-  visibles comptent.
-- Liste : même tarif d'une heure pour chaque parking, et un tri « moins cher (1 h) ». Avec un véhicule,
-  d'abord les parkings où tu passes, puis ceux à hauteur inconnue, puis ceux où tu ne passes pas, chaque
-  groupe du moins cher au plus cher, tarifs inconnus ou à vérifier en fin de groupe. Les favoris restent
-  en tête.
+- Le tarif d'une heure s'affiche sur la carte, dans une pastille de la même taille que la hauteur, juste en
+  dessous : « 2,40 €/h », « Gratuit », « 1 h gratuite » (ou « 2 h gratuites »), « 4,50 € forfait » pour les
+  parcs relais. Tout en bleu, jamais aux couleurs du verdict : fond blanc pour un parking payant, bleu clair
+  s'il est gratuit. La hauteur reste au-dessus et garde la priorité : quand la place manque, c'est la
+  pastille du tarif qui disparaît d'abord, et jamais par-dessus le marqueur d'un parking voisin. Tarif
+  inconnu : pas de pastille, jamais « Gratuit » par défaut.
+- Vue de plus loin, quand les hauteurs apparaissent, pastilles, marqueurs et étoiles sont un peu plus petits
+  (texte à 11 px), puis reprennent leur taille en zoomant. Un appui juste à côté d'un marqueur l'ouvre aussi.
+- Le moins cher des parkings visibles à l'écran où ton véhicule passe a sa pastille en bleu plein, même s'il
+  est gratuit, dès que les hauteurs s'affichent ; si la place manque sous sa hauteur (un voisin juste dessous,
+  le bas de l'écran), elle passe à droite du marqueur. Les autres tarifs apparaissent en zoomant un cran de
+  plus. Seule compte la partie de la carte qu'on voit vraiment, hors bandeau du véhicule et fiche du bas. En
+  cas d'égalité, tous les ex æquo sont en bleu, au plus trois : les plus proches du centre. Un tarif inconnu
+  ou à vérifier, ou un parking réservé à la clientèle, n'est jamais mis en avant. Sans véhicule choisi, tous
+  les parkings visibles comptent.
+- Liste : même pastille de tarif pour chaque parking, à droite sous la hauteur (payant ou gratuit), et un tri
+  « moins cher (1 h) ». Avec un véhicule, d'abord les parkings où tu passes, puis ceux à hauteur inconnue,
+  puis ceux où tu ne passes pas, chaque groupe du moins cher au plus cher, tarifs inconnus ou à vérifier en
+  fin de groupe. Les favoris restent en tête.
 - Fiche : « Tarif à vérifier » quand les prix publiés se contredisent (par exemple 2 h à 144 € mais 3 h à
-  17,30 €), avec la ligne en cause signalée dans le tableau. Portik ne corrige rien : la bulle disparaît
-  quand le tarif d'une heure est en cause.
+  17,30 €), avec la ligne en cause signalée dans le tableau. Portik ne corrige rien : la pastille de tarif
+  disparaît quand le tarif d'une heure est en cause.
 - Fiche : la source des tarifs sous le tableau, avec la date de mise à jour de sa fiche (« Tarifs selon
   Bordeaux Métropole (fiche mise à jour en mars 2026), à titre indicatif »).
 - Parkings au même endroit (par exemple P3 Belcier, P3 Belcier Arrêt Minute et P4 Belcier, à la gare
@@ -47,8 +52,12 @@ n'apparaît que sur GitHub.
   relais gratuit » : oui ; « 2 heures gratuites », « Abonnement gratuit pour les vélos » : non). Les cas
   trouvés sont écrits dans le journal de génération.
 - Nouveaux champs des données : `tarifsAVerifier`, `sourceTarifs`, `clientele` (OSM `access=customers`).
+- Carte : tailles selon le zoom (`selonZoom`, de 11/13 au zoom 14 à 1 au zoom 16) ; appui sur le parking le
+  plus proche dans un carré de 22 px autour du doigt ; repli à droite du moins cher décidé une fois la carte
+  dessinée (`majRepli`).
 - La pastille de hauteur ne réserve plus sur la carte que la place de son texte et de sa bordure : la zone
-  de l'image étirée débordait sur le marqueur et masquait la bulle de tarif.
+  de l'image étirée débordait sur le marqueur. Les marqueurs réservent leur place (carré visible) avant les
+  tarifs et les noms, qui les évitent.
 - `data/a-verifier-sur-le-terrain.md` : écarts de hauteur et de tarif à vérifier sur place, sans toucher aux
   données.
 - Parkings superposés regroupés à l'affichage seulement, à moins de 10 m les uns des autres

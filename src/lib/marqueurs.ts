@@ -100,8 +100,11 @@ export function dessinerEtoile(): ImageData {
   return g.getImageData(0, 0, t, t);
 }
 
-/** Bleu de l'appli (var(--bleu)) : bulle du tarif le moins cher, jamais une couleur de verdict */
-export const BLEU_MOINS_CHER = '#0147d4';
+/** Bleu de l'appli (var(--bleu)) : pastilles de tarif, jamais une couleur de verdict */
+export const BLEU_TARIF = '#0147d4';
+/** Fond bleu clair d'un tarif gratuit (repris dans app.css : --tarif-gratuit-fond et --tarif-gratuit-bord) */
+export const FOND_TARIF_GRATUIT = '#dce7fd';
+const BORD_TARIF_GRATUIT = '#b9cdf5';
 
 type ImageEtirable = {
   image: ImageData;
@@ -140,10 +143,14 @@ export function dessinerPastille(statut: Statut): ImageEtirable {
   return dessinerBulle('#fff', COULEURS[statut], 9, 3);
 }
 
+export type SorteTarif = 'payant' | 'gratuit' | 'moins-cher';
+
 /**
- * Bulle du tarif, plus discrète que la hauteur : gris neutre, fine bordure ; en bleu de l'appli,
- * bordée de blanc, pour le moins cher des parkings visibles
+ * Pastille du tarif, de la taille de celle de la hauteur, tout en bleu avec trois intensités :
+ * payant (fond blanc, contour bleu), gratuit (fond bleu clair), le moins cher (bleu plein)
  */
-export function dessinerBulleTarif(moinsCher: boolean): ImageEtirable {
-  return moinsCher ? dessinerBulle(BLEU_MOINS_CHER, '#fff', 7, 1.5) : dessinerBulle('#f2f4f8', '#aab3c0', 7, 1);
+export function dessinerPastilleTarif(sorte: SorteTarif): ImageEtirable {
+  if (sorte === 'moins-cher') return dessinerBulle(BLEU_TARIF, BLEU_TARIF, 9, 3);
+  if (sorte === 'gratuit') return dessinerBulle(FOND_TARIF_GRATUIT, BORD_TARIF_GRATUIT, 9, 3);
+  return dessinerBulle('#fff', BLEU_TARIF, 9, 3);
 }

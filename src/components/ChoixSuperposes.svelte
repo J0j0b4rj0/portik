@@ -23,13 +23,15 @@
     {@const t = resumeTarif(p)}
     <li>
       <button onclick={() => onselect(p.id)}>
-        <span class="pastille" style:border-color={COULEURS[v.statut]}>{hauteurAffichee(p, v) ?? '?'}</span>
-        <span class="nom">{#if favoris.has(p.id)}<span class="etoile" aria-label="Favori">⭐</span>{/if}{p.nom}</span>
-        {#if t}
-          <span class="tarif">{t.texte}</span>
-        {:else if p.tarifsAVerifier?.heure}
-          <span class="doux">tarif à vérifier</span>
-        {/if}
+        <!-- Hauteur, et tarif juste en dessous, comme sur la carte -->
+        <span class="pastilles">
+          <span class="pastille" style:border-color={COULEURS[v.statut]}>{hauteurAffichee(p, v) ?? '?'}</span>
+          {#if t}<span class="pastille-tarif" class:gratuit={t.prixHeure === 0}>{t.texte}</span>{/if}
+        </span>
+        <span class="nom">
+          {#if favoris.has(p.id)}<span class="etoile" aria-label="Favori">⭐</span>{/if}{p.nom}
+          {#if !t && p.tarifsAVerifier?.heure}<span class="doux">tarif à vérifier</span>{/if}
+        </span>
         <span class="fleche" aria-hidden="true">›</span>
       </button>
     </li>
@@ -42,15 +44,24 @@
     color: var(--texte-doux);
     font-size: 14px;
   }
+  /* Une grille commune à toutes les lignes (sous-grilles) : les noms commencent tous au même endroit,
+     que le parking ait une pastille de tarif ou non */
   ul {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 10px;
     list-style: none;
     margin: 0;
     padding: 0;
   }
+  li,
   button {
-    display: flex;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
-    gap: 10px;
+  }
+  button {
     width: 100%;
     min-height: 52px;
     padding: 10px 4px;
@@ -65,8 +76,14 @@
   button:hover {
     background: var(--fond-doux);
   }
+  .pastilles {
+    grid-column: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
   .pastille {
-    flex: none;
     padding: 1px 8px;
     border: 3px solid;
     border-radius: 999px;
@@ -76,31 +93,21 @@
     white-space: nowrap;
   }
   .nom {
-    flex: 1;
+    grid-column: 2;
     font-weight: 600;
   }
   .etoile {
     margin-right: 4px;
     font-size: 14px;
   }
-  /* Même bulle neutre que sur la carte et dans la liste */
-  .tarif {
-    flex: none;
-    padding: 0 6px;
-    border: 1px solid #aab3c0;
-    border-radius: 7px;
-    background: #f2f4f8;
-    color: #3d4757;
-    font-size: 13px;
-    white-space: nowrap;
-  }
   .doux {
-    flex: none;
+    display: block;
+    font-weight: normal;
     color: var(--texte-doux);
     font-size: 13px;
   }
   .fleche {
-    flex: none;
+    grid-column: 3;
     color: var(--texte-doux);
     font-size: 20px;
   }

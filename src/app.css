@@ -79,6 +79,25 @@ button {
   color: #c0281c;
 }
 
+/* Pastille du tarif d'une heure (Liste, choix entre parkings superposés) : même taille que celle de
+   la hauteur, tout en bleu comme sur la carte (couleurs reprises de src/lib/marqueurs.ts). Payant :
+   fond blanc, contour bleu ; gratuit : fond bleu clair. Le bleu plein du moins cher reste sur la carte. */
+.pastille-tarif {
+  padding: 1px 8px;
+  border: 3px solid var(--bleu);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--bleu);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.pastille-tarif.gratuit {
+  border-color: #b9cdf5;
+  background: #dce7fd;
+}
+
 .bouton:disabled {
   opacity: 0.55;
   cursor: default;
