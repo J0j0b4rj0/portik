@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fusionner, fusionnerDoublons, memeNom, motsDistinctifs, nomCommun, regrouperVoisins, type Fusion } from '../scripts/parkings/merge.ts';
+import { fusionner, fusionnerDoublons, memeNom, motsDistinctifs, nomCommun, rattacherParNom, regrouperVoisins, type DeplacementEntree, type Fusion } from '../scripts/parkings/merge.ts';
 import { reconcilier, empreinteDe } from '../src/lib/empreinte.ts';
 import { fusionnerFavoris, type Favori } from '../src/lib/favoris.ts';
 import { fusionnerCorrections, type Correction } from '../src/lib/corrections.ts';
@@ -270,5 +270,64 @@ describe('fusionnerDoublons', () => {
     const correction = (p: Parking, hauteurMm: number, modifieLe: string): Correction => ({ id: p.id, nom: p.nom, empreinte: empreinteDe(p), hauteurMm, modifieLe });
     const corr = reconcilier([correction(absorbe, 2100, '2026-03-01'), correction(bourse(), 2000, '2026-01-01')], [garde], fusionnerCorrections);
     expect(corr.elements).toEqual([expect.objectContaining({ id: 'bm:227', hauteurMm: 2100 })]);
+  });
+});
+
+describe('entrée nommée : au parking que son nom désigne', () => {
+  const belcier = () => [
+    base({ id: 'bm:503', nom: 'P4 Belcier -  Gare Saint Jean', lat: 44.8223342, lon: -0.5552405 }),
+    base({ id: 'bm:253', nom: 'P3 Belcier - Gare Saint Jean', lat: 44.8223325, lon: -0.5551923 }),
+    base({ id: 'bm:1575', nom: 'P3 Belcier Arret Minute - Gare Saint Jean', lat: 44.822314, lon: -0.5552388 }),
+  ];
+  const entree = (ref: string, nom: string | undefined, lat: number, lon: number) => ({ lat, lon, ref, ...(nom ? { nom } : {}), sens: 'entree' as const });
+
+  it('« Arrêt minute 3 », posée sur le contour du P4, va au P3 Belcier Arrêt Minute ; le P4 garde la sienne', () => {
+    const [p4, p3, am] = belcier();
+    const am3 = entree('node/9900147547', 'Arrêt minute 3 - Gare Saint-Jean', 44.8223109, -0.5552597);
+    const sansNom = entree('node/7247987239', undefined, 44.8223429, -0.5552582);
+    p4.entrees = [sansNom, am3];
+    const deplacements: DeplacementEntree[] = [];
+    rattacherParNom([p4, p3, am], [], deplacements);
+    expect(p4.entrees.map((e) => e.ref)).toEqual(['node/7247987239']);
+    expect(am.entrees.map((e) => e.ref)).toEqual(['node/9900147547']);
+    expect(p3.entrees).toEqual([]);
+    expect(deplacements).toEqual([
+      {
+        entree: { ref: 'node/9900147547', nom: 'Arrêt minute 3 - Gare Saint-Jean' },
+        de: { id: 'bm:503', nom: 'P4 Belcier -  Gare Saint Jean' },
+        vers: { id: 'bm:1575', nom: 'P3 Belcier Arret Minute - Gare Saint Jean' },
+        distanceM: 2,
+      },
+    ]);
+  });
+
+  it('une entrée sans parking est rattachée de la même façon (« Arrêt minute 2 » → P2 Sud), sens recalculé', () => {
+    const p2 = base({ id: 'bm:723', nom: 'Gare Saint Jean Arret Minute P2 Sud', lat: 44.8252, lon: -0.5572 });
+    const gare = base({ id: 'bm:230', nom: 'Gare Saint Jean', lat: 44.8261, lon: -0.5574 });
+    const am2 = { lat: 44.8252531, lon: -0.5571548, ref: 'node/1581190501', nom: 'Arrêt minute 2 - Gare Saint-Jean', hauteur: 1.8, voies: [] };
+    rattacherParNom([p2, gare], [am2]);
+    expect(p2.entrees).toEqual([{ ...am2, sens: 'inconnu' }]);
+    expect(gare.entrees).toEqual([]);
+  });
+
+  it('pas assez d’avance : « P2 Gare Saint-Jean », à 9 m du parking Gare Saint Jean, ne part pas au P2 Sud', () => {
+    const p2 = base({ id: 'bm:723', nom: 'Gare Saint Jean Arret Minute P2 Sud', lat: 44.8252, lon: -0.5572 });
+    const gare = base({ id: 'bm:230', nom: 'Gare Saint Jean', lat: 44.8261, lon: -0.5574 });
+    const libre = { lat: 44.8260928, lon: -0.5573807, ref: 'node/926737778', nom: 'P2 Gare Saint-Jean', voies: [] };
+    const deplacements: DeplacementEntree[] = [];
+    rattacherParNom([p2, gare], [libre], deplacements);
+    expect(deplacements).toEqual([]);
+    expect(p2.entrees).toEqual([]);
+  });
+
+  it('une entrée qui porte le nom de son parking reste où elle est ; loin de tout parking, elle reste libre', () => {
+    const bourse = base({ id: 'bm:227', nom: 'Bourse - Jaures', lat: 44.843, lon: -0.5709 });
+    const e = entree('node/592477076', 'Bourse-Jaurès', 44.8430591, -0.5709082);
+    bourse.entrees = [e];
+    const loin = { lat: 44.9, lon: -0.5709, ref: 'node/1', nom: 'Bourse-Jaurès', voies: [] };
+    const deplacements: DeplacementEntree[] = [];
+    rattacherParNom([bourse], [loin], deplacements);
+    expect(bourse.entrees).toEqual([e]);
+    expect(deplacements).toEqual([]);
   });
 });

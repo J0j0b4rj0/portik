@@ -1,6 +1,7 @@
 // Tarifs : contrôle des incohérences de la source (à la génération des données), résumé du
 // tarif d'une heure pour la bulle de la carte et la liste, et recherche du moins cher à l'écran.
 import type { Parking, Tarif, TarifsAVerifier } from './model.ts';
+import { aujourdhuiLocal, exclusDuMoinsCher } from './restriction.ts';
 import { formatEuros, LIBELLES_SOURCE } from './format.ts';
 
 /** Durée d'un libellé de tarif en minutes (« 15 min », « 2 h ») ; null pour « Nuit » ou un libellé inconnu */
@@ -184,11 +185,17 @@ export interface CandidatPrix {
 export const MAX_MOINS_CHERS = 3;
 
 /**
- * Peut être mis en valeur comme le moins cher : tarif 1 h connu et sûr, pas réservé à la
- * clientèle, et le véhicule y passe (vert ou orange). Sans véhicule choisi, tous les parkings.
+ * Peut être mis en valeur comme le moins cher : tarif 1 h connu et sûr, accès libre (ni réservé, ni
+ * fermé, ni à vérifier : src/lib/restriction.ts), et le véhicule y passe (vert ou orange). Sans
+ * véhicule choisi, tous les parkings.
  */
-export function peutEtreMoinsCher(p: Pick<Parking, 'clientele'>, resume: ResumeTarif | null, passe: boolean | null): boolean {
-  return resume != null && !p.clientele && passe !== false;
+export function peutEtreMoinsCher(
+  p: Pick<Parking, 'clientele' | 'restriction' | 'accesAVerifier'>,
+  resume: ResumeTarif | null,
+  passe: boolean | null,
+  aujourdhui: string = aujourdhuiLocal(),
+): boolean {
+  return resume != null && !exclusDuMoinsCher(p, aujourdhui) && passe !== false;
 }
 
 /**

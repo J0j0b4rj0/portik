@@ -3,6 +3,7 @@
 import { fetchJson } from '../../lib/http.ts';
 import { formatHauteur } from '../../../src/lib/hauteur.ts';
 import type { Hauteur, Parking, Services, Tarif, TypeParking } from '../../../src/lib/model.ts';
+import type { SignauxBordeaux } from '../../../src/lib/restriction.ts';
 
 export const API_BORDEAUX = 'https://opendata.bordeaux-metropole.fr/api/explore/v2.1/catalog/datasets/st_park_p';
 
@@ -133,5 +134,16 @@ export function versParking(e: EnregistrementBM): Parking {
     entrees: [],
     tempsReel: e.connecte || e.libres != null ? { fournisseur: 'bordeaux-metropole', ref: e.gid } : null,
     sources: [{ id: 'bordeaux-metropole', ref: e.ident, date: e.mdate }],
+  };
+}
+
+/** Ce qui touche à l'accès dans une fiche Bordeaux Métropole : décidé après la fusion (deciderAcces) */
+export function signauxBordeaux(e: EnregistrementBM): SignauxBordeaux {
+  return {
+    texte: e.infor,
+    typeTarif: e.ta_type,
+    tarifHoraire: TARIFS.some(([champ]) => typeof e[champ] === 'number'),
+    capacite: positif(e.np_total) ?? positif(e.np_global),
+    url: e.url,
   };
 }

@@ -11,6 +11,26 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Corrigé
+
+- Un parking où tout le monde ne peut pas entrer n'est plus mis en bleu comme le moins cher : réservé aux
+  abonnés, aux résidents ou à la clientèle, sur réservation (Brazza Yespark), ou fermé (Front du Médoc, parc
+  relais Arlac). Pareil quand l'accès est douteux et reste à vérifier sur place (le « Silo » près de
+  l'aéroport, le parking des autocars des allées de Bristol).
+- L'entrée « Arrêt minute 3 » de la gare Saint-Jean apparaît dans la fiche du P3 Belcier Arrêt Minute, et
+  non plus dans celle du P4 Belcier : une entrée qui porte un nom va au parking que ce nom désigne. Les arrêts
+  minute 1 et 2 de la gare et deux entrées de Bourse-Jaurès retrouvent aussi leur parking ; l'arrêt minute P2
+  Sud connaît ainsi la hauteur de son entrée (1,80 m selon OpenStreetMap).
+
+### Technique
+
+- Accès lu à la génération des données (`src/lib/restriction.ts`, règles prudentes et testées) : textes et type
+  de tarif de Bordeaux Métropole, tags d'accès d'OpenStreetMap. Un texte ambigu ne donne pas d'étiquette et
+  part dans la section « Accès » de `data/a-verifier-sur-le-terrain.md`, réécrite en local par
+  `npm run data:parkings`. Une date de réouverture passée depuis moins de 3 mois, sans confirmation, donne
+  « réouverture à vérifier », calculé chaque jour sur le téléphone comme à la génération.
+- Champ `restriction` (et `accesAVerifier`) à la place de `clientele`, encore lu dans un ancien instantané.
+
 ## [0.6.0] - 2026-12-24
 
 Tarif d'une heure sur la carte et dans la liste, le moins cher en bleu, parkings superposés réunis en un

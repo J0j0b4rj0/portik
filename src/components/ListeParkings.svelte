@@ -8,6 +8,7 @@
   import { COULEURS } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import { favorisEnTete } from '../lib/favoris.ts';
+  import { restrictionAffichee } from '../lib/restriction.ts';
   import { changerFiltre, filtre } from '../lib/filtre.svelte.ts';
   import { filtrerOuJePasse, phraseInconnus } from '../lib/filtre.ts';
 
@@ -150,7 +151,7 @@
               <span>{LIBELLES_TYPE[p.type]}</span>
               {#if e}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
               {#if !t && p.tarifsAVerifier}<span class="doux">tarif à vérifier</span>{/if}
-              {#if p.clientele}<span class="doux">réservé à la clientèle</span>{/if}
+              {#if restrictionAffichee(p)?.r.type === 'clientele'}<span class="doux">réservé à la clientèle</span>{/if}
               {#if p.dureeMax}<span>max {p.dureeMax}</span>{/if}
             </div>
             <div class="source">

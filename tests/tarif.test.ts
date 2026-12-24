@@ -13,7 +13,7 @@ import {
   type ElementTriPrix,
   type ResumeTarif,
 } from '../src/lib/tarif.ts';
-import type { Parking, Tarif } from '../src/lib/model.ts';
+import type { Parking, Restriction, Tarif } from '../src/lib/model.ts';
 
 const LIBELLES = ['15 min', '30 min', '1 h', '2 h', '3 h', '4 h', '10 h', '24 h'];
 /** Tarifs dans l'ordre de Bordeaux Métropole ; « Nuit » ajouté en dernier s'il est donné */
@@ -216,6 +216,19 @@ describe('moins cher parmi les parkings visibles', () => {
     expect(peutEtreMoinsCher({}, gratuit, true)).toBe(true);
     // Sans véhicule choisi : tous les parkings visibles
     expect(peutEtreMoinsCher({}, gratuit, null)).toBe(true);
+  });
+
+  it('accès réservé, fermé, réouverture à vérifier ou accès douteux : jamais le moins cher', () => {
+    const prix = resumeTarif(genere([{ libelle: '1 h', prix: 1.5 }]));
+    const r = (type: Restriction['type'], o: Partial<Restriction> = {}): Restriction => ({ type, source: 'bordeaux-metropole', texte: '', ...o });
+    for (const type of ['abonnes', 'residents', 'clientele', 'reservation', 'ferme'] as const)
+      expect(peutEtreMoinsCher({ restriction: r(type) }, prix, true, '2026-12-24'), type).toBe(false);
+    // Silo (access=permit), Cars Tourisme : pas d'étiquette, mais jamais en bleu
+    expect(peutEtreMoinsCher({ accesAVerifier: 'accès sur autorisation' }, prix, true, '2026-12-24')).toBe(false);
+    // Arlac : fermé jusqu'à fin 2026, puis réouverture à vérifier pendant 3 mois, puis plus rien
+    const arlac = { restriction: r('ferme', { jusquau: '2026-12-31', annonce: 'fin 2026' }) };
+    expect(peutEtreMoinsCher(arlac, prix, true, '2027-03-31')).toBe(false);
+    expect(peutEtreMoinsCher(arlac, prix, true, '2027-04-01')).toBe(true);
   });
 });
 

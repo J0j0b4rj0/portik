@@ -44,6 +44,26 @@ export interface TarifsAVerifier {
   raison: string;
 }
 
+/** Qui peut entrer : réservé aux abonnés, aux résidents, à la clientèle, sur réservation, ou fermé */
+export type TypeRestriction = 'abonnes' | 'residents' | 'clientele' | 'reservation' | 'ferme';
+
+/** Restriction d'accès d'un parking, avec ce que dit la source (cité dans la fiche) */
+export interface Restriction {
+  type: TypeRestriction;
+  source: SourceId;
+  /** Texte de la source (« Abonnés seulement ») ou tag OSM (« access=customers ») */
+  texte: string;
+  /**
+   * Fermé : dernier jour annoncé fermé (AAAA-MM-JJ), souvent approximatif (« fin 2026 » = 31/12/2026).
+   * Absent : fermé sans date de fin connue.
+   */
+  jusquau?: string;
+  /** Fermé : la date telle que la source l'annonce (« fin 2026 », « le 02/07/2026 ») */
+  annonce?: string;
+  /** Fermé : parking pas encore ouvert (date d'ouverture), et non fermé pour travaux */
+  ouverture?: boolean;
+}
+
 export interface Entree {
   lat: number;
   lon: number;
@@ -93,7 +113,17 @@ export interface Parking {
   sourceTarifs?: SourceId | null;
   /** Tarifs incohérents dans la source, repérés à la génération */
   tarifsAVerifier?: TarifsAVerifier | null;
-  /** Réservé à la clientèle (OSM access=customers) : jamais mis en avant comme le moins cher */
+  /**
+   * Accès réservé (abonnés, résidents, clientèle, sur réservation) ou parking fermé, lu à la génération
+   * des données : étiquette dans la liste et la fiche, cadenas sur la carte, jamais le moins cher
+   */
+  restriction?: Restriction | null;
+  /**
+   * Accès douteux (texte ambigu, accès « sur autorisation », parking d'autocars…) : pas d'étiquette, mais
+   * jamais mis en avant comme le moins cher. Le texte dit pourquoi ; le cas est dans la liste à vérifier.
+   */
+  accesAVerifier?: string | null;
+  /** Ancien champ (jusqu'à la 0.6.0) : remplacé par `restriction`, encore lu dans un instantané ancien */
   clientele?: boolean;
   abonnementMois?: number | null;
   dureeMax?: string | null;

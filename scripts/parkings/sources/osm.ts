@@ -6,6 +6,7 @@ import { parseMaxheight } from '../../../src/lib/hauteur.ts';
 import type { Point } from '../../../src/lib/geo.ts';
 import type { Entree, Parking, Services, TypeParking } from '../../../src/lib/model.ts';
 import type { Sens, VoieOSM } from '../sens.ts';
+import type { SignauxOSM } from '../../../src/lib/restriction.ts';
 
 export const MIROIRS_OVERPASS = [
   'https://overpass-api.de/api/interpreter',
@@ -45,6 +46,8 @@ export interface DonneesOSM {
   entrees: EntreeOSM[];
   /** Voies lues autour des entrées : aucune alors qu'il y a des entrées, la réponse est incomplète */
   nbVoies?: number;
+  /** Tags d'accès de chaque parking OSM, par référence (« way/123 ») : décidés après la fusion */
+  signauxAcces?: Map<string, SignauxOSM>;
 }
 
 export async function telechargerOSM(bbox: Bbox): Promise<ElementOSM[]> {
@@ -107,6 +110,7 @@ function contourDe(e: ElementOSM): Point[] {
 export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
   const parkings: DonneesOSM['parkings'] = [];
   const entrees: EntreeOSM[] = [];
+  const signauxAcces = new Map<string, SignauxOSM>();
   // Voies qui passent par les entrées, par nœud : pour savoir dans quel sens on les franchit
   const voiesParNoeud = new Map<number, VoieOSM[]>();
   let nbVoies = 0;
@@ -148,6 +152,13 @@ export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
       .filter(Boolean)
       .join(', ');
     const ref = `${e.type}/${e.id}`;
+    signauxAcces.set(ref, {
+      ref,
+      date: e.timestamp ?? null,
+      ...(t.access ? { access: t.access } : {}),
+      ...(t['access:conditional'] ? { conditionnel: t['access:conditional'] } : {}),
+      ...(t.opening_hours ? { horaires: t.opening_hours } : {}),
+    });
     parkings.push({
       id: `osm:${ref}`,
       nom: t.name ?? t['name:fr'] ?? (t.operator ? `Parking ${t.operator}` : 'Parking'),
@@ -168,8 +179,7 @@ export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
       horaires: t.opening_hours ?? null,
       exploitant: t.operator ?? null,
       url: t.website ?? t['contact:website'] ?? null,
-      infos: t.access === 'customers' ? 'Réservé à la clientèle' : null,
-      ...(t.access === 'customers' ? { clientele: true } : {}),
+      infos: null,
       services: servicesOSM(t),
       entrees: [],
       tempsReel: null,
@@ -179,5 +189,5 @@ export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
       refCub: t['ref:FR:CUB'],
     });
   }
-  return { parkings, entrees, nbVoies };
+  return { parkings, entrees, nbVoies, signauxAcces };
 }

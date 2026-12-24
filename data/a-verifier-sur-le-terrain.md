@@ -25,3 +25,19 @@ les corrige pas : un prix « sans doute » juste reste une supposition.
 |---|---|---|---|
 | P3 Belcier Arrêt Minute | 1 h à 0,20 € (mais 30 min à 4,10 €) | 8,20 € | Grille affichée à l'entrée ou chez Indigo, puis signalement à Bordeaux Métropole |
 | P4 Belcier | 2 h à 144,00 € (mais 3 h à 17,30 €) | 14,40 € | Idem |
+
+<!-- début de la section Accès : écrite par npm run data:parkings, ne pas modifier à la main -->
+## Accès
+
+Écrite par `npm run data:parkings` (en local) d’après les règles de `src/lib/restriction.ts` : elle suit les
+sources, une ligne disparaît quand la source ne dit plus la même chose. Un accès douteux ne donne pas
+d’étiquette (sauf « abonnés » d’après le seul type de tarif de Bordeaux Métropole), et le parking n’est
+jamais mis en avant comme le moins cher.
+
+| Parking | Selon les sources | À vérifier |
+|---|---|---|
+| Alsace Lorraine (bm:243) | réservé aux abonnés d’après le seul type de tarif, sans texte qui le dise ; la fiche renvoie vers https://www.mtpk.fr/ | Qui peut entrer : panneau à l’entrée, site de l’exploitant |
+| Leroy (bm:251) | réservé aux abonnés d’après le seul type de tarif, sans texte qui le dise ; la fiche renvoie vers https://www.resaplace.com/fr/parking/bordeaux-gare-sncf-le-roy-179 | Qui peut entrer : panneau à l’entrée, site de l’exploitant |
+| Parking Cars Tourisme, Allees De Bristol, Metpark (bm:1613) | peut-être un parking d’autocars seulement : « 39€ pour 24 heures, 9 emplacements réserves aux autocars » (9 places en tout) | Une voiture peut-elle s’y garer ? |
+| Silo (osm:way/1143853792) | accès sur autorisation selon OpenStreetMap (access=permit, way/1143853792) | Qui peut entrer : panneau à l’entrée, site de l’exploitant |
+<!-- fin de la section Accès -->

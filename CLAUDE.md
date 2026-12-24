@@ -97,6 +97,20 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   déplacés ni fusionnés dans les données. Hauteur « 1,85 à 1,88 m » s'ils diffèrent, étoile si l'un est favori,
   seuls ceux affichés comptent (« Où je passe ») ; un seul restant : marqueur normal. Appui : choix du parking ;
   depuis la Liste, les Favoris ou un lien, la fiche s'ouvre directement.
+- **Accès restreint** (`src/lib/restriction.ts`, `tests/restriction.test.ts`), lu à la génération : abonnés,
+  résidents, clientèle, sur réservation, fermé. Seules des formules explicites (« Abonnés seulement », « Réservation
+  obligatoire », « fermé pour travaux depuis », « réouverture fin 2026 »…) donnent une étiquette ; « N places
+  réservées », parc mixte, abonnements (prix) : rien ; texte ambigu : pas d'étiquette, section « Accès » de
+  `data/a-verifier-sur-le-terrain.md` (écrite en local par `npm run data:parkings`) et jamais le moins cher.
+  `PAYANT_RESERVE_ABONNES` seul, sans prix publié : « abonnés » selon Bordeaux Métropole, et à vérifier.
+  `access=customers` d'OSM seulement sur un parking connu d'OSM seul (posé à tort sur des parkings publics) ;
+  `access=permit` : à vérifier. Le champ `etat` de Bordeaux Métropole est l'état en direct : jamais lu à la
+  génération. Dates : fermé jusqu'à la date (« fin 2026 » = 31/12), puis « réouverture à vérifier » pendant 3 mois
+  sans confirmation (jamais en bleu, liste à vérifier), puis plus rien ; même calcul sur le téléphone. Fermé
+  contredit par le comptage en direct : on garde « fermé », la fiche le signale. Jamais masqués.
+- **Entrée nommée** (`rattacherParNom`, `scripts/parkings/merge.ts`) : au parking que son nom désigne, parmi ceux
+  à moins de 150 m, avec au moins 2 mots d'avance (hors mots communs à tous les voisins) ; sinon le contour le plus
+  proche. Chaque déplacement est écrit dans le journal de génération.
 - **Jamais d'exception en dur pour un parking** : passer par les données (OSM, corrigé sur place par
   l'utilisateur) ou par ses corrections.
 

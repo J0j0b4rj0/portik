@@ -18,9 +18,11 @@ type ParkingOSM = DonneesOSM['parkings'][number];
 
 /**
  * Rattache chaque entrée au parking OSM le plus proche (contour à moins de RAYON_ENTREE), et en
- * déduit le sens (entrée, sortie…) d'après les voies qui y passent et le contour de ce parking
+ * déduit le sens (entrée, sortie…) d'après les voies qui y passent et le contour de ce parking.
+ * Rend les entrées restées sans parking.
  */
-export function rattacherEntrees(parkings: ParkingOSM[], entrees: EntreeOSM[]): void {
+export function rattacherEntrees(parkings: ParkingOSM[], entrees: EntreeOSM[]): EntreeOSM[] {
+  const libres: EntreeOSM[] = [];
   for (const en of entrees) {
     let meilleur: ParkingOSM | null = null;
     let dMin = RAYON_ENTREE;
@@ -32,11 +34,79 @@ export function rattacherEntrees(parkings: ParkingOSM[], entrees: EntreeOSM[]): 
         meilleur = p;
       }
     }
-    if (!meilleur) continue;
+    if (!meilleur) {
+      libres.push(en);
+      continue;
+    }
     const noeud = Number(en.ref.split('/')[1]);
     const souterrain = !!en.souterrain || meilleur.type === 'souterrain';
     en.sens = sensEntree(noeud, en, en.voies ?? [], meilleur.contour, souterrain);
     meilleur.entrees.push(en);
+  }
+  return libres;
+}
+
+/** Distance max (m) entre une entrée nommée et le point du parking que son nom désigne */
+export const RAYON_NOM_ENTREE = 150;
+/**
+ * Avance minimale (en mots du nom de l'entrée) du parking désigné sur chacun des autres : « P2 Gare
+ * Saint-Jean », à 9 m du parking Gare Saint Jean, ne part pas au P2 Sud pour le seul mot « P2 »
+ */
+export const MOTS_NOM_ENTREE = 2;
+
+export interface DeplacementEntree {
+  entree: { ref: string; nom: string };
+  /** null : l'entrée n'était rattachée à aucun parking */
+  de: { id: string; nom: string } | null;
+  vers: { id: string; nom: string };
+  distanceM: number;
+}
+
+/**
+ * Une entrée qui porte un nom va au parking que ce nom désigne. Le rattachement au contour le plus proche
+ * se trompe quand une entrée est posée sur le bâtiment d'un voisin : « Arrêt minute 3 », sur le contour du
+ * P4 Belcier, est l'entrée du P3 Belcier Arrêt Minute. Parmi les parkings à moins de RAYON_NOM_ENTREE (et
+ * le parking actuel), on compte les mots distinctifs du nom de l'entrée présents dans le nom de chacun,
+ * sans les mots communs à tous (« gare », « saint », « jean ») : l'entrée va au parking qui en a le plus,
+ * avec au moins MOTS_NOM_ENTREE d'avance sur chacun des autres. Une entrée restée sans parking est
+ * rattachée de la même façon.
+ * @param deplacements reçoit chaque entrée déplacée, pour le journal de la génération
+ */
+export function rattacherParNom(parkings: Parking[], libres: EntreeOSM[], deplacements: DeplacementEntree[] = []): void {
+  const actuel = new Map<EntreeOSM, Parking>();
+  for (const p of parkings) for (const e of p.entrees as EntreeOSM[]) if (e.nom?.trim()) actuel.set(e, p);
+  const nommees = [...actuel.keys(), ...libres.filter((e) => e.nom?.trim())];
+  for (const en of nommees) {
+    const courant = actuel.get(en) ?? null;
+    const voisins = parkings.filter(
+      (p) =>
+        p === courant ||
+        (Math.abs(p.lat - en.lat) < 0.01 && Math.abs(p.lon - en.lon) < 0.015 && distance(en.lat, en.lon, p.lat, p.lon) <= RAYON_NOM_ENTREE),
+    );
+    if (!voisins.length) continue;
+    const mots = motsDistinctifs(en.nom!);
+    const motsVoisins = voisins.map((p) => motsDistinctifs(p.nom));
+    const communs = new Set(voisins.length > 1 ? [...motsVoisins[0]].filter((m) => motsVoisins.every((v) => v.has(m))) : []);
+    const scores = motsVoisins.map((v) => [...mots].filter((m) => v.has(m) && !communs.has(m)).length);
+    const max = Math.max(...scores);
+    const i = scores.indexOf(max);
+    const deuxieme = Math.max(0, ...scores.filter((_, j) => j !== i));
+    if (max - deuxieme < MOTS_NOM_ENTREE) continue;
+    const cible = voisins[i];
+    if (cible === courant) continue;
+    if (courant) courant.entrees = courant.entrees.filter((e) => e !== en);
+    else {
+      // Sans contour connu, le sens ne se déduit que de la pente (souterrain) : souvent « inconnu »
+      const souterrain = !!en.souterrain || cible.type === 'souterrain';
+      en.sens = sensEntree(Number(en.ref.split('/')[1]), en, en.voies ?? [], [], souterrain);
+    }
+    cible.entrees = [...cible.entrees, en];
+    deplacements.push({
+      entree: { ref: en.ref, nom: en.nom! },
+      de: courant ? { id: courant.id, nom: courant.nom } : null,
+      vers: { id: cible.id, nom: cible.nom },
+      distanceM: Math.round(distance(en.lat, en.lon, cible.lat, cible.lon)),
+    });
   }
 }
 
@@ -103,9 +173,10 @@ const identBordeaux = (p: Parking) => p.sources.find((s) => s.id === 'bordeaux-m
 
 /**
  * @param fusions reçoit les doublons fusionnés, pour le journal de la génération
+ * @param deplacements reçoit les entrées rattachées d'après leur nom, pour le journal
  */
-export function fusionner(officiels: Parking[], osm: DonneesOSM, fusions: Fusion[] = []): Parking[] {
-  rattacherEntrees(osm.parkings, osm.entrees);
+export function fusionner(officiels: Parking[], osm: DonneesOSM, fusions: Fusion[] = [], deplacements: DeplacementEntree[] = []): Parking[] {
+  const libres = rattacherEntrees(osm.parkings, osm.entrees);
   const prisO = new Set<number>(), prisM = new Set<number>();
   /** Éléments OSM rattachés à chaque parking officiel (indice) */
   const rattaches = new Map<number, ParkingOSM[]>();
@@ -161,6 +232,8 @@ export function fusionner(officiels: Parking[], osm: DonneesOSM, fusions: Fusion
 
   // 5. Doublons : deux fiches du même parking, dont au moins une officielle
   const tous = fusionnerDoublons([...officiels, ...restants], fusions);
+  // 6. Entrées nommées : au parking que leur nom désigne
+  rattacherParNom(tous, libres, deplacements);
   return tous.map(repartirEntrees).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }
 
