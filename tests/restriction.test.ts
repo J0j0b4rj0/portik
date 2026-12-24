@@ -10,6 +10,7 @@ import {
   lireFermetureOSM,
   lireTexteAcces,
   phraseRestriction,
+  sourceRestriction,
   rangAcces,
   restrictionAffichee,
   type SignauxBordeaux,
@@ -284,6 +285,16 @@ describe('affichage et mise en avant', () => {
       'sur réservation',
       'fermé',
     ]);
+  });
+
+  it('source citée dans la fiche', () => {
+    expect(sourceRestriction(abonnes)).toBe('Selon Bordeaux Métropole : « Abonnés seulement »');
+    expect(sourceRestriction({ type: 'abonnes', source: 'bordeaux-metropole', texte: 'type de tarif « réservé aux abonnés »' })).toBe(
+      'Selon Bordeaux Métropole (type de tarif « réservé aux abonnés »)',
+    );
+    expect(sourceRestriction({ type: 'clientele', source: 'osm', texte: 'access=customers' })).toBe('Selon OpenStreetMap (access=customers)');
+    expect(phraseRestriction({ type: 'ferme', source: 'bordeaux-metropole', texte: '' }, 'active')).toBe('Fermé');
+    expect(phraseRestriction({ type: 'reservation', source: 'bordeaux-metropole', texte: '' }, 'active')).toBe('Sur réservation uniquement');
   });
 
   it('l’ancien champ clientele d’un instantané d’avant la 0.7.0 compte encore', () => {

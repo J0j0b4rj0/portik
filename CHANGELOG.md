@@ -16,6 +16,11 @@ n'apparaît que sur GitHub.
 - Liste : une étiquette dit quand tout le monde ne peut pas entrer : « abonnés », « résidents », « clientèle »,
   « sur réservation » ou « fermé ». Ces parkings restent affichés. Dans le tri « moins cher (1 h) », ils passent
   après les autres parkings de leur groupe (où je passe, hauteur inconnue, trop bas), les fermés en dernier.
+- Fiche : juste sous le verdict, qui peut entrer, avec ce que dit la source (« Réservé aux abonnés, selon
+  Bordeaux Métropole : « Abonnés seulement » »). Un parking fermé pour travaux montre la réouverture annoncée
+  (« Fermé, réouverture annoncée fin 2026 »), et le signale si le comptage en direct le dit pourtant ouvert.
+  Une date de réouverture passée depuis moins de 3 mois, sans confirmation, donne « Réouverture à vérifier » :
+  un chantier prend souvent du retard.
 
 ### Corrigé
 

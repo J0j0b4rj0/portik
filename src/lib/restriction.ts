@@ -3,6 +3,7 @@
 // prudentes : seules des formules explicites donnent une étiquette ; un texte ambigu n'en donne pas et
 // part dans la liste à vérifier sur le terrain. Les dates de réouverture sont recalculées chaque jour sur
 // le téléphone, avec les mêmes fonctions qu'à la génération.
+import { LIBELLES_SOURCE } from './format.ts';
 import type { Parking, Restriction, TypeRestriction } from './model.ts';
 
 /**
@@ -94,6 +95,15 @@ export function phraseRestriction(r: Restriction, etat: 'active' | 'a-verifier')
       : `Réouverture à vérifier : annoncée ${r.annonce}, sans confirmation depuis`;
   if (r.type === 'ferme' && r.annonce) return r.ouverture ? `Pas encore ouvert : ouverture annoncée ${r.annonce}` : `Fermé, réouverture annoncée ${r.annonce}`;
   return PHRASES[r.type];
+}
+
+/**
+ * Source de la fiche : « Selon Bordeaux Métropole : « Abonnés seulement » », ou, pour un champ ou un tag,
+ * « Selon OpenStreetMap (access=customers) »
+ */
+export function sourceRestriction(r: Restriction): string {
+  const source = `Selon ${LIBELLES_SOURCE[r.source]}`;
+  return /^type de tarif|=/.test(r.texte) ? `${source} (${r.texte})` : `${source} : « ${r.texte} »`;
 }
 
 /**

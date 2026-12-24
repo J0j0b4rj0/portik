@@ -14,6 +14,7 @@
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
   import { sourceDesTarifs } from '../lib/tarif.ts';
+  import { contreditParLeDirect, phraseRestriction, restrictionAffichee, sourceRestriction } from '../lib/restriction.ts';
 
   interface Props {
     parking: Parking;
@@ -44,10 +45,26 @@
   const comptage = $derived(totalComptageDifferent(p.capacite, etat));
   /** « Tarifs selon Bordeaux Métropole (fiche mise à jour en mars 2026), à titre indicatif » */
   const sourceTarifs = $derived(sourceDesTarifs(p));
+  /** Qui peut entrer (abonnés, fermé…), d'après la date du jour */
+  const restriction = $derived(restrictionAffichee(p));
 </script>
 
 <div class="fiche">
   <VerdictParking parking={p} {acces} {vehiculeMm} {vehiculeNom} />
+
+  {#if restriction}
+    {@const ferme = restriction.r.type === 'ferme' && restriction.etat === 'active'}
+    <div class="bloc restriction" class:ferme role="note">
+      <span class="icone" aria-hidden="true">{ferme ? '⛔' : '🔒'}</span>
+      <div>
+        <strong>{phraseRestriction(restriction.r, restriction.etat)}</strong>
+        <div class="detail source">{sourceRestriction(restriction.r)}</div>
+        {#if contreditParLeDirect(restriction, etat?.etat)}
+          <div class="detail alerte">⚠ Le comptage en direct le dit pourtant ouvert{formatHeure(etat?.date) ? ` ${formatHeure(etat?.date)}` : ''}.</div>
+        {/if}
+      </div>
+    </div>
+  {/if}
 
   <div class="bloc hauteur" class:inconnue={hf.inconnue}>
     <div class="etiquette">Hauteur max</div>
@@ -194,6 +211,19 @@
     padding: 12px 14px;
     border-radius: 12px;
     background: var(--fond-doux);
+  }
+  .restriction {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    border: 1px solid var(--bordure);
+  }
+  .restriction.ferme {
+    border-color: var(--texte-doux);
+  }
+  .restriction .icone {
+    font-size: 20px;
+    line-height: 1.2;
   }
   .etiquette {
     font-size: 12px;
