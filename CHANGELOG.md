@@ -11,6 +11,10 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+## [0.7.0] - 2026-12-24
+
+Parkings réservés signalés par un cadenas, parkings fermés par des rayures de chantier.
+
 ### Ajouté
 
 - Liste : une étiquette dit quand tout le monde ne peut pas entrer : « abonnés », « résidents », « clientèle »,
@@ -352,7 +356,8 @@ Première version : carte et liste des parkings de Bordeaux Métropole.
   statique ; l'instantané commité sert de secours si une source est indisponible.
 - Déploiement GitHub Pages à chaque push et chaque lundi.
 
-[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.6.0...HEAD
+[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/J0j0b4rj0/portik/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/J0j0b4rj0/portik/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/J0j0b4rj0/portik/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/J0j0b4rj0/portik/compare/v0.3.0...v0.4.0

@@ -1,6 +1,6 @@
 {
   "name": "portik",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Trouver un parking où sa voiture passe — PWA open source",
   "private": true,
   "type": "module",
