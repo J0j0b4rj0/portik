@@ -3,6 +3,7 @@ import {
   ajouterMois,
   aujourdhuiLocal,
   contreditParLeDirect,
+  fermeDirectEnDoublon,
   deciderAcces,
   etatRestriction,
   etiquetteRestriction,
@@ -11,6 +12,7 @@ import {
   lireTexteAcces,
   phraseRestriction,
   sourceRestriction,
+  symboleAcces,
   rangAcces,
   restrictionAffichee,
   type SignauxBordeaux,
@@ -314,6 +316,26 @@ describe('affichage et mise en avant', () => {
     expect(rangAcces({ accesAVerifier: 'access=permit' }, AUJOURDHUI)).toBe(1);
     expect(rangAcces({ restriction: ferme }, AUJOURDHUI)).toBe(2);
     expect(rangAcces({ restriction: ferme }, '2027-01-01')).toBe(1);
+  });
+
+  it('symbole de la carte : fermé (et réouverture à vérifier) rayé, cadenas sinon, rien sans étiquette', () => {
+    const r = (type: Restriction['type'], o: Partial<Restriction> = {}): Restriction => ({ type, source: 'osm', texte: '', ...o });
+    for (const type of ['abonnes', 'residents', 'clientele', 'reservation'] as const) expect(symboleAcces({ restriction: r(type) }, AUJOURDHUI), type).toBe('cadenas');
+    const arlac = { restriction: r('ferme', { jusquau: '2026-12-31', annonce: 'fin 2026' }) };
+    expect(symboleAcces(arlac, '2026-12-31')).toBe('ferme');
+    expect(symboleAcces(arlac, '2027-01-01')).toBe('ferme');
+    expect(symboleAcces(arlac, '2027-04-01')).toBeNull();
+    expect(symboleAcces({ accesAVerifier: 'access=permit' } as never, AUJOURDHUI)).toBeNull();
+    expect(symboleAcces({}, AUJOURDHUI)).toBeNull();
+  });
+
+  it('« Fermé » du direct masqué seulement en doublon de l’étiquette « fermé »', () => {
+    const ferme = { r: { type: 'ferme' as const, source: 'bordeaux-metropole' as const, texte: '' }, etat: 'active' as const };
+    expect(fermeDirectEnDoublon(ferme, 'ferme')).toBe(true);
+    expect(fermeDirectEnDoublon(ferme, 'ouvert')).toBe(false);
+    expect(fermeDirectEnDoublon({ ...ferme, etat: 'a-verifier' }, 'ferme')).toBe(false);
+    expect(fermeDirectEnDoublon({ r: { type: 'abonnes', source: 'bordeaux-metropole', texte: '' }, etat: 'active' }, 'ferme')).toBe(false);
+    expect(fermeDirectEnDoublon(null, 'ferme')).toBe(false);
   });
 
   it('fermé contredit par le comptage en direct', () => {

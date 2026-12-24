@@ -41,32 +41,136 @@ function voiture(g: CanvasRenderingContext2D, cx: number, cy: number, t: number)
   g.fillRect(x + l * 0.72, y + h * 0.78, l * 0.2, h * 0.22);
 }
 
-/** Marqueur : carré arrondi coloré ; « P » blanc, ou voiture barrée si ça ne passe pas */
-export function dessinerMarqueur(statut: Statut): ImageData {
+/**
+ * Accès indiqué sur le marqueur : cadenas (abonnés, résidents, clientèle, sur réservation) ou fermé (sens
+ * interdit et contour rayé ; fermé ou réouverture à vérifier). La couleur reste celle du verdict.
+ */
+export type SymboleAcces = 'cadenas' | 'ferme';
+
+/** Cadenas blanc centré en (cx, cy), trou de serrure à la couleur du marqueur ; t = hauteur */
+function cadenas(g: CanvasRenderingContext2D, cx: number, cy: number, t: number, couleur: string) {
+  const l = t * 0.78, hCorps = t * 0.56;
+  const yCorps = cy + t / 2 - hCorps;
+  // Anse : arc épais au-dessus du corps
+  g.strokeStyle = '#fff';
+  g.lineWidth = t * 0.15;
+  g.beginPath();
+  const r = l * 0.3;
+  g.moveTo(cx - r, yCorps + 1);
+  g.lineTo(cx - r, cy - t / 2 + r + g.lineWidth / 2);
+  g.arc(cx, cy - t / 2 + r + g.lineWidth / 2, r, Math.PI, 0);
+  g.lineTo(cx + r, yCorps + 1);
+  g.stroke();
+  // Corps
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.roundRect(cx - l / 2, yCorps, l, hCorps, t * 0.1);
+  g.fill();
+  // Trou de serrure
+  g.fillStyle = couleur;
+  g.beginPath();
+  g.arc(cx, yCorps + hCorps * 0.42, t * 0.08, 0, 2 * Math.PI);
+  g.fill();
+  g.fillRect(cx - t * 0.035, yCorps + hCorps * 0.42, t * 0.07, hCorps * 0.32);
+}
+
+/** Sens interdit : disque blanc, barre horizontale à la couleur du marqueur ; d = diamètre */
+function sensInterdit(g: CanvasRenderingContext2D, cx: number, cy: number, d: number, couleur: string) {
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.arc(cx, cy, d / 2, 0, 2 * Math.PI);
+  g.fill();
+  g.fillStyle = couleur;
+  g.beginPath();
+  g.roundRect(cx - d * 0.32, cy - d * 0.1, d * 0.64, d * 0.2, d * 0.03);
+  g.fill();
+}
+
+/**
+ * Rayures de chantier : jaune franc, bien distinct de l'orange des verdicts, et noir (repris dans app.css :
+ * --jaune-chantier et --noir-chantier)
+ */
+export const JAUNE_CHANTIER = '#ffd60a';
+export const NOIR_CHANTIER = '#1a1a1a';
+
+/**
+ * Remplit la forme courante (déjà tracée) de rayures de chantier diagonales, peu nombreuses et larges
+ * pour rester lisibles en petit ; bande = largeur d'une bande (px de l'image)
+ */
+function rayures(g: CanvasRenderingContext2D, taille: number, bande: number) {
+  g.save();
+  g.clip();
+  g.fillStyle = NOIR_CHANTIER;
+  g.fillRect(0, 0, taille, taille);
+  g.fillStyle = JAUNE_CHANTIER;
+  for (let x = -taille; x < 2 * taille; x += 2 * bande) {
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x + bande, 0);
+    g.lineTo(x + bande - taille, taille);
+    g.lineTo(x - taille, taille);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+}
+
+/** Voiture barrée (ça ne passe pas), centrée ; t = largeur de la voiture */
+function voitureBarree(g: CanvasRenderingContext2D, taille: number, t: number) {
+  const c = taille / 2;
+  voiture(g, c, c + RATIO, t);
+  // Barre diagonale blanche, bordée de rouge pour se détacher de la voiture
+  const d = t * 0.41;
+  g.lineCap = 'round';
+  g.strokeStyle = COULEURS.rouge;
+  g.lineWidth = t * 0.35;
+  g.beginPath();
+  g.moveTo(c - d, c - d);
+  g.lineTo(c + d, c + d);
+  g.stroke();
+  g.strokeStyle = '#fff';
+  g.lineWidth = t * 0.153;
+  g.stroke();
+}
+
+/**
+ * Marqueur : carré arrondi coloré, à la couleur du verdict.
+ * - Au centre : voiture barrée si ça ne passe pas (la hauteur reste prioritaire, quel que soit l'accès) ;
+ *   sinon cadenas pour un accès réservé, sens interdit pour un parking fermé, « P » pour les autres.
+ * - Contour : blanc ; rayé noir et jaune (chantier) pour un parking fermé, ou dont la réouverture est à
+ *   vérifier. Les rayures sont décoratives : la liste et la fiche disent « fermé » en toutes lettres.
+ */
+export function dessinerMarqueur(statut: Statut, symbole?: SymboleAcces): ImageData {
   const t = 30 * RATIO;
   const g = canvas(t, t);
-  const m = 2 * RATIO;
-  g.beginPath();
-  g.roundRect(m, m, t - 2 * m, t - 2 * m, 7 * RATIO);
-  g.fillStyle = COULEURS[statut];
-  g.fill();
-  g.lineWidth = 2 * RATIO;
-  g.strokeStyle = '#fff';
-  g.stroke();
-  if (statut === 'rouge') {
-    voiture(g, t / 2, t / 2 + RATIO, 17 * RATIO);
-    // Barre diagonale blanche, bordée de rouge pour se détacher de la voiture
-    g.lineCap = 'round';
-    g.strokeStyle = COULEURS.rouge;
-    g.lineWidth = 6 * RATIO;
+  const couleur = COULEURS[statut];
+  const ferme = symbole === 'ferme';
+  if (ferme) {
+    // Contour rayé de 4 px, à la place du contour blanc (même encombrement, 1 px du bord)
+    const ext = RATIO, bord = 4 * RATIO;
     g.beginPath();
-    g.moveTo(8 * RATIO, 8 * RATIO);
-    g.lineTo(t - 8 * RATIO, t - 8 * RATIO);
-    g.stroke();
-    g.strokeStyle = '#fff';
-    g.lineWidth = 2.6 * RATIO;
-    g.stroke();
+    g.roundRect(ext, ext, t - 2 * ext, t - 2 * ext, 8 * RATIO);
+    rayures(g, t, 5 * RATIO);
+    g.beginPath();
+    g.roundRect(ext + bord, ext + bord, t - 2 * (ext + bord), t - 2 * (ext + bord), 4.5 * RATIO);
+    g.fillStyle = couleur;
+    g.fill();
   } else {
+    const m = 2 * RATIO;
+    g.beginPath();
+    g.roundRect(m, m, t - 2 * m, t - 2 * m, 7 * RATIO);
+    g.fillStyle = couleur;
+    g.fill();
+    g.lineWidth = 2 * RATIO;
+    g.strokeStyle = '#fff';
+    g.stroke();
+  }
+  // Intérieur plus petit derrière un contour rayé : symboles réduits d'autant
+  const k = ferme ? 0.85 : 1;
+  if (statut === 'rouge') voitureBarree(g, t, 17 * RATIO * k);
+  else if (ferme) sensInterdit(g, t / 2, t / 2, 18 * RATIO * k, couleur);
+  else if (symbole === 'cadenas') cadenas(g, t / 2, t / 2, 17 * RATIO, couleur);
+  else {
     g.fillStyle = '#fff';
     g.font = `700 ${17 * RATIO}px system-ui, sans-serif`;
     g.textAlign = 'center';

@@ -16,11 +16,16 @@ n'apparaît que sur GitHub.
 - Liste : une étiquette dit quand tout le monde ne peut pas entrer : « abonnés », « résidents », « clientèle »,
   « sur réservation » ou « fermé ». Ces parkings restent affichés. Dans le tri « moins cher (1 h) », ils passent
   après les autres parkings de leur groupe (où je passe, hauteur inconnue, trop bas), les fermés en dernier.
-- Fiche : juste sous le verdict, qui peut entrer, avec ce que dit la source (« Réservé aux abonnés, selon
-  Bordeaux Métropole : « Abonnés seulement » »). Un parking fermé pour travaux montre la réouverture annoncée
-  (« Fermé, réouverture annoncée fin 2026 »), et le signale si le comptage en direct le dit pourtant ouvert.
-  Une date de réouverture passée depuis moins de 3 mois, sans confirmation, donne « Réouverture à vérifier » :
-  un chantier prend souvent du retard.
+  L'étiquette « fermé » porte un petit rappel rayé noir et jaune, et remplace le « Fermé » du comptage en
+  direct, qui faisait doublon.
+- Fiche : qui peut entrer, avec ce que dit la source (« Réservé aux abonnés, selon Bordeaux Métropole :
+  « Abonnés seulement » »), juste sous le verdict. Un parking fermé pour travaux montre la réouverture annoncée
+  (« Fermé, réouverture annoncée fin 2026 ») dans un bloc à bande rayée placé en tête de fiche, au-dessus du
+  verdict, et le signale si le comptage en direct le dit pourtant ouvert. Une date de réouverture passée depuis
+  moins de 3 mois, sans confirmation, donne « Réouverture à vérifier » : un chantier prend souvent du retard.
+- Carte : un cadenas au centre du marqueur signale un parking réservé (abonnés, résidents, clientèle, sur
+  réservation) ; un parking fermé ou à la réouverture à vérifier a un contour rayé noir et jaune et un sens
+  interdit au centre. La couleur de la hauteur ne change pas, et un parking trop bas garde sa voiture barrée.
 
 ### Corrigé
 

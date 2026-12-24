@@ -14,7 +14,7 @@
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
   import { sourceDesTarifs } from '../lib/tarif.ts';
-  import { contreditParLeDirect, phraseRestriction, restrictionAffichee, sourceRestriction } from '../lib/restriction.ts';
+  import { contreditParLeDirect, estFermeOuAVerifier, phraseRestriction, restrictionAffichee, sourceRestriction } from '../lib/restriction.ts';
 
   interface Props {
     parking: Parking;
@@ -49,22 +49,27 @@
   const restriction = $derived(restrictionAffichee(p));
 </script>
 
+{#snippet blocRestriction(restriction: NonNullable<ReturnType<typeof restrictionAffichee>>)}
+  {@const ferme = estFermeOuAVerifier(restriction)}
+  <div class="bloc restriction" class:ferme role="note">
+    <span class="icone" aria-hidden="true">{ferme ? '⛔' : '🔒'}</span>
+    <div>
+      <strong>{phraseRestriction(restriction.r, restriction.etat)}</strong>
+      <div class="detail source">{sourceRestriction(restriction.r)}</div>
+      {#if contreditParLeDirect(restriction, etat?.etat)}
+        <div class="detail alerte">⚠ Le comptage en direct le dit pourtant ouvert{formatHeure(etat?.date) ? ` ${formatHeure(etat?.date)}` : ''}.</div>
+      {/if}
+    </div>
+  </div>
+{/snippet}
+
 <div class="fiche">
+  <!-- Fermé ou réouverture à vérifier : avant le verdict de hauteur ; autres restrictions : juste après -->
+  {#if restriction && estFermeOuAVerifier(restriction)}{@render blocRestriction(restriction)}{/if}
+
   <VerdictParking parking={p} {acces} {vehiculeMm} {vehiculeNom} />
 
-  {#if restriction}
-    {@const ferme = restriction.r.type === 'ferme' && restriction.etat === 'active'}
-    <div class="bloc restriction" class:ferme role="note">
-      <span class="icone" aria-hidden="true">{ferme ? '⛔' : '🔒'}</span>
-      <div>
-        <strong>{phraseRestriction(restriction.r, restriction.etat)}</strong>
-        <div class="detail source">{sourceRestriction(restriction.r)}</div>
-        {#if contreditParLeDirect(restriction, etat?.etat)}
-          <div class="detail alerte">⚠ Le comptage en direct le dit pourtant ouvert{formatHeure(etat?.date) ? ` ${formatHeure(etat?.date)}` : ''}.</div>
-        {/if}
-      </div>
-    </div>
-  {/if}
+  {#if restriction && !estFermeOuAVerifier(restriction)}{@render blocRestriction(restriction)}{/if}
 
   <div class="bloc hauteur" class:inconnue={hf.inconnue}>
     <div class="etiquette">Hauteur max</div>
@@ -219,7 +224,18 @@
     border: 1px solid var(--bordure);
   }
   .restriction.ferme {
+    position: relative;
+    overflow: hidden;
+    padding-top: 18px;
     border-color: var(--texte-doux);
+  }
+  /* Fine bande de chantier en haut du bloc, comme le contour des marqueurs fermés (décorative) */
+  .restriction.ferme::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 6px;
+    background: repeating-linear-gradient(-45deg, var(--jaune-chantier) 0 8px, var(--noir-chantier) 8px 16px);
   }
   .restriction .icone {
     font-size: 20px;

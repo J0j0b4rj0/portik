@@ -107,6 +107,24 @@ export function sourceRestriction(r: Restriction): string {
 }
 
 /**
+ * Fermé, ou réouverture à vérifier : rayures de chantier (carte, fiche, liste) et sens interdit. Les
+ * rayures sont décoratives, le texte dit toujours « fermé » ou « réouverture à vérifier ».
+ */
+export const estFermeOuAVerifier = (a: { r: Restriction; etat: 'active' | 'a-verifier' } | null): boolean =>
+  a?.r.type === 'ferme';
+
+/**
+ * Accès indiqué sur le marqueur de la carte : « ferme » (contour rayé, sens interdit) pour un parking fermé
+ * ou dont la réouverture est à vérifier, cadenas pour un accès réservé ; rien sinon, ni pour un accès
+ * douteux sans étiquette
+ */
+export function symboleAcces(p: Pick<Parking, 'restriction' | 'clientele'>, aujourdhui: string = aujourdhuiLocal()): 'cadenas' | 'ferme' | null {
+  const a = restrictionAffichee(p, aujourdhui);
+  if (!a) return null;
+  return estFermeOuAVerifier(a) ? 'ferme' : 'cadenas';
+}
+
+/**
  * Jamais mis en avant comme le moins cher : accès réservé, fermé, réouverture à vérifier, ou accès
  * douteux (sans étiquette)
  */
@@ -125,6 +143,18 @@ export function rangAcces(p: Pick<Parking, 'restriction' | 'clientele' | 'accesA
   const a = restrictionAffichee(p, aujourdhui);
   if (a?.r.type === 'ferme' && a.etat === 'active') return 2;
   return a || p.accesAVerifier ? 1 : 0;
+}
+
+/**
+ * « Fermé » du comptage en direct en doublon de l'étiquette « fermé » : masqué dans la liste et en haut de
+ * la fiche. Gardé pour un parking sans cette étiquette, et pour une réouverture à vérifier (il confirme
+ * alors que le parking n'a pas rouvert).
+ */
+export function fermeDirectEnDoublon(
+  affichee: { r: Restriction; etat: 'active' | 'a-verifier' } | null,
+  etatDirect: 'ouvert' | 'ferme' | 'complet' | 'inconnu' | undefined,
+): boolean {
+  return affichee?.r.type === 'ferme' && affichee.etat === 'active' && etatDirect === 'ferme';
 }
 
 /**

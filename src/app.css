@@ -6,6 +6,9 @@
   --texte-doux: #5d6778;
   --bordure: #e3e7ee;
   --bordure-forte: #c4cbd6;
+  /* Rayures de chantier d'un parking fermé (mêmes valeurs que JAUNE_CHANTIER et NOIR_CHANTIER de marqueurs.ts) */
+  --jaune-chantier: #ffd60a;
+  --noir-chantier: #1a1a1a;
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;

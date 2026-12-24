@@ -27,6 +27,7 @@
   import { position } from '../lib/position.svelte.ts';
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { dessinerEtoile, dessinerMarqueur, dessinerPastille, dessinerPastilleTarif, BLEU_TARIF, COULEURS, type Statut } from '../lib/marqueurs.ts';
+  import { aujourdhuiLocal, symboleAcces } from '../lib/restriction.ts';
   import { moinsChers, peutEtreMoinsCher, resumeTarif, type CandidatPrix, type ResumeTarif } from '../lib/tarif.ts';
   import { grouperSuperposes, hauteurGroupe, lireMembres, membresTexte } from '../lib/superposes.ts';
   import type { Verdict } from '../lib/compatibilite.ts';
@@ -196,9 +197,12 @@
 
   /**
    * @param candidats reçoit les parkings qui peuvent être mis en valeur comme le moins cher :
-   *   tarif d'une heure sûr, pas réservé à la clientèle, et le véhicule y passe (sans véhicule : tous)
+   *   tarif d'une heure sûr, accès libre (ni réservé, ni fermé, ni à vérifier), et le véhicule y passe
+   *   (sans véhicule : tous)
    */
   function geojson(liste: Parking[], vehicule: number | null, fav: Set<string>, candidats?: Eligible[]): FeatureCollection {
+    /** Date du jour : un « fermé » se termine à la date annoncée */
+    const jour = aujourdhuiLocal();
     interface Info {
       p: Parking;
       v: Verdict;
@@ -219,7 +223,7 @@
       id: string,
       lon: number,
       lat: number,
-      props: { nom: string; statut: Statut; hauteur: string; favori: boolean; tarif: ResumeTarif | null; eligible: boolean },
+      props: { nom: string; statut: Statut; hauteur: string; favori: boolean; tarif: ResumeTarif | null; eligible: boolean; symbole?: string },
       extra: Record<string, string | number> = {},
     ): Feature => {
       if (candidats && props.eligible && props.tarif)
@@ -232,6 +236,8 @@
           id,
           nom: props.nom,
           statut: props.statut,
+          // Suffixe de l'image du marqueur : « -cadenas », « -ferme », ou rien (« P »)
+          symbole: props.symbole ? `-${props.symbole}` : '',
           hauteur: props.hauteur,
           rang: RANG_STATUT[props.statut],
           favori: props.favori ? 1 : 0,
@@ -253,7 +259,15 @@
     for (const { p, v, tarif, eligible } of infos.values()) {
       if (dansUnGroupe.has(p.id)) continue;
       features.push(
-        point(p.id, p.lon, p.lat, { nom: p.nom, statut: v.statut, hauteur: hauteurAffichee(p, v) ?? '', favori: fav.has(p.id), tarif, eligible }),
+        point(p.id, p.lon, p.lat, {
+          nom: p.nom,
+          statut: v.statut,
+          hauteur: hauteurAffichee(p, v) ?? '',
+          favori: fav.has(p.id),
+          tarif,
+          eligible,
+          symbole: symboleAcces(p, jour) ?? undefined,
+        }),
       );
     }
     for (const g of groupes) {
@@ -336,6 +350,7 @@
     c.on('load', () => {
       for (const s of Object.keys(COULEURS) as Statut[]) {
         c.addImage(`parking-${s}`, dessinerMarqueur(s), { pixelRatio: 2 });
+        for (const symbole of ['cadenas', 'ferme'] as const) c.addImage(`parking-${s}-${symbole}`, dessinerMarqueur(s, symbole), { pixelRatio: 2 });
         const { image, options } = dessinerPastille(s);
         c.addImage(`pastille-${s}`, image, options);
       }
@@ -430,7 +445,7 @@
         filter: SIMPLES,
         layout: {
           'symbol-sort-key': ['-', 3, ['get', 'rang']],
-          'icon-image': ['concat', 'parking-', ['get', 'statut']],
+          'icon-image': ['concat', 'parking-', ['get', 'statut'], ['get', 'symbole']],
           'icon-size': selonZoom(1),
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,

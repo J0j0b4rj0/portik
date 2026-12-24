@@ -8,7 +8,7 @@
   import { COULEURS } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import { favorisEnTete } from '../lib/favoris.ts';
-  import { aujourdhuiLocal, etiquetteRestriction, rangAcces, restrictionAffichee } from '../lib/restriction.ts';
+  import { aujourdhuiLocal, estFermeOuAVerifier, etiquetteRestriction, fermeDirectEnDoublon, rangAcces, restrictionAffichee } from '../lib/restriction.ts';
   import { changerFiltre, filtre } from '../lib/filtre.svelte.ts';
   import { filtrerOuJePasse, phraseInconnus } from '../lib/filtre.ts';
 
@@ -153,10 +153,14 @@
             <div class="details">
               {#if a}
                 <!-- Qui peut entrer : jamais aux couleurs du verdict -->
-                <span class="acces" class:ferme={a.r.type === 'ferme' && a.etat === 'active'}>{a.r.type === 'ferme' && a.etat === 'active' ? '⛔' : '🔒'} {etiquetteRestriction(a.r, a.etat)}</span>
+                <!-- Rayures et symbole décoratifs : le texte suffit, y compris aux lecteurs d'écran -->
+                <span class="acces" class:ferme={estFermeOuAVerifier(a)}
+                  ><span aria-hidden="true">{estFermeOuAVerifier(a) ? '⛔' : '🔒'}</span> {etiquetteRestriction(a.r, a.etat)}</span
+                >
               {/if}
               <span>{LIBELLES_TYPE[p.type]}</span>
-              {#if e}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
+              <!-- « Fermé » du direct en doublon de l'étiquette « fermé » : la capacité à la place -->
+              {#if e && !fermeDirectEnDoublon(a, e.etat)}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
               {#if !t && p.tarifsAVerifier}<span class="doux">tarif à vérifier</span>{/if}
 
               {#if p.dureeMax}<span>max {p.dureeMax}</span>{/if}
@@ -312,9 +316,20 @@
     white-space: nowrap;
   }
   .acces.ferme {
+    position: relative;
+    padding-left: 11px;
+    overflow: hidden;
     border-color: var(--texte-doux);
     color: inherit;
     font-weight: 600;
+  }
+  /* Petit rappel des rayures de chantier de la carte, à gauche de l'étiquette (décoratif) */
+  .acces.ferme::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 5px;
+    background: repeating-linear-gradient(-45deg, var(--jaune-chantier) 0 4px, var(--noir-chantier) 4px 8px);
   }
   .doux {
     color: var(--texte-doux);

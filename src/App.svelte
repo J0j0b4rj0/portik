@@ -30,6 +30,7 @@
   import { chargerGarage, garage, hauteurActiveMm, vehiculeActif } from './lib/garage.svelte.ts';
   import { COULEURS } from './lib/marqueurs.ts';
   import { evaluerAcces, hauteurAffichee } from './lib/acces.ts';
+  import { fermeDirectEnDoublon, restrictionAffichee } from './lib/restriction.ts';
   import PlacesDirect from './components/PlacesDirect.svelte';
   import { naviguer, onglet, route, type Onglet } from './lib/route.svelte.ts';
   import { entreeChoisie, ouvrirParking } from './lib/entree.svelte.ts';
@@ -296,7 +297,10 @@
           <span class="pastille" style:border-color={COULEURS[verdictChoisi!.statut]}>
             {hauteurAffichee(choisi, verdictChoisi!) ?? 'hauteur ?'}
           </span>
-          {#if etatsEnDirect[choisi.id]}<PlacesDirect etat={etatsEnDirect[choisi.id]} capacite={choisi.capacite} />{/if}
+          <!-- « Fermé » du direct en doublon de l'étiquette « fermé » de la fiche : masqué -->
+          {#if etatsEnDirect[choisi.id] && !fermeDirectEnDoublon(restrictionAffichee(choisi), etatsEnDirect[choisi.id].etat)}
+            <PlacesDirect etat={etatsEnDirect[choisi.id]} capacite={choisi.capacite} />
+          {/if}
           <span class="type">{LIBELLES_TYPE[choisi.type]}</span>
           <!-- Ouvert depuis le choix entre parkings superposés : on y revient sans agrandir la fiche -->
           {#if retourChoix}
