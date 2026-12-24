@@ -52,6 +52,7 @@ dans un fichier pour les garder ou les passer sur un autre appareil.
 - [x] **Étape 2** : « Mon garage » et code couleur
 - [x] **Étape 3** : itinéraire vers l'entrée, favoris, export / import
 - [x] **0.5.0** : filtre « Où je passe » et verdict par entrée
+- [x] **0.6.0** : tarif d'une heure sur la carte et parkings superposés
 - [ ] **Étape 4** : extension à la France, autres flux temps réel
 
 ## Sources des données et licences

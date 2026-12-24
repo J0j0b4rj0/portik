@@ -11,6 +11,11 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+## [0.6.0] - 2026-12-24
+
+Tarif d'une heure sur la carte et dans la liste, le moins cher en bleu, parkings superposés réunis en un
+marqueur.
+
 ### Ajouté
 
 - Le tarif d'une heure s'affiche sur la carte, dans une pastille de la même taille que la hauteur, juste en
@@ -304,7 +309,8 @@ Première version : carte et liste des parkings de Bordeaux Métropole.
   statique ; l'instantané commité sert de secours si une source est indisponible.
 - Déploiement GitHub Pages à chaque push et chaque lundi.
 
-[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.5.0...HEAD
+[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/J0j0b4rj0/portik/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/J0j0b4rj0/portik/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/J0j0b4rj0/portik/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/J0j0b4rj0/portik/compare/v0.2.0...v0.3.0
