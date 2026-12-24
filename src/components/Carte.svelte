@@ -26,7 +26,10 @@
   import { position } from '../lib/position.svelte.ts';
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { dessinerBulleTarif, dessinerEtoile, dessinerMarqueur, dessinerPastille, COULEURS, type Statut } from '../lib/marqueurs.ts';
-  import { moinsChers, peutEtreMoinsCher, resumeTarif, type CandidatPrix } from '../lib/tarif.ts';
+  import { moinsChers, peutEtreMoinsCher, resumeTarif, type CandidatPrix, type ResumeTarif } from '../lib/tarif.ts';
+  import { grouperSuperposes, hauteurGroupe, lireMembres, membresTexte } from '../lib/superposes.ts';
+  import type { Verdict } from '../lib/compatibilite.ts';
+  import type { Feature } from 'geojson';
 
   interface Props {
     parkings: Parking[];
@@ -43,11 +46,27 @@
     /** Hauteur (px) cachée en bas par la bottom sheet, pour recentrer au-dessus */
     margeBas?: number;
     onselect: (id: string | null) => void;
+    /** Appui sur un marqueur de parkings superposés : choix entre eux */
+    onchoix?: (ids: string[]) => void;
+    /** Parkings superposés dont le choix est ouvert dans la fiche du bas */
+    choix?: string[] | null;
     /** L'utilisateur déplace ou zoome la carte à la main */
     ondeplacement?: () => void;
   }
-  let { parkings, affiches = null, zone, selection, favoris, repere = null, vehiculeMm, margeBas = 0, onselect, ondeplacement }: Props =
-    $props();
+  let {
+    parkings,
+    affiches = null,
+    zone,
+    selection,
+    favoris,
+    repere = null,
+    vehiculeMm,
+    margeBas = 0,
+    onselect,
+    onchoix,
+    choix = null,
+    ondeplacement,
+  }: Props = $props();
 
   let conteneur: HTMLDivElement;
   let carte: CarteML | undefined;
@@ -78,6 +97,15 @@
   const MARGE_TEXTE_TARIF = 6;
   /** Hors bulles : seuls les parkings individuels */
   const INDIVIDUELS: ['!', ['has', string]] = ['!', ['has', 'point_count']];
+  /** Marqueur de parkings superposés (au même endroit) : il porte la liste de ses membres */
+  const SUPERPOSES: FilterSpecification = ['all', INDIVIDUELS, ['has', 'membres']];
+  const SIMPLES: FilterSpecification = ['all', INDIVIDUELS, ['!', ['has', 'membres']]];
+  /** Le parking choisi, ou le marqueur de superposés qui le contient */
+  const estChoisi = (id: string | null): ExpressionSpecification => [
+    'any',
+    ['==', ['get', 'id'], id ?? ''],
+    ['in', `|${id ?? ''}|`, ['coalesce', ['get', 'membres'], '']],
+  ];
   const AVEC_TARIF: ExpressionSpecification = ['!=', ['get', 'tarif'], ''];
   /** Tarifs neutres : tous sauf les moins chers, dessinés à part en bleu */
   const filtreTarifs = (ids: string[]): FilterSpecification => [
@@ -111,7 +139,7 @@
   /** Couches du parking ouvert alors que le filtre le masque, dessiné à part (source « isole ») */
   const COUCHES_ISOLE: string[] = [];
   const filtreChoisi = (base: FilterSpecification, id: string | null): FilterSpecification =>
-    ['all', base as ExpressionSpecification, ['==', ['get', 'id'], id ?? '']];
+    ['all', base as ExpressionSpecification, estChoisi(id)];
 
   /** Parkings dessinés sur la carte, filtre « Où je passe » appliqué */
   const dessines = () => (affiches ? parkings.filter((p) => affiches.has(p.id)) : parkings);
@@ -127,34 +155,88 @@
    *   tarif d'une heure sûr, pas réservé à la clientèle, et le véhicule y passe (sans véhicule : tous)
    */
   function geojson(liste: Parking[], vehicule: number | null, fav: Set<string>, candidats?: Eligible[]): FeatureCollection {
-    return {
-      type: 'FeatureCollection',
-      features: liste.map((p) => {
+    interface Info {
+      p: Parking;
+      v: Verdict;
+      tarif: ResumeTarif | null;
+      eligible: boolean;
+    }
+    const infos = new Map<string, Info>(
+      liste.map((p) => {
         // Parking ouvert : verdict par l'entrée choisie dans la fiche ; les autres, par leur meilleure entrée
         const choisie = p.id === selection && entreeChoisie.parkingId === p.id ? entreeChoisie.libelle : null;
         const v = evaluerAcces(p, vehicule, choisie);
         const tarif = resumeTarif(p);
         const passe = vehicule == null ? null : v.statut === 'vert' || v.statut === 'orange';
-        if (candidats && tarif && peutEtreMoinsCher(p, tarif, passe))
-          candidats.push({ id: p.id, lon: p.lon, lat: p.lat, prixHeure: tarif.prixHeure, texte: tarif.texte });
-        return {
-          type: 'Feature',
-          id: p.id,
-          geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
-          properties: {
-            id: p.id,
-            nom: p.nom,
-            statut: v.statut satisfies Statut,
-            hauteur: hauteurAffichee(p, v) ?? '',
-            rang: RANG_STATUT[v.statut],
-            favori: fav.has(p.id) ? 1 : 0,
-            tarif: tarif?.texte ?? '',
-            // Les moins chers placés d'abord quand la place manque
-            prixHeure: tarif?.prixHeure ?? 999,
-          },
-        };
+        return [p.id, { p, v, tarif, eligible: !!tarif && peutEtreMoinsCher(p, tarif, passe) }];
       }),
+    );
+    const point = (
+      id: string,
+      lon: number,
+      lat: number,
+      props: { nom: string; statut: Statut; hauteur: string; favori: boolean; tarif: ResumeTarif | null; eligible: boolean },
+      extra: Record<string, string | number> = {},
+    ): Feature => {
+      if (candidats && props.eligible && props.tarif)
+        candidats.push({ id, lon, lat, prixHeure: props.tarif.prixHeure, texte: props.tarif.texte });
+      return {
+        type: 'Feature',
+        id,
+        geometry: { type: 'Point', coordinates: [lon, lat] },
+        properties: {
+          id,
+          nom: props.nom,
+          statut: props.statut,
+          hauteur: props.hauteur,
+          rang: RANG_STATUT[props.statut],
+          favori: props.favori ? 1 : 0,
+          tarif: props.tarif?.texte ?? '',
+          // Les moins chers placés d'abord quand la place manque
+          prixHeure: props.tarif?.prixHeure ?? 999,
+          // Parkings représentés, pour le compte des bulles de regroupement
+          nombre: 1,
+          ...extra,
+        },
+      };
     };
+
+    // Parkings superposés (même endroit) : un seul marqueur. Avec « Où je passe », seuls les
+    // parkings dessinés comptent : s'il n'en reste qu'un, il garde son marqueur normal.
+    const groupes = grouperSuperposes(liste);
+    const dansUnGroupe = new Set(groupes.flat().map((p) => p.id));
+    const features: Feature[] = [];
+    for (const { p, v, tarif, eligible } of infos.values()) {
+      if (dansUnGroupe.has(p.id)) continue;
+      features.push(
+        point(p.id, p.lon, p.lat, { nom: p.nom, statut: v.statut, hauteur: hauteurAffichee(p, v) ?? '', favori: fav.has(p.id), tarif, eligible }),
+      );
+    }
+    for (const g of groupes) {
+      const membres = g.map((p) => infos.get(p.id)!);
+      // Couleur : le meilleur verdict, comme les bulles de regroupement
+      const meilleur = membres.reduce((a, b) => (RANG_STATUT[b.v.statut] < RANG_STATUT[a.v.statut] ? b : a));
+      // Tarif : le moins cher où l'on passe (il peut passer en bleu), sinon le moins cher connu
+      const parPrix = (l: Info[]) => l.filter((m) => m.tarif).sort((a, b) => a.tarif!.prixHeure - b.tarif!.prixHeure);
+      const moinsCher = parPrix(membres.filter((m) => m.eligible))[0] ?? parPrix(membres)[0];
+      const ids = g.map((p) => p.id);
+      const f = point(
+        `groupe:${ids[0]}`,
+        g.reduce((s, p) => s + p.lon, 0) / g.length,
+        g.reduce((s, p) => s + p.lat, 0) / g.length,
+        {
+          nom: `${g.length} parkings`,
+          statut: meilleur.v.statut,
+          hauteur: hauteurGroupe(membres.map((m) => m.v.limiteMm)),
+          favori: ids.some((id) => fav.has(id)),
+          tarif: moinsCher?.tarif ?? null,
+          eligible: !!moinsCher?.eligible,
+        },
+        { nombre: g.length, membres: membresTexte(ids) },
+      );
+      features.push(f);
+    }
+    return { type: 'FeatureCollection', features };
   }
 
   /** Bleu de l'appli (var(--bleu)) : entrée choisie dans la fiche */
@@ -221,9 +303,13 @@
         cluster: true,
         clusterMaxZoom: GROUPES_ZOOM_MAX,
         clusterRadius: 42,
-        // Couleur d'une bulle : le meilleur statut du groupe (rang le plus bas) ;
-        // nombre de favoris qu'elle contient, pour lui ajouter l'étoile
-        clusterProperties: { meilleur: ['min', ['get', 'rang']], favoris: ['+', ['get', 'favori']] },
+        // Couleur d'une bulle : le meilleur statut du groupe (rang le plus bas) ; nombre de favoris
+        // qu'elle contient, pour lui ajouter l'étoile ; nombre de parkings, superposés compris
+        clusterProperties: {
+          meilleur: ['min', ['get', 'rang']],
+          favoris: ['+', ['get', 'favori']],
+          nombre: ['+', ['get', 'nombre']],
+        },
       });
       // Bulles : nombre de parkings, couleur du meilleur statut ; elles s'ouvrent en zoomant
       c.addLayer({
@@ -233,7 +319,7 @@
         filter: ['has', 'point_count'],
         paint: {
           'circle-color': ['match', ['get', 'meilleur'], 0, COULEURS.vert, 1, COULEURS.orange, 2, COULEURS.rouge, COULEURS.gris],
-          'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 30, 25],
+          'circle-radius': ['step', ['get', 'nombre'], 16, 10, 20, 30, 25],
           'circle-stroke-width': 3,
           'circle-stroke-color': '#fff',
         },
@@ -244,7 +330,7 @@
         source: 'parkings',
         filter: ['has', 'point_count'],
         layout: {
-          'text-field': ['get', 'point_count_abbreviated'],
+          'text-field': ['to-string', ['get', 'nombre']],
           'text-font': ['Noto Sans Bold'],
           'text-size': 14,
           'text-allow-overlap': true,
@@ -260,12 +346,12 @@
         filter: ['all', ['has', 'point_count'], ['>', ['get', 'favoris'], 0]],
         layout: {
           'icon-image': 'etoile',
-          'icon-offset': ['step', ['get', 'point_count'], ['literal', [13, -13]], 10, ['literal', [16, -16]], 30, ['literal', [19, -19]]],
+          'icon-offset': ['step', ['get', 'nombre'], ['literal', [13, -13]], 10, ['literal', [16, -16]], 30, ['literal', [19, -19]]],
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
         },
       });
-      c.addLayer({ ...HALO_SELECTION, id: 'selection', source: 'parkings', filter: ['==', ['get', 'id'], ''] });
+      c.addLayer({ ...HALO_SELECTION, id: 'selection', source: 'parkings', filter: estChoisi(null) });
       // Noms, au-dessus du marqueur, aux zooms rapprochés
       const noms: SymbolLayerSpecification = {
         id: 'noms',
@@ -294,7 +380,7 @@
         id: 'parkings',
         type: 'symbol',
         source: 'parkings',
-        filter: INDIVIDUELS,
+        filter: SIMPLES,
         layout: {
           'symbol-sort-key': ['-', 3, ['get', 'rang']],
           'icon-image': ['concat', 'parking-', ['get', 'statut']],
@@ -303,6 +389,34 @@
         },
       };
       c.addLayer(marqueurs);
+      // Parkings superposés : un rond à la couleur du meilleur verdict, avec leur nombre, comme une
+      // bulle de regroupement mais à tous les zooms ; l'appui ouvre le choix entre eux
+      c.addLayer({
+        id: 'superposes',
+        type: 'circle',
+        source: 'parkings',
+        filter: SUPERPOSES,
+        paint: {
+          'circle-color': ['match', ['get', 'rang'], 0, COULEURS.vert, 1, COULEURS.orange, 2, COULEURS.rouge, COULEURS.gris],
+          'circle-radius': 14,
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#fff',
+        },
+      });
+      c.addLayer({
+        id: 'superposes-nombre',
+        type: 'symbol',
+        source: 'parkings',
+        filter: SUPERPOSES,
+        layout: {
+          'text-field': ['to-string', ['get', 'nombre']],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 15,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+        },
+        paint: { 'text-color': '#fff' },
+      });
       // Étoile des favoris, sur le coin haut droit du marqueur
       const etoiles: SymbolLayerSpecification = {
         id: 'etoiles',
@@ -471,6 +585,8 @@
       auDessus(noms, { 'text-allow-overlap': true });
       const cliquables = [
         'parkings',
+        'superposes',
+        'superposes-nombre',
         'etoiles',
         'tarifs',
         'tarifs-moins-chers',
@@ -480,8 +596,10 @@
       ];
       for (const couche of cliquables) {
         c.on('click', couche, (e: MapLayerMouseEvent) => {
-          const id = e.features?.[0]?.properties?.id;
-          if (id) onselect(id);
+          const pr = e.features?.[0]?.properties;
+          // Parkings superposés : choix entre eux ; sinon, la fiche du parking
+          if (pr?.membres) onchoix?.(lireMembres(pr.membres));
+          else if (pr?.id) onselect(pr.id);
         });
         c.on('mouseenter', couche, () => (c.getCanvas().style.cursor = 'pointer'));
         c.on('mouseleave', couche, () => (c.getCanvas().style.cursor = ''));
@@ -502,11 +620,13 @@
       // Gestes de l'utilisateur (les mouvements programmés n'ont pas d'originalEvent)
       c.on('dragstart', () => {
         ouverture = null;
+        ouvertureChoix = null;
         ondeplacement?.();
       });
       c.on('zoomstart', (e) => {
         if (!e.originalEvent) return;
         ouverture = null;
+        ouvertureChoix = null;
         ondeplacement?.();
       });
       // Moins cher parmi les parkings visibles : recalculé une fois la carte arrêtée, pas pendant le geste
@@ -616,7 +736,7 @@
   $effect(() => {
     if (!prete) return;
     const id = selection;
-    carte!.setFilter('selection', ['==', ['get', 'id'], id ?? '']);
+    carte!.setFilter('selection', estChoisi(id));
     for (const [couche, filtre] of COUCHES_CHOISI) carte!.setFilter(couche, filtreChoisi(filtre, id));
     // On recentre seulement quand le parking choisi change (jamais quand la fenêtre
     // change de cran, ce qui annulerait un déplacement de l'utilisateur), après
@@ -632,13 +752,39 @@
   // mesuré : on recadre pour que le parking ne finisse pas caché sous elle (sauf si
   // l'utilisateur a déjà bougé la carte)
   let ouverture: { id: string; date: number } | null = null;
+  /** Même chose pour le choix entre parkings superposés : leur marqueur commun reste visible */
+  let ouvertureChoix: { centre: [number, number]; date: number } | null = null;
   $effect(() => {
     void margeBas;
     untrack(() => {
+      if (prete && ouvertureChoix && performance.now() - ouvertureChoix.date <= 1000) centrerPoint(ouvertureChoix.centre);
       if (!prete || !ouverture || ouverture.id !== selection || performance.now() - ouverture.date > 1000) return;
       centrer(ouverture.id);
     });
   });
+
+  // Choix ouvert entre parkings superposés : leur marqueur commun au-dessus de la fiche
+  $effect(() => {
+    if (!prete || !choix?.length) {
+      ouvertureChoix = null;
+      return;
+    }
+    const ids = choix;
+    const membres = untrack(() => parkings.filter((p) => ids.includes(p.id)));
+    if (!membres.length) return;
+    const centre: [number, number] = [
+      membres.reduce((s, p) => s + p.lon, 0) / membres.length,
+      membres.reduce((s, p) => s + p.lat, 0) / membres.length,
+    ];
+    tick().then(() => {
+      ouvertureChoix = { centre, date: performance.now() };
+      centrerPoint(centre);
+    });
+  });
+
+  function centrerPoint(centre: [number, number]) {
+    carte?.easeTo({ center: centre, zoom: Math.max(carte.getZoom(), 16), padding: paddingVisible(), duration: 500 });
+  }
 
   // Entrées du parking sélectionné, l'entrée choisie dans la fiche mise en évidence
   $effect(() => {

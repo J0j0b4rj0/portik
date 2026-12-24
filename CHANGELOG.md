@@ -32,6 +32,12 @@ n'apparaît que sur GitHub.
   quand le tarif d'une heure est en cause.
 - Fiche : la source des tarifs sous le tableau, avec la date de mise à jour de sa fiche (« Tarifs selon
   Bordeaux Métropole (fiche mise à jour en mars 2026), à titre indicatif »).
+- Parkings au même endroit (par exemple P3 Belcier, P3 Belcier Arrêt Minute et P4 Belcier, à la gare
+  Saint-Jean) : un seul marqueur avec leur nombre, qui ouvre le choix de son parking avec la hauteur et le
+  tarif de chacun ; sa fiche garde un lien « ← 3 parkings ici » pour revenir au choix. Si leurs hauteurs
+  diffèrent, le marqueur montre l'écart (« 1,85 à 1,88 m ») ; l'étoile y apparaît si l'un d'eux est en
+  favori. Avec « Où je passe », seuls ceux où tu passes comptent : s'il n'en reste qu'un, il a son marqueur
+  habituel. Depuis la Liste, les Favoris ou un lien, sa fiche s'ouvre directement.
 
 ### Technique
 
@@ -45,6 +51,8 @@ n'apparaît que sur GitHub.
   de l'image étirée débordait sur le marqueur et masquait la bulle de tarif.
 - `data/a-verifier-sur-le-terrain.md` : écarts de hauteur et de tarif à vérifier sur place, sans toucher aux
   données.
+- Parkings superposés regroupés à l'affichage seulement, à moins de 10 m les uns des autres
+  (`src/lib/superposes.ts`, testé dans `tests/superposes.test.ts`) : ni déplacés ni fusionnés dans les données.
 
 ## [0.5.0] - 2026-12-23
 

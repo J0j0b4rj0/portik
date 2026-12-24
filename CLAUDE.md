@@ -86,6 +86,10 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   hauteur, tarif bleu, autres tarifs, puis nom. La bulle bleue doit être entière à l'écran.
 - **Tri « moins cher (1 h) » de la Liste** : favoris en tête ; avec véhicule, où je passe, puis hauteur inconnue,
   puis trop bas ; dans chaque groupe par prix, tarifs inconnus ou douteux en fin de groupe.
+- **Parkings superposés** (`src/lib/superposes.ts`) : à moins de 10 m, un seul marqueur à l'affichage, jamais
+  déplacés ni fusionnés dans les données. Hauteur « 1,85 à 1,88 m » s'ils diffèrent, étoile si l'un est favori,
+  seuls ceux affichés comptent (« Où je passe ») ; un seul restant : marqueur normal. Appui : choix du parking ;
+  depuis la Liste, les Favoris ou un lien, la fiche s'ouvre directement.
 - **Jamais d'exception en dur pour un parking** : passer par les données (OSM, corrigé sur place par
   l'utilisateur) ou par ses corrections.
 

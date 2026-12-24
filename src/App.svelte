@@ -11,6 +11,7 @@
   import EcranCorrections from './components/EcranCorrections.svelte';
   import EcranFavoris from './components/EcranFavoris.svelte';
   import EcranSauvegarde from './components/EcranSauvegarde.svelte';
+  import ChoixSuperposes from './components/ChoixSuperposes.svelte';
   import { chargerDernierExport } from './lib/sauvegarde.svelte.ts';
   import { appliquerCorrections } from './lib/corrections.ts';
   import { chargerCorrections, correctionDe, corrections, masquer, reconcilierCorrections } from './lib/corrections.svelte.ts';
@@ -48,6 +49,10 @@
    */
   const etatsEnDirect = $derived(etatsFrais(etats));
   let selection = $state<string | null>(null);
+  /** Parkings superposés dont on choisit un (appui sur leur marqueur commun) */
+  let choix = $state<string[] | null>(null);
+  /** Fiche ouverte depuis ce choix : un lien permet d'y revenir */
+  let retourChoix = $state<string[] | null>(null);
   /** Cran de la fiche du parking : mi-hauteur à l'ouverture, réduit quand on bouge la carte */
   let cranFiche = $state<'reduit' | 'mi' | 'plein'>('mi');
   let hauteurFeuille = $state(0);
@@ -69,6 +74,8 @@
   const vehiculeMm = $derived(hauteurActiveMm());
   const vehiculeNom = $derived(vehiculeActif()?.nom ?? null);
   const choisi = $derived(parkings.find((p) => p.id === selection) ?? null);
+  /** Parkings du choix encore présents dans les données */
+  const parkingsChoix = $derived(choix ? parkings.filter((p) => choix!.includes(p.id)) : []);
   /** Verdict par l'entrée retenue dans la fiche (celle que montre la carte) */
   const verdictChoisi = $derived(
     choisi ? evaluerAcces(choisi, vehiculeMm, entreeChoisie.parkingId === choisi.id ? entreeChoisie.libelle : null) : null,
@@ -78,16 +85,44 @@
   /** Parkings dessinés sur la carte, null : tous */
   const idsAffiches = $derived(resultatFiltre.actif ? new Set(resultatFiltre.affiches.map((p) => p.id)) : null);
 
+  /** Ouvre la fiche d'un parking (ou ferme la fiche) : depuis la carte, la liste, les favoris, un lien */
   function selectionner(id: string | null) {
     if (id) ouvrirParking(id);
     selection = id;
+    choix = null;
+    retourChoix = null;
     repere = null;
     if (id) cranFiche = 'mi';
   }
 
+  /** Appui sur le marqueur de parkings superposés : la fiche du bas propose de choisir */
+  function proposerChoix(ids: string[]) {
+    selectionner(null);
+    choix = ids;
+    cranFiche = 'mi';
+  }
+
+  /** Parking choisi parmi les superposés : sa fiche, avec un lien pour revenir au choix */
+  function choisirSuperpose(id: string) {
+    const ids = choix;
+    selectionner(id);
+    retourChoix = ids;
+  }
+
+  function revenirAuChoix() {
+    const ids = retourChoix;
+    if (ids) proposerChoix(ids);
+  }
+
+  function fermerFiche() {
+    selection = null;
+    choix = null;
+    retourChoix = null;
+  }
+
   /** La carte bouge sous les doigts de l'utilisateur : la fiche se replie pour la dégager */
   function carteDeplacee() {
-    if (selection && cranFiche !== 'reduit') cranFiche = 'reduit';
+    if ((selection || choix) && cranFiche !== 'reduit') cranFiche = 'reduit';
   }
 
   async function charger() {
@@ -173,6 +208,8 @@
     {vehiculeMm}
     margeBas={hauteurFeuille}
     onselect={selectionner}
+    onchoix={proposerChoix}
+    {choix}
     ondeplacement={carteDeplacee}
   />
 
@@ -226,7 +263,7 @@
     </div>
   {/if}
 
-  {#if vue === 'carte' && vehiculeMm != null && !choisi}
+  {#if vue === 'carte' && vehiculeMm != null && !choisi && !parkingsChoix.length}
     <ul class="legende" aria-label="Légende">
       <li><span style:background={COULEURS.vert}></span>ça passe</li>
       <li><span style:background={COULEURS.orange}></span>moins de 10 cm</li>
@@ -245,8 +282,8 @@
 </main>
 
 <BottomSheet
-  ouvert={!!choisi && vue === 'carte'}
-  onclose={() => (selection = null)}
+  ouvert={(!!choisi || parkingsChoix.length > 0) && vue === 'carte'}
+  onclose={fermerFiche}
   bind:cran={cranFiche}
   bind:hauteurVisible={hauteurFeuille}
 >
@@ -261,6 +298,10 @@
           </span>
           {#if etatsEnDirect[choisi.id]}<PlacesDirect etat={etatsEnDirect[choisi.id]} capacite={choisi.capacite} />{/if}
           <span class="type">{LIBELLES_TYPE[choisi.type]}</span>
+          <!-- Ouvert depuis le choix entre parkings superposés : on y revient sans agrandir la fiche -->
+          {#if retourChoix}
+            <button class="retour-choix" onclick={revenirAuChoix}>← {retourChoix.length} parkings ici</button>
+          {/if}
         </div>
       </div>
       {@const favori = idsFavoris.has(choisi.id)}
@@ -274,6 +315,10 @@
       >
         {favori ? '⭐' : '☆'}
       </button>
+    {:else if parkingsChoix.length}
+      <div class="titre">
+        <h2>{parkingsChoix.length} parkings à cet endroit</h2>
+      </div>
     {/if}
   {/snippet}
   {#if choisi}
@@ -284,9 +329,11 @@
       {vehiculeMm}
       {vehiculeNom}
       correction={correctionDe(choisi.id)}
-      onmasque={() => (selection = null)}
+      onmasque={fermerFiche}
       onagrandir={() => (cranFiche = 'plein')}
     />
+  {:else if parkingsChoix.length}
+    <ChoixSuperposes parkings={parkingsChoix} {vehiculeMm} favoris={idsFavoris} onselect={choisirSuperpose} />
   {/if}
 </BottomSheet>
 
@@ -413,6 +460,16 @@
   .titre .type {
     font-size: 13px;
     color: var(--texte-doux);
+  }
+  .retour-choix {
+    margin: -6px 0;
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--bleu);
+    cursor: pointer;
   }
   .onglets {
     position: fixed;
