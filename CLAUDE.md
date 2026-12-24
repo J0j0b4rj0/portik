@@ -23,6 +23,7 @@ npm run check   # types
 npm test        # tests unitaires
 npm run build   # build de production dans dist/
 npm run icons   # régénère public/icons/* et public/favicon.ico
+npm run captures   # refait les captures du README (docs/captures/), Chrome requis
 npm run data:parkings          # parkings Bordeaux (Bordeaux Métropole + Overpass)
 npm run data:voitures -- --hors-ligne   # refusionne le CSV de compléments, sans réseau
 ```

@@ -59,8 +59,9 @@ donne une version mineure, chaque correction seule une version corrective.
 1. Dans `CHANGELOG.md`, renommer `## [Non publié]` en `## [x.y.z] - AAAA-MM-JJ`, ajouter une nouvelle section
    `## [Non publié]` vide au-dessus et mettre à jour les liens de comparaison en bas du fichier.
 2. Mettre la même version dans `package.json` : `npm version x.y.z --no-git-tag-version`.
-3. Commiter : `chore(release): x.y.z`.
-4. Créer le tag annoté et pousser :
+3. Refaire les captures du README si l'interface a changé : `npm run captures`, puis les regarder.
+4. Commiter : `chore(release): x.y.z`.
+5. Créer le tag annoté et pousser :
    ```sh
    git tag -a vx.y.z -m "Portik x.y.z"
    git push origin main vx.y.z

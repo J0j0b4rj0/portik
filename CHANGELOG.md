@@ -60,6 +60,8 @@ n'apparaît que sur GitHub.
   tarifs et les noms, qui les évitent.
 - `data/a-verifier-sur-le-terrain.md` : écarts de hauteur et de tarif à vérifier sur place, sans toucher aux
   données.
+- Captures d'écran dans le README (`docs/captures/`), refaites par `npm run captures` (`scripts/captures.ts`) avec
+  un véhicule d'exemple et un profil vide.
 - Parkings superposés regroupés à l'affichage seulement, à moins de 10 m les uns des autres
   (`src/lib/superposes.ts`, testé dans `tests/superposes.test.ts`) : ni déplacés ni fusionnés dans les données.
 

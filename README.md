@@ -6,6 +6,30 @@
 
 Trouve un parking où ta voiture passe : hauteur, tarifs, places dispo. Open data, open source.
 
+<table>
+  <tr>
+    <td align="center" valign="top" width="25%">
+      <img src="docs/captures/carte.webp" width="180" alt="Carte du centre de Bordeaux : sous chaque parking, sa hauteur maximale dans une pastille verte, orange ou rouge selon le véhicule, et son tarif d'une heure dans une pastille bleue, le moins cher en bleu plein."><br>
+      <sub>Carte : hauteur et tarif</sub>
+    </td>
+    <td align="center" valign="top" width="25%">
+      <img src="docs/captures/fiche.webp" width="180" alt="Fiche du parking Camille Jullian, 1,90 m : « Ça passe de justesse » pour un Renault Kangoo de 1,83 m, avec le bouton « Y aller » vers l'entrée."><br>
+      <sub>Une fiche, avec « Y aller »</sub>
+    </td>
+    <td align="center" valign="top" width="25%">
+      <img src="docs/captures/liste.webp" width="180" alt="Liste des parkings triée du moins cher au plus cher pour une heure, avec à droite de chacun sa hauteur et son tarif."><br>
+      <sub>La Liste, du moins cher (1 h)</sub>
+    </td>
+    <td align="center" valign="top" width="25%">
+      <img src="docs/captures/garage.webp" width="180" alt="Écran « Mon garage » avec un Renault Kangoo de 1,83 m et le bouton « Ajouter un véhicule »."><br>
+      <sub>Le garage</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Véhicule d'exemple : Renault Kangoo, 1,83 m. Fond de carte : OpenFreeMap, © OpenMapTiles, © contributeurs
+OpenStreetMap.</sub>
+
 Portik est une application web installable (PWA) pour Android et iOS. Tu choisis ta voiture, Portik connaît sa
 hauteur (accessoires de toit compris) et colore les parkings :
 
@@ -111,14 +135,25 @@ L'écran de chargement est écrit directement dans `index.html`, pour s'afficher
 prendre le relais de l'écran de lancement d'Android (même fond, logo centré), puis disparaître en fondu.
 Les couleurs (`theme_color`, `background_color`) sont définies une seule fois dans `vite.config.ts`.
 
+### Captures d'écran
+
+```sh
+npm run captures       # refait docs/captures/*.webp (Chrome ou Chromium requis, variable CHROME pour son chemin)
+```
+
+Le script (`scripts/captures.ts`) lance l'appli sur un serveur de développement, dans un Chrome sans interface
+au format téléphone et avec un profil vide : un véhicule d'exemple, ni favori ni position. Les images restent
+dans `docs/`, hors de l'appli : ni embarquées dans le build, ni téléchargées par les utilisateurs.
+
 ### Structure
 
 ```
 .github/workflows/   déploiement GitHub Pages (à chaque push + rafraîchissement hebdomadaire des données)
 assets/              logos sources
 data/                export Wikidata des véhicules
+docs/captures/       captures d'écran du README (npm run captures)
 public/              fichiers servis tels quels (icônes, données générées)
-scripts/             génération des icônes et des données (exécutés en CI)
+scripts/             génération des icônes, des données (exécutés en CI) et des captures
 src/lib/             logique sans interface (modèle, hauteurs, sources en direct)
 src/components/      composants Svelte (carte, bottom sheet, liste…)
 tests/               tests unitaires

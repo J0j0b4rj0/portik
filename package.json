@@ -13,6 +13,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "icons": "node scripts/icons.mjs",
+    "captures": "node scripts/captures.ts",
     "data:parkings": "node scripts/parkings/index.ts",
     "release:notes": "node scripts/release-notes.ts",
     "data:voitures": "node scripts/fetch-cars.ts"

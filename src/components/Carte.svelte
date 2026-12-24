@@ -313,6 +313,9 @@
       dragRotate: false,
     });
     carte = c;
+    // Carte accessible au script des captures du README (scripts/captures.ts), en développement seulement :
+    // absente du build de production
+    if (import.meta.env.DEV) (window as unknown as { __carte?: CarteML }).__carte = c;
     c.touchZoomRotate.disableRotation();
     // Attribution : affichée par notre propre mention en français (voir plus bas),
     // celle du style OpenFreeMap étant en anglais et sur plusieurs lignes.
