@@ -37,6 +37,9 @@ n'apparaît que sur GitHub.
   non plus dans celle du P4 Belcier : une entrée qui porte un nom va au parking que ce nom désigne. Les arrêts
   minute 1 et 2 de la gare et deux entrées de Bourse-Jaurès retrouvent aussi leur parking ; l'arrêt minute P2
   Sud connaît ainsi la hauteur de son entrée (1,80 m selon OpenStreetMap).
+- Fiche : quand la hauteur du parking est inconnue mais que celle de l'entrée est connue, le bloc « Hauteur
+  max » l'affiche en gros (« 1,80 m à l’entrée ») au lieu de « inconnue », comme la pastille et le verdict.
+  Le verdict ne change pas : un véhicule plus bas que l'entrée reste en « hauteur inconnue ».
 
 ### Technique
 

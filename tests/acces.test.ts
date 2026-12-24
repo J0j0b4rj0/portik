@@ -101,11 +101,35 @@ describe('evaluerAcces : hauteur du parking inconnue (Bourse-Jaurès)', () => {
     expect(v.statut).toBe('gris');
     expect(v.limiteMm).toBeNull();
     expect(v.notes).toEqual([]);
+    // En gros, la hauteur de l'entrée, mais le verdict reste gris
     expect(hauteurFiche(bourse, v)).toEqual({
-      valeur: 'inconnue',
-      inconnue: true,
+      valeur: '2,65 m à l’entrée',
+      inconnue: false,
       detail: ['Parking : non renseignée', 'Entrée Bourse-Jaurès : 2,65 m selon OpenStreetMap'],
     });
+  });
+
+  it('arrêt minute P2 Sud : « 1,80 m à l’entrée » en gros, comme la pastille', () => {
+    const p2 = parking(null, [entree('Arrêt minute 2', 1.8)]);
+    const v = evaluerAcces(p2, TRAVELLER);
+    expect(v.statut).toBe('rouge');
+    expect(hauteurAffichee(p2, v)).toBe('1,80 m');
+    expect(hauteurFiche(p2, v)).toEqual({
+      valeur: '1,80 m à l’entrée',
+      inconnue: false,
+      detail: ['Parking : non renseignée', 'Entrée Arrêt minute 2 : 1,80 m selon OpenStreetMap'],
+    });
+    // Plusieurs entrées connues : celle de la pastille, c'est-à-dire l'entrée retenue
+    const deux = parking(null, [entree('Nord', 2.1), entree('Sud', 1.8)]);
+    const v2 = evaluerAcces(deux, 2200);
+    expect(hauteurAffichee(deux, v2)).toBe('2,10 m');
+    expect(hauteurFiche(deux, v2).valeur).toBe('2,10 m à l’entrée');
+    const v3 = evaluerAcces(deux, 2200, 'Sud');
+    expect(hauteurAffichee(deux, v3)).toBe('1,80 m');
+    expect(hauteurFiche(deux, v3).valeur).toBe('1,80 m à l’entrée');
+    // Plus bas que l'entrée : le verdict reste « inconnu »
+    expect(evaluerAcces(p2, 1500).statut).toBe('gris');
+    expect(hauteurFiche(p2, evaluerAcces(p2, 1500)).valeur).toBe('1,80 m à l’entrée');
   });
 
   it('rouge si le véhicule dépasse toutes les entrées, toutes connues', () => {

@@ -167,7 +167,10 @@ export function hauteurAffichee(p: Parking, v: Verdict): string | null {
 }
 
 export interface HauteurFiche {
-  /** En gros : la vraie limite par l'entrée retenue (« 1,80 m », « Sans limite », « inconnue ») */
+  /**
+   * En gros : la vraie limite par l'entrée retenue (« 1,80 m », « Sans limite », « inconnue ») ; parking
+   * inconnu mais entrée connue : « 1,80 m à l’entrée » (le verdict, lui, reste gris sous cette hauteur)
+   */
   valeur: string;
   inconnue: boolean;
   /**
@@ -188,8 +191,8 @@ export function hauteurFiche(p: Parking, acces: VerdictAcces): HauteurFiche {
     const parking = refMm == null ? 'non renseignée' : `${refMm === Infinity ? 'sans limite' : m(refMm)} selon ${source}`;
     const entree = /^entrée\b/i.test(d.libelle) ? d.libelle : `Entrée ${d.libelle}`;
     return {
-      valeur: refMm == null ? 'inconnue' : m(eMm),
-      inconnue: refMm == null,
+      valeur: refMm == null ? `${m(eMm)} à l’entrée` : m(eMm),
+      inconnue: false,
       detail: [`Parking : ${parking}`, `${entree} : ${m(eMm)} selon OpenStreetMap`],
     };
   }
