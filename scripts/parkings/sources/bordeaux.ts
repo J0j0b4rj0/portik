@@ -123,6 +123,7 @@ export function versParking(e: EnregistrementBM): Parking {
     placesPmr: e.np_pmr ?? null,
     gratuit: e.ta_type === 'GRATUIT' ? true : e.ta_type ? false : null,
     tarifs,
+    sourceTarifs: tarifs.length || e.ta_type ? 'bordeaux-metropole' : null,
     abonnementMois: positif(e.ta_resmoi),
     dureeMax: null,
     exploitant: exploitant(e.exploit),

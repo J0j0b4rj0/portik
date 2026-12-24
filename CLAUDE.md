@@ -43,6 +43,8 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
 - `public/data/voitures.json` : catalogue servi à l'appli = Wikidata + compléments (la hauteur la plus grande
   l'emporte), produit par `scripts/voitures/` à chaque déploiement.
 - `assets/` : logos sources (`Portik.png` logo complet, `Portik_icone.png` « P » simple).
+- `data/a-verifier-sur-le-terrain.md` : écarts de hauteur ou de tarif signalés par l'utilisateur, à vérifier sur
+  place. On n'en tire jamais de correction des données.
 
 ## Règles du verdict et des données
 
@@ -71,6 +73,19 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   parc relais reste visible, sans additionner la capacité ; les références de la fiche absorbée suivent, pour
   que favoris et corrections du téléphone la retrouvent (`src/lib/empreinte.ts`). Chaque fusion est écrite dans
   le journal de génération : montrer la liste à l'utilisateur avant d'élargir la règle.
+- **Tarif d'une heure** (`src/lib/tarif.ts`, `tests/tarif.test.ts`) : « 2,40 €/h », « Gratuit », « 1 h gratuite »
+  (« 2 h gratuites »…), « 4,50 € forfait » (même prix de 15 min à 10 h). Inconnu : pas de bulle, jamais
+  « Gratuit ». Incohérences cherchées à la génération (prix qui baisse quand la durée augmente, « Nuit » à part ;
+  gratuit contredit par les prix ; payant à 0 € partout, sauf si le texte de la source dit que le parking
+  lui-même est gratuit, `confirmeGratuite`), jamais corrigées : ce contrôle passe avant « tout à 0 € = Gratuit ». La fiche marque le plus petit nombre de lignes qui explique l'incohérence ; la bulle
+  disparaît dès que le tarif 1 h fait partie d'une paire incohérente (règle prudente).
+- **Le moins cher** (bulle bleue, jamais une couleur de verdict) : parmi les parkings dont le marqueur est
+  entier dans la partie vraiment visible de la carte (hors bandeau du véhicule et fiche du bas), où le véhicule
+  passe (vert, orange ; sans véhicule : tous). Tarif inconnu ou douteux, ou réservé à la clientèle : jamais.
+  Ex æquo : tous, au plus 3, les plus proches du centre de la partie visible. Priorité quand la place manque :
+  hauteur, tarif bleu, autres tarifs, puis nom. La bulle bleue doit être entière à l'écran.
+- **Tri « moins cher (1 h) » de la Liste** : favoris en tête ; avec véhicule, où je passe, puis hauteur inconnue,
+  puis trop bas ; dans chaque groupe par prix, tarifs inconnus ou douteux en fin de groupe.
 - **Jamais d'exception en dur pour un parking** : passer par les données (OSM, corrigé sur place par
   l'utilisateur) ou par ses corrections.
 

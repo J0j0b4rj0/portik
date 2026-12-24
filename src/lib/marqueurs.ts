@@ -100,25 +100,29 @@ export function dessinerEtoile(): ImageData {
   return g.getImageData(0, 0, t, t);
 }
 
-/**
- * Pastille de hauteur : fond blanc, bordure épaisse à la couleur du statut.
- * Image « étirable » : MapLibre l'agrandit autour du texte (icon-text-fit)
- * sans déformer les coins ni la bordure.
- */
-export function dessinerPastille(statut: Statut): {
+/** Bleu de l'appli (var(--bleu)) : bulle du tarif le moins cher, jamais une couleur de verdict */
+export const BLEU_MOINS_CHER = '#0147d4';
+
+type ImageEtirable = {
   image: ImageData;
   options: { pixelRatio: number; stretchX: [number, number][]; stretchY: [number, number][]; content: [number, number, number, number] };
-} {
-  const r = 9 * RATIO; // rayon des coins
-  const b = 3 * RATIO; // épaisseur de bordure
+};
+
+/**
+ * Bulle arrondie, image « étirable » : MapLibre l'agrandit autour du texte (icon-text-fit)
+ * sans déformer les coins ni la bordure. Rayon et épaisseur en pixels CSS.
+ */
+function dessinerBulle(fond: string, bordure: string, rayon: number, epaisseur: number): ImageEtirable {
+  const r = rayon * RATIO;
+  const b = epaisseur * RATIO;
   const t = 2 * r + 2 * RATIO; // taille minimale de l'image
   const g = canvas(t, t);
   g.beginPath();
   g.roundRect(b / 2, b / 2, t - b, t - b, r - b / 2);
-  g.fillStyle = '#fff';
+  g.fillStyle = fond;
   g.fill();
   g.lineWidth = b;
-  g.strokeStyle = COULEURS[statut];
+  g.strokeStyle = bordure;
   g.stroke();
   return {
     image: g.getImageData(0, 0, t, t),
@@ -129,4 +133,17 @@ export function dessinerPastille(statut: Statut): {
       content: [b, b, t - b, t - b],
     },
   };
+}
+
+/** Pastille de hauteur : fond blanc, bordure épaisse à la couleur du statut */
+export function dessinerPastille(statut: Statut): ImageEtirable {
+  return dessinerBulle('#fff', COULEURS[statut], 9, 3);
+}
+
+/**
+ * Bulle du tarif, plus discrète que la hauteur : gris neutre, fine bordure ; en bleu de l'appli,
+ * bordée de blanc, pour le moins cher des parkings visibles
+ */
+export function dessinerBulleTarif(moinsCher: boolean): ImageEtirable {
+  return moinsCher ? dessinerBulle(BLEU_MOINS_CHER, '#fff', 7, 1.5) : dessinerBulle('#f2f4f8', '#aab3c0', 7, 1);
 }

@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { EtatDirect, Parking } from '../lib/model.ts';
   import { hauteurReference } from '../lib/hauteur.ts';
-  import { formatDate, formatPrix, LIBELLES_SOURCE, LIBELLES_TYPE } from '../lib/format.ts';
+  import { formatDate, LIBELLES_SOURCE, LIBELLES_TYPE } from '../lib/format.ts';
+  import { comparerMoinsCher, resumeTarif, type ElementTriPrix, type ResumeTarif } from '../lib/tarif.ts';
   import { formatMarge, RANG_STATUT, tresRisque } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee, type VerdictAcces } from '../lib/acces.ts';
   import { COULEURS } from '../lib/marqueurs.ts';
@@ -22,7 +23,7 @@
   let { parkings, etats, vehiculeMm, favoris, onselect }: Props = $props();
 
   let recherche = $state('');
-  let triChoisi = $state<'passe' | 'nom' | 'libres' | 'hauteur'>('passe');
+  let triChoisi = $state<'passe' | 'nom' | 'libres' | 'hauteur' | 'prix'>('passe');
   /** « Ça passe d'abord » n'a de sens qu'avec un véhicule : sinon, tri par nom */
   const tri = $derived(triChoisi === 'passe' && vehiculeMm == null ? 'nom' : triChoisi);
   let seulementHauteur = $state(false);
@@ -31,6 +32,8 @@
   /** Verdict par la meilleure entrée de chaque parking */
   const verdicts = $derived(new Map<string, VerdictAcces>(parkings.map((p) => [p.id, evaluerAcces(p, vehiculeMm)])));
   const avecVehicule = $derived(vehiculeMm != null);
+  /** Tarif d'une heure, même calcul et mêmes textes que la bulle de la carte */
+  const tarifs = $derived(new Map<string, ResumeTarif | null>(parkings.map((p) => [p.id, resumeTarif(p)])));
 
   const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -57,6 +60,13 @@
           (cle(b).margeMm ?? 0) - (cle(a).margeMm ?? 0) ||
           a.nom.localeCompare(b.nom, 'fr'),
       );
+    } else if (tri === 'prix') {
+      // Moins cher (1 h) : où je passe, hauteur inconnue, trop bas ; chaque groupe par prix
+      const element = (p: Parking): ElementTriPrix => {
+        const v = verdicts.get(p.id)!;
+        return { nom: p.nom, tarif: tarifs.get(p.id) ?? null, statut: v.statut, margeMm: v.margeMm };
+      };
+      l = [...l].sort((a, b) => comparerMoinsCher(element(a), element(b)));
     } else if (tri === 'libres') l = [...l].sort((a, b) => (etats[b.id]?.libres ?? -1) - (etats[a.id]?.libres ?? -1));
     else if (tri === 'hauteur')
       l = [...l].sort((a, b) => (hauteurReference(b.hauteur) ?? -1) - (hauteurReference(a.hauteur) ?? -1));
@@ -64,7 +74,6 @@
     return favorisEnTete(l, favoris);
   });
 
-  const tarifHeure = (p: Parking) => p.tarifs?.find((t) => t.libelle === '1 h');
   const dateDonnee = (p: Parking) =>
     p.sources.map((s) => s.date).filter(Boolean).sort().at(-1) ?? null;
 </script>
@@ -80,6 +89,7 @@
           <option value="nom">nom</option>
           <option value="libres">places libres</option>
           <option value="hauteur">hauteur</option>
+          <option value="prix">moins cher (1 h)</option>
         </select>
       </label>
       {#if avecVehicule}
@@ -113,7 +123,7 @@
   <ul>
     {#each liste as p (p.id)}
       {@const e = etats[p.id]}
-      {@const t = tarifHeure(p)}
+      {@const t = tarifs.get(p.id)}
       {@const v = verdicts.get(p.id)!}
       <li>
         <button onclick={() => onselect(p.id)}>
@@ -136,7 +146,8 @@
           <div class="details">
             <span>{LIBELLES_TYPE[p.type]}</span>
             {#if e}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
-            {#if p.gratuit}<span>gratuit</span>{:else if t}<span>{formatPrix(t.prix)} / h</span>{/if}
+            {#if t}<span class="tarif">{t.texte}</span>{:else if p.tarifsAVerifier}<span class="doux">tarif à vérifier</span>{/if}
+            {#if p.clientele}<span class="doux">réservé à la clientèle</span>{/if}
             {#if p.dureeMax}<span>max {p.dureeMax}</span>{/if}
           </div>
           <div class="source">
@@ -273,6 +284,19 @@
     gap: 4px 12px;
     margin-top: 2px;
     font-size: 14px;
+  }
+  /* Tarif d'une heure : même bulle neutre que sur la carte */
+  .tarif {
+    padding: 0 6px;
+    border: 1px solid #aab3c0;
+    border-radius: 7px;
+    background: #f2f4f8;
+    color: #3d4757;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .doux {
+    color: var(--texte-doux);
   }
   .source {
     margin-top: 2px;

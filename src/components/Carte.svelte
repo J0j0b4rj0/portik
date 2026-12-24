@@ -25,7 +25,8 @@
   import { formatHauteur } from '../lib/hauteur.ts';
   import { position } from '../lib/position.svelte.ts';
   import { entreeChoisie } from '../lib/entree.svelte.ts';
-  import { dessinerEtoile, dessinerMarqueur, dessinerPastille, COULEURS, type Statut } from '../lib/marqueurs.ts';
+  import { dessinerBulleTarif, dessinerEtoile, dessinerMarqueur, dessinerPastille, COULEURS, type Statut } from '../lib/marqueurs.ts';
+  import { moinsChers, peutEtreMoinsCher, resumeTarif, type CandidatPrix } from '../lib/tarif.ts';
 
   interface Props {
     parkings: Parking[];
@@ -64,8 +65,47 @@
    * confondent avec son marqueur, que le point bleu de l'entrée choisie recouvrirait
    */
   const ZOOM_ENTREES = 15;
+  /**
+   * Bulles de tarif à partir de ce zoom. Entre PASTILLES_ZOOM_MIN et lui, seul le moins cher des
+   * parkings visibles montre son tarif (en bleu) : tous les tarifs y feraient du bruit.
+   */
+  const TARIFS_ZOOM_MIN = 15;
+  /** Texte des bulles de tarif (px) */
+  const TAILLE_TARIF = 11.5;
+  /** Position du texte de la bulle de tarif (em) : à droite du marqueur, un peu au-dessus de son centre */
+  const DECALAGE_TARIF: [number, number] = [2.3, -0.25];
+  /** Marge de la bulle autour de son texte (px), à gauche et à droite */
+  const MARGE_TEXTE_TARIF = 6;
   /** Hors bulles : seuls les parkings individuels */
   const INDIVIDUELS: ['!', ['has', string]] = ['!', ['has', 'point_count']];
+  const AVEC_TARIF: ExpressionSpecification = ['!=', ['get', 'tarif'], ''];
+  /** Tarifs neutres : tous sauf les moins chers, dessinés à part en bleu */
+  const filtreTarifs = (ids: string[]): FilterSpecification => [
+    'all',
+    INDIVIDUELS,
+    AVEC_TARIF,
+    ['!', ['in', ['get', 'id'], ['literal', ids]]],
+  ];
+  const filtreMoinsChers = (ids: string[]): FilterSpecification => [
+    'all',
+    INDIVIDUELS,
+    AVEC_TARIF,
+    ['in', ['get', 'id'], ['literal', ids]],
+  ];
+
+  /** Parking qui peut être le moins cher (tarif sûr, le véhicule y passe…), avec son prix d'une heure */
+  interface Eligible {
+    id: string;
+    lon: number;
+    lat: number;
+    prixHeure: number;
+    /** Texte de sa bulle, pour savoir si elle tient entière à l'écran */
+    texte: string;
+  }
+  /** Candidats au « moins cher » parmi les parkings dessinés, recalculés avec les données */
+  let eligibles: Eligible[] = [];
+  /** Parkings dont le tarif est mis en valeur (bleu) */
+  let moinsChersActuels: string[] = [];
   /** Couches qui redessinent le parking sélectionné au-dessus des autres, avec leur filtre d'origine */
   const COUCHES_CHOISI = new Map<string, FilterSpecification>();
   /** Couches du parking ouvert alors que le filtre le masque, dessiné à part (source « isole ») */
@@ -82,13 +122,21 @@
    */
   const isole = () => (selection && affiches && !affiches.has(selection) ? parkings.filter((p) => p.id === selection) : []);
 
-  function geojson(liste: Parking[], vehicule: number | null, fav: Set<string>): FeatureCollection {
+  /**
+   * @param candidats reçoit les parkings qui peuvent être mis en valeur comme le moins cher :
+   *   tarif d'une heure sûr, pas réservé à la clientèle, et le véhicule y passe (sans véhicule : tous)
+   */
+  function geojson(liste: Parking[], vehicule: number | null, fav: Set<string>, candidats?: Eligible[]): FeatureCollection {
     return {
       type: 'FeatureCollection',
       features: liste.map((p) => {
         // Parking ouvert : verdict par l'entrée choisie dans la fiche ; les autres, par leur meilleure entrée
         const choisie = p.id === selection && entreeChoisie.parkingId === p.id ? entreeChoisie.libelle : null;
         const v = evaluerAcces(p, vehicule, choisie);
+        const tarif = resumeTarif(p);
+        const passe = vehicule == null ? null : v.statut === 'vert' || v.statut === 'orange';
+        if (candidats && tarif && peutEtreMoinsCher(p, tarif, passe))
+          candidats.push({ id: p.id, lon: p.lon, lat: p.lat, prixHeure: tarif.prixHeure, texte: tarif.texte });
         return {
           type: 'Feature',
           id: p.id,
@@ -100,6 +148,9 @@
             hauteur: hauteurAffichee(p, v) ?? '',
             rang: RANG_STATUT[v.statut],
             favori: fav.has(p.id) ? 1 : 0,
+            tarif: tarif?.texte ?? '',
+            // Les moins chers placés d'abord quand la place manque
+            prixHeure: tarif?.prixHeure ?? 999,
           },
         };
       }),
@@ -160,6 +211,10 @@
         c.addImage(`pastille-${s}`, image, options);
       }
       c.addImage('etoile', dessinerEtoile(), { pixelRatio: 2 });
+      for (const [nom, moinsCher] of [['tarif', false], ['tarif-moins-cher', true]] as const) {
+        const { image, options } = dessinerBulleTarif(moinsCher);
+        c.addImage(nom, image, options);
+      }
       c.addSource('parkings', {
         type: 'geojson',
         data: geojson(dessines(), vehiculeMm, favoris),
@@ -262,6 +317,36 @@
         },
       };
       c.addLayer(etoiles);
+      // Bulles du tarif d'une heure, à droite du marqueur : plus petites que la hauteur, d'un gris
+      // neutre (jamais les couleurs du verdict), en bleu pour le moins cher des parkings visibles.
+      // Ordre de placement quand la place manque (couche la plus haute placée d'abord) : hauteur,
+      // tarif en bleu, autres tarifs (les moins chers d'abord), puis nom.
+      const coucheTarifs = (id: string, moinsCher: boolean): SymbolLayerSpecification => ({
+        id,
+        type: 'symbol',
+        source: 'parkings',
+        minzoom: moinsCher ? PASTILLES_ZOOM_MIN : TARIFS_ZOOM_MIN,
+        filter: moinsCher ? filtreMoinsChers([]) : filtreTarifs([]),
+        layout: {
+          'symbol-sort-key': ['get', 'prixHeure'],
+          'text-field': ['get', 'tarif'],
+          'text-font': [moinsCher ? 'Noto Sans Bold' : 'Noto Sans Regular'],
+          'text-size': TAILLE_TARIF,
+          'text-anchor': 'left',
+          // À droite du marqueur, un peu au-dessus de son centre : plus bas, la bulle toucherait la pastille de
+          // hauteur du même parking et serait masquée ; assez loin pour laisser l'étoile d'un favori dégagée
+          'text-offset': DECALAGE_TARIF,
+          'text-padding': 1,
+          'icon-image': moinsCher ? 'tarif-moins-cher' : 'tarif',
+          'icon-text-fit': 'both',
+          'icon-text-fit-padding': [1, MARGE_TEXTE_TARIF, 1, MARGE_TEXTE_TARIF],
+        },
+        paint: { 'text-color': moinsCher ? '#fff' : '#3d4757' },
+      });
+      const tarifs = coucheTarifs('tarifs', false);
+      const tarifsMoinsChers = coucheTarifs('tarifs-moins-chers', true);
+      c.addLayer(tarifs);
+      c.addLayer(tarifsMoinsChers);
       // Pastilles de hauteur, collées sous le marqueur : fond blanc, bordure épaisse à
       // la couleur du statut, texte gras. Dessinées par-dessus les marqueurs pour rester
       // lisibles ; elles ne se chevauchent pas entre elles, et celles des parkings où
@@ -279,10 +364,13 @@
           'text-size': 13,
           'text-anchor': 'top',
           'text-offset': [0, 1.15],
-          'text-padding': 1,
+          // La place réservée est celle du texte, élargie de la bordure de la pastille : celle de
+          // l'image étirée déborde sur le marqueur et masquait la bulle de tarif du même parking
+          'text-padding': 5,
           'icon-image': ['concat', 'pastille-', ['get', 'statut']],
           'icon-text-fit': 'both',
           'icon-text-fit-padding': [3, 7, 2, 7],
+          'icon-ignore-placement': true,
         },
         paint: { 'text-color': '#1c2433' },
       };
@@ -377,9 +465,19 @@
         filter: choisie,
         paint: { 'circle-radius': 9, 'circle-color': BLEU_ENTREE, 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' },
       });
+      auDessus(tarifs, { 'text-allow-overlap': true, 'icon-allow-overlap': true });
+      auDessus(tarifsMoinsChers, { 'text-allow-overlap': true, 'icon-allow-overlap': true });
       auDessus(pastilles, { 'text-allow-overlap': true, 'icon-allow-overlap': true });
       auDessus(noms, { 'text-allow-overlap': true });
-      const cliquables = ['parkings', 'etoiles', 'pastilles', ...COUCHES_CHOISI.keys(), ...COUCHES_ISOLE];
+      const cliquables = [
+        'parkings',
+        'etoiles',
+        'tarifs',
+        'tarifs-moins-chers',
+        'pastilles',
+        ...COUCHES_CHOISI.keys(),
+        ...COUCHES_ISOLE,
+      ];
       for (const couche of cliquables) {
         c.on('click', couche, (e: MapLayerMouseEvent) => {
           const id = e.features?.[0]?.properties?.id;
@@ -411,14 +509,84 @@
         ouverture = null;
         ondeplacement?.();
       });
+      // Moins cher parmi les parkings visibles : recalculé une fois la carte arrêtée, pas pendant le geste
+      c.on('moveend', majMoinsChers);
+      c.on('resize', majMoinsChers);
       prete = true;
     });
     return () => c.remove();
   });
 
   $effect(() => {
-    if (prete) (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(dessines(), vehiculeMm, favoris));
+    if (!prete) return;
+    const candidats: Eligible[] = [];
+    (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(dessines(), vehiculeMm, favoris, candidats));
+    eligibles = candidats;
+    untrack(majMoinsChers);
   });
+
+  // La fiche change de cran : la partie visible de la carte aussi
+  $effect(() => {
+    void margeBas;
+    untrack(majMoinsChers);
+  });
+
+  /**
+   * Partie de la carte qu'on voit vraiment (pixels) : sous le bandeau du véhicule et le bouton
+   * « Où je passe », au-dessus de la fiche du bas, quel que soit son cran
+   */
+  function zoneVisible() {
+    return { haut: paddingVisible().top, bas: conteneur.clientHeight - margeBas, gauche: 0, droite: conteneur.clientWidth };
+  }
+  /** Demi-côté d'un marqueur (px) */
+  const DEMI_MARQUEUR = 15;
+  let mesure: CanvasRenderingContext2D | null = null;
+  /** Largeur (px) du texte d'une bulle de tarif bleue, en gras */
+  function largeurTexteTarif(texte: string): number {
+    mesure ??= document.createElement('canvas').getContext('2d')!;
+    mesure.font = `700 ${TAILLE_TARIF}px 'Noto Sans', system-ui, sans-serif`;
+    return mesure.measureText(texte).width;
+  }
+  /**
+   * Le marqueur et toute la bulle de tarif, à sa droite, sont dans la partie visible : une bulle
+   * coupée par le bord de l'écran ne peut pas désigner le moins cher
+   */
+  function bulleEntiere(x: number, y: number, texte: string, z: ReturnType<typeof zoneVisible>): boolean {
+    const droite = x + DECALAGE_TARIF[0] * TAILLE_TARIF + largeurTexteTarif(texte) + MARGE_TEXTE_TARIF;
+    return x - DEMI_MARQUEUR >= z.gauche && droite <= z.droite && y - DEMI_MARQUEUR >= z.haut && y + DEMI_MARQUEUR <= z.bas;
+  }
+
+  /**
+   * Met en bleu le tarif du moins cher des parkings visibles (zoom des pastilles et au-delà) ;
+   * ex æquo trop nombreux : les plus proches du centre de la partie visible
+   */
+  function majMoinsChers() {
+    if (!prete || !carte) return;
+    const c = carte;
+    const z = zoneVisible();
+    let ids: string[] = [];
+    if (c.getZoom() >= PASTILLES_ZOOM_MIN && z.bas > z.haut) {
+      const limites = c.getBounds();
+      const candidats: CandidatPrix[] = [];
+      for (const e of eligibles) {
+        if (!limites.contains([e.lon, e.lat])) continue;
+        const { x, y } = c.project([e.lon, e.lat]);
+        if (bulleEntiere(x, y, e.texte, z)) candidats.push({ id: e.id, prixHeure: e.prixHeure, x, y });
+      }
+      ids = moinsChers(candidats, { x: (z.gauche + z.droite) / 2, y: (z.haut + z.bas) / 2 }).sort();
+    }
+    if (ids.length === moinsChersActuels.length && ids.every((id, i) => id === moinsChersActuels[i])) return;
+    moinsChersActuels = ids;
+    for (const [couche, filtre] of [
+      ['tarifs', filtreTarifs(ids)],
+      ['tarifs-moins-chers', filtreMoinsChers(ids)],
+    ] as const) {
+      c.setFilter(couche, filtre);
+      // Copie du parking sélectionné, redessinée par-dessus : même filtre, restreint à lui
+      COUCHES_CHOISI.set(`choisi-${couche}`, filtre);
+      c.setFilter(`choisi-${couche}`, filtreChoisi(filtre, selection));
+    }
+  }
 
   $effect(() => {
     if (prete) (carte!.getSource('isole') as GeoJSONSource).setData(geojson(isole(), vehiculeMm, favoris));

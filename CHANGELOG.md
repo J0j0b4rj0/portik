@@ -11,6 +11,41 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Ajouté
+
+- Le tarif d'une heure s'affiche sur la carte, dans une petite bulle grise à droite du parking : « 2,40 €/h »,
+  « Gratuit », « 1 h gratuite » (ou « 2 h gratuites »), « 4,50 € forfait » pour les parcs relais. La
+  hauteur reste l'info principale : quand la place manque, c'est la bulle du tarif qui disparaît d'abord.
+  Tarif inconnu : pas de bulle, jamais « Gratuit » par défaut.
+- Le moins cher des parkings visibles à l'écran où ton véhicule passe a sa bulle en bleu, dès que les
+  hauteurs s'affichent ; les autres tarifs apparaissent en zoomant un cran de plus. Seule compte la partie
+  de la carte qu'on voit vraiment, hors bandeau du véhicule et fiche du bas. En cas d'égalité, tous les
+  ex æquo sont en bleu, au plus trois : les plus proches du centre. Un tarif inconnu ou à vérifier, ou un
+  parking réservé à la clientèle, n'est jamais mis en avant. Sans véhicule choisi, tous les parkings
+  visibles comptent.
+- Liste : même tarif d'une heure pour chaque parking, et un tri « moins cher (1 h) ». Avec un véhicule,
+  d'abord les parkings où tu passes, puis ceux à hauteur inconnue, puis ceux où tu ne passes pas, chaque
+  groupe du moins cher au plus cher, tarifs inconnus ou à vérifier en fin de groupe. Les favoris restent
+  en tête.
+- Fiche : « Tarif à vérifier » quand les prix publiés se contredisent (par exemple 2 h à 144 € mais 3 h à
+  17,30 €), avec la ligne en cause signalée dans le tableau. Portik ne corrige rien : la bulle disparaît
+  quand le tarif d'une heure est en cause.
+- Fiche : la source des tarifs sous le tableau, avec la date de mise à jour de sa fiche (« Tarifs selon
+  Bordeaux Métropole (fiche mise à jour en mars 2026), à titre indicatif »).
+
+### Technique
+
+- Contrôle des tarifs à la génération des données (`src/lib/tarif.ts`, testé dans `tests/tarif.test.ts`) :
+  un prix qui baisse quand la durée augmente (le tarif « Nuit » mis à part), « gratuit » contredit par les
+  prix, « payant » avec tous les prix à 0 € sans que le texte de la source confirme la gratuité (« parc
+  relais gratuit » : oui ; « 2 heures gratuites », « Abonnement gratuit pour les vélos » : non). Les cas
+  trouvés sont écrits dans le journal de génération.
+- Nouveaux champs des données : `tarifsAVerifier`, `sourceTarifs`, `clientele` (OSM `access=customers`).
+- La pastille de hauteur ne réserve plus sur la carte que la place de son texte et de sa bordure : la zone
+  de l'image étirée débordait sur le marqueur et masquait la bulle de tarif.
+- `data/a-verifier-sur-le-terrain.md` : écarts de hauteur et de tarif à vérifier sur place, sans toucher aux
+  données.
+
 ## [0.5.0] - 2026-12-23
 
 Filtre « Où je passe » sur la carte, verdict entrée par entrée, sorties écartées et doublons réunis.

@@ -8,6 +8,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { DatasetSource, ParkingDataset } from '../../src/lib/model.ts';
 import { fusionner, type Fusion } from './merge.ts';
+import { verifierTarifs } from '../../src/lib/tarif.ts';
 import { telechargerBordeaux, versParking } from './sources/bordeaux.ts';
 import { convertirOSM, telechargerOSM, type Bbox } from './sources/osm.ts';
 
@@ -58,6 +59,11 @@ async function main() {
   ];
   const fusions: Fusion[] = [];
   const parkings = fusionner(officiels, osm, fusions);
+  // Tarifs incohérents dans la source : signalés dans la fiche (« Tarif à vérifier »), jamais corrigés
+  for (const p of parkings) {
+    const v = verifierTarifs(p);
+    if (v) p.tarifsAVerifier = v;
+  }
   const dataset: ParkingDataset = { zone: 'Bordeaux Métropole', genere: maintenant, sources, parkings };
 
   await mkdir(dirname(SORTIE), { recursive: true });
@@ -72,6 +78,14 @@ async function main() {
   console.log(`  ${fusions.length} doublon${fusions.length > 1 ? 's' : ''} fusionné${fusions.length > 1 ? 's' : ''}${fusions.length ? ' :' : ''}`);
   for (const f of fusions)
     console.log(`    « ${f.absorbe.nom} » (${f.absorbe.id}) → « ${f.garde.nom} » (${f.garde.id}), à ${f.distanceM} m`);
+  // Chaque tarif à vérifier, pour repérer une détection bizarre dans le journal
+  const aVerifier = parkings.filter((p) => p.tarifsAVerifier);
+  console.log(`  ${aVerifier.length} tarif${aVerifier.length > 1 ? 's' : ''} à vérifier${aVerifier.length ? ' :' : ''}`);
+  for (const p of aVerifier) {
+    const v = p.tarifsAVerifier!;
+    const lignes = v.lignes.length ? `, ligne${v.lignes.length > 1 ? 's' : ''} ${v.lignes.join(', ')}` : '';
+    console.log(`    « ${p.nom} » (${p.id}) : ${v.raison}${lignes}${v.heure ? ', sans bulle de tarif' : ''}`);
+  }
 }
 
 main().catch((e) => {

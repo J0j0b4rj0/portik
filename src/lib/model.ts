@@ -30,6 +30,20 @@ export interface Tarif {
   prix: number; // €
 }
 
+/**
+ * Incohérence repérée à la génération des données dans les tarifs publiés par la source
+ * (un prix qui baisse quand la durée augmente, « gratuit » contredit par les prix). Rien n'est
+ * corrigé : la fiche affiche « Tarif à vérifier ».
+ */
+export interface TarifsAVerifier {
+  /** Lignes du tableau à marquer : le plus petit nombre de lignes qui explique l'incohérence */
+  lignes: string[];
+  /** Le tarif 1 h est en cause (ou tout le tarif) : pas de bulle, il ne gagne jamais */
+  heure: boolean;
+  /** Explication affichée dans la fiche (« 30 min à 62,00 € mais 1 h à 11,20 € ») */
+  raison: string;
+}
+
 export interface Entree {
   lat: number;
   lon: number;
@@ -75,6 +89,12 @@ export interface Parking {
   placesPmr?: number | null;
   gratuit?: boolean | null;
   tarifs?: Tarif[];
+  /** Source des tarifs et de « gratuit » ; leur date est celle de sa fiche dans `sources` */
+  sourceTarifs?: SourceId | null;
+  /** Tarifs incohérents dans la source, repérés à la génération */
+  tarifsAVerifier?: TarifsAVerifier | null;
+  /** Réservé à la clientèle (OSM access=customers) : jamais mis en avant comme le moins cher */
+  clientele?: boolean;
   abonnementMois?: number | null;
   dureeMax?: string | null;
   horaires?: string | null;

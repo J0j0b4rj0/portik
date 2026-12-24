@@ -13,6 +13,7 @@
   import { evaluerAcces, hauteurFiche } from '../lib/acces.ts';
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
+  import { sourceDesTarifs } from '../lib/tarif.ts';
 
   interface Props {
     parking: Parking;
@@ -41,6 +42,8 @@
   const hf = $derived(hauteurFiche(p, acces));
   /** Total du comptage en direct (« 391 libres / 585 ») quand il diffère de la capacité publiée */
   const comptage = $derived(totalComptageDifferent(p.capacite, etat));
+  /** « Tarifs selon Bordeaux Métropole (fiche mise à jour en mars 2026), à titre indicatif » */
+  const sourceTarifs = $derived(sourceDesTarifs(p));
 </script>
 
 <div class="fiche">
@@ -118,13 +121,21 @@
   </dl>
 
   <h3>Tarifs</h3>
-  {#if p.gratuit}
+  {#if p.tarifsAVerifier}
+    <!-- Incohérence de la source, repérée à la génération : rien n'est corrigé -->
+    <p class="a-verifier">⚠ Tarif à vérifier : {p.tarifsAVerifier.raison}.</p>
+  {/if}
+  {#if p.gratuit && !p.tarifsAVerifier}
     <p>Gratuit</p>
   {:else if p.tarifs?.length}
     <table class="tarifs">
       <tbody>
         {#each p.tarifs as t (t.libelle)}
-          <tr><th>{t.libelle}</th><td>{formatPrix(t.prix)}</td></tr>
+          {@const douteuse = p.tarifsAVerifier?.lignes.includes(t.libelle)}
+          <tr class:douteuse>
+            <th>{t.libelle}{#if douteuse}<span class="marque">⚠ à vérifier</span>{/if}</th>
+            <td>{formatPrix(t.prix)}</td>
+          </tr>
         {/each}
         {#if p.abonnementMois}
           <tr><th>Abonnement mensuel</th><td>{formatPrix(p.abonnementMois)}</td></tr>
@@ -135,6 +146,9 @@
     <p class="doux">Payant, tarifs non publiés.</p>
   {:else}
     <p class="doux">Non renseignés.</p>
+  {/if}
+  {#if sourceTarifs}
+    <p class="source-tarifs">{sourceTarifs}.</p>
   {/if}
 
   {#if p.infos}
@@ -248,6 +262,26 @@
   .tarifs td {
     text-align: right;
     font-variant-numeric: tabular-nums;
+  }
+  .tarifs .douteuse th,
+  .tarifs .douteuse td {
+    color: #a35a00;
+    background: #fff6e5;
+  }
+  .marque {
+    margin-left: 8px;
+    font-size: 13px;
+  }
+  .a-verifier {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fff6e5;
+    color: #a35a00;
+    font-size: 14px;
+  }
+  .source-tarifs {
+    color: var(--texte-doux);
+    font-size: 12px;
   }
   p {
     margin: 0;

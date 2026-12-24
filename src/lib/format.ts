@@ -2,6 +2,8 @@
 
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 export const formatPrix = (v: number) => (v === 0 ? 'gratuit' : euros.format(v));
+/** Montant toujours en euros, même nul : « 0,00 € » */
+export const formatEuros = (v: number) => euros.format(v);
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return 'date inconnue';
