@@ -126,7 +126,14 @@
   const DECALAGE_TARIF_SEUL = (13 + 3 + 6 + 2) / TAILLE_PASTILLE;
   /** Marge d'une pastille autour de son texte (px, taille normale), sans la bordure de 3 px : haut, droite, bas, gauche */
   const MARGE_PASTILLE = [3, 7, 2, 7];
+  /** Bordure des pastilles (px, taille normale) : réduite comme le reste au zoom 14 */
   const BORDURE_PASTILLE = 3;
+  /**
+   * Échelle du fond des pastilles, la même que celle du texte : MapLibre ajuste le fond au texte une fois par
+   * tuile, pour la taille du texte au zoom suivant, puis ne le met à l'échelle qu'avec icon-size. Sans cela,
+   * au zoom 14 le texte rétrécit dans un fond resté trop grand, collé en haut (ou à gauche dans le repli).
+   */
+  const ECHELLE_FOND = selonZoom(1);
   /**
    * Repli de la pastille du moins cher quand la place sous la hauteur est prise : à droite du marqueur (em),
    * assez loin pour laisser l'étoile d'un favori dégagée, assez haut pour ne pas toucher la hauteur
@@ -505,12 +512,13 @@
           // Place réservée : la pastille entière (boîte de l'image), un peu élargie pour ne pas mordre
           // sur le bord d'une pastille de hauteur voisine, dont la place réservée est plus étroite
           'text-padding': 0,
-          'icon-padding': 2,
+          'icon-padding': selonZoom(2),
           'icon-image': moinsCher
             ? 'tarif-moins-cher'
             : ['case', ['==', ['get', 'prixHeure'], 0], 'tarif-gratuit', 'tarif-payant'],
           'icon-text-fit': 'both',
           'icon-text-fit-padding': selonZoom(MARGE_PASTILLE),
+          'icon-size': ECHELLE_FOND,
         },
         paint: { 'text-color': moinsCher ? '#fff' : BLEU_TARIF },
       });
@@ -564,6 +572,7 @@
           'icon-image': ['concat', 'pastille-', ['get', 'statut']],
           'icon-text-fit': 'both',
           'icon-text-fit-padding': selonZoom(MARGE_PASTILLE),
+          'icon-size': ECHELLE_FOND,
           'icon-ignore-placement': true,
         },
         paint: { 'text-color': '#1c2433' },
@@ -755,7 +764,7 @@
    */
   function bulleEntiere(x: number, y: number, texte: string, z: ReturnType<typeof zoneVisible>, k: number): boolean {
     const [, cote, bas] = MARGE_PASTILLE.map((m) => m * k);
-    const bord = BORDURE_PASTILLE;
+    const bord = BORDURE_PASTILLE * k;
     const demiLargeur = Math.max(DEMI_MARQUEUR * k, (largeurTexteTarif(texte) * k) / 2 + cote + bord);
     const pied = y + (DECALAGE_TARIF + 1) * TAILLE_PASTILLE * k + bas + bord;
     return x - demiLargeur >= z.gauche && x + demiLargeur <= z.droite && y - DEMI_MARQUEUR * k >= z.haut && pied <= z.bas;
@@ -765,7 +774,7 @@
   function repliEntier(x: number, y: number, texte: string, z: ReturnType<typeof zoneVisible>, k: number): boolean {
     const taille = TAILLE_PASTILLE * k;
     const [haut, cote, bas] = MARGE_PASTILLE.map((m) => m * k);
-    const bord = BORDURE_PASTILLE;
+    const bord = BORDURE_PASTILLE * k;
     const gauche = x + DECALAGE_REPLI[0] * taille - cote - bord;
     const droite = x + DECALAGE_REPLI[0] * taille + largeurTexteTarif(texte) * k + cote + bord;
     const milieu = y + DECALAGE_REPLI[1] * taille;
