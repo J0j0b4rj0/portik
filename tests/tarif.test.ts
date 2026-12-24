@@ -287,4 +287,28 @@ describe('tri « moins cher (1 h) » de la liste', () => {
     const l = [e('B', 'gris', null), e('Z', 'gris', t(1)), e('A', 'gris', t(1)), e('C', 'gris', t(0))];
     expect([...l].sort(comparerMoinsCher).map((x) => x.nom)).toEqual(['C', 'A', 'Z', 'B']);
   });
+  it('dans chaque groupe : accès libre (tarif inconnu compris), puis accès limité par prix, puis fermés', () => {
+    const l = [
+      { ...e('Brazza, sur réservation, 1,50', 'vert', t(1.5), 30), acces: 1 as const },
+      { ...e('Arlac, fermé, 4,50', 'vert', t(4.5), 30), acces: 2 as const },
+      e('libre inconnu', 'vert', null, 30),
+      { ...e('abonnés inconnu', 'vert', null, 30), acces: 1 as const },
+      e('libre 3,20', 'vert', t(3.2), 30),
+      { ...e('Silo, à vérifier, gratuit', 'gris', t(0)), acces: 1 as const },
+      e('gris 2,80', 'gris', t(2.8)),
+      { ...e('fermé trop bas', 'rouge', null), acces: 2 as const },
+      e('rouge 1,00', 'rouge', t(1)),
+    ];
+    expect([...l].sort(comparerMoinsCher).map((x) => x.nom)).toEqual([
+      'libre 3,20',
+      'libre inconnu',
+      'Brazza, sur réservation, 1,50',
+      'abonnés inconnu',
+      'Arlac, fermé, 4,50',
+      'gris 2,80',
+      'Silo, à vérifier, gratuit',
+      'rouge 1,00',
+      'fermé trop bas',
+    ]);
+  });
 });

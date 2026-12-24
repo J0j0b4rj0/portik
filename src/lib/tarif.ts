@@ -236,6 +236,8 @@ export interface ElementTriPrix {
   /** Verdict pour le véhicule actif ; gris pour tous sans véhicule */
   statut: 'vert' | 'orange' | 'rouge' | 'gris';
   margeMm: number | null;
+  /** 0 accès libre, 1 accès limité ou à vérifier, 2 fermé (rangAcces) ; absent : libre */
+  acces?: 0 | 1 | 2;
 }
 
 /** Où je passe (vert, orange), puis hauteur inconnue, puis trop bas */
@@ -243,13 +245,15 @@ const groupePassage = (s: ElementTriPrix['statut']) => (s === 'vert' || s === 'o
 
 /**
  * Tri « moins cher (1 h) » : par groupe (où je passe, hauteur inconnue, trop bas), puis dans chaque
- * groupe par prix d'une heure, tarifs inconnus ou douteux en fin de groupe ; à prix égal, la plus
- * grande marge de hauteur, puis le nom. Les favoris sont remis en tête par la liste.
+ * groupe par prix d'une heure, tarifs inconnus ou douteux en fin de groupe, puis les parkings à accès
+ * limité (abonnés, résidents, clientèle, sur réservation, à vérifier) par prix, puis les fermés ; à prix
+ * égal, la plus grande marge de hauteur, puis le nom. Les favoris sont remis en tête par la liste.
  */
 export function comparerMoinsCher(a: ElementTriPrix, b: ElementTriPrix): number {
   // Deux tarifs inconnus : Infinity - Infinity vaut NaN, faux pour « || », on passe au critère suivant
   return (
     groupePassage(a.statut) - groupePassage(b.statut) ||
+    (a.acces ?? 0) - (b.acces ?? 0) ||
     clePrix(a.tarif) - clePrix(b.tarif) ||
     (b.margeMm ?? -Infinity) - (a.margeMm ?? -Infinity) ||
     a.nom.localeCompare(b.nom, 'fr')

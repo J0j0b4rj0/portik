@@ -8,7 +8,7 @@
   import { COULEURS } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import { favorisEnTete } from '../lib/favoris.ts';
-  import { restrictionAffichee } from '../lib/restriction.ts';
+  import { aujourdhuiLocal, etiquetteRestriction, rangAcces, restrictionAffichee } from '../lib/restriction.ts';
   import { changerFiltre, filtre } from '../lib/filtre.svelte.ts';
   import { filtrerOuJePasse, phraseInconnus } from '../lib/filtre.ts';
 
@@ -34,6 +34,8 @@
   const verdicts = $derived(new Map<string, VerdictAcces>(parkings.map((p) => [p.id, evaluerAcces(p, vehiculeMm)])));
   const avecVehicule = $derived(vehiculeMm != null);
   /** Tarif d'une heure, même calcul et mêmes textes que la bulle de la carte */
+  /** Date du jour : une réouverture annoncée devient « à vérifier » le lendemain */
+  const jour = aujourdhuiLocal();
   const tarifs = $derived(new Map<string, ResumeTarif | null>(parkings.map((p) => [p.id, resumeTarif(p)])));
 
   const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -65,7 +67,7 @@
       // Moins cher (1 h) : où je passe, hauteur inconnue, trop bas ; chaque groupe par prix
       const element = (p: Parking): ElementTriPrix => {
         const v = verdicts.get(p.id)!;
-        return { nom: p.nom, tarif: tarifs.get(p.id) ?? null, statut: v.statut, margeMm: v.margeMm };
+        return { nom: p.nom, tarif: tarifs.get(p.id) ?? null, statut: v.statut, margeMm: v.margeMm, acces: rangAcces(p, jour) };
       };
       l = [...l].sort((a, b) => comparerMoinsCher(element(a), element(b)));
     } else if (tri === 'libres') l = [...l].sort((a, b) => (etats[b.id]?.libres ?? -1) - (etats[a.id]?.libres ?? -1));
@@ -126,6 +128,7 @@
       {@const e = etats[p.id]}
       {@const t = tarifs.get(p.id)}
       {@const v = verdicts.get(p.id)!}
+      {@const a = restrictionAffichee(p, jour)}
       <li>
         <button onclick={() => onselect(p.id)}>
           <!-- À droite : la hauteur, et le tarif d'une heure juste en dessous, comme sur la carte -->
@@ -148,10 +151,14 @@
               <div class="verdict gris">hauteur inconnue : vérifie le panneau</div>
             {/if}
             <div class="details">
+              {#if a}
+                <!-- Qui peut entrer : jamais aux couleurs du verdict -->
+                <span class="acces" class:ferme={a.r.type === 'ferme' && a.etat === 'active'}>{a.r.type === 'ferme' && a.etat === 'active' ? '⛔' : '🔒'} {etiquetteRestriction(a.r, a.etat)}</span>
+              {/if}
               <span>{LIBELLES_TYPE[p.type]}</span>
               {#if e}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
               {#if !t && p.tarifsAVerifier}<span class="doux">tarif à vérifier</span>{/if}
-              {#if restrictionAffichee(p)?.r.type === 'clientele'}<span class="doux">réservé à la clientèle</span>{/if}
+
               {#if p.dureeMax}<span>max {p.dureeMax}</span>{/if}
             </div>
             <div class="source">
@@ -295,6 +302,19 @@
     gap: 4px 12px;
     margin-top: 2px;
     font-size: 14px;
+  }
+  .acces {
+    padding: 0 6px;
+    border: 1px solid var(--bordure);
+    border-radius: 6px;
+    color: var(--texte-doux);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .acces.ferme {
+    border-color: var(--texte-doux);
+    color: inherit;
+    font-weight: 600;
   }
   .doux {
     color: var(--texte-doux);

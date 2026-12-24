@@ -11,6 +11,12 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Ajouté
+
+- Liste : une étiquette dit quand tout le monde ne peut pas entrer : « abonnés », « résidents », « clientèle »,
+  « sur réservation » ou « fermé ». Ces parkings restent affichés. Dans le tri « moins cher (1 h) », ils passent
+  après les autres parkings de leur groupe (où je passe, hauteur inconnue, trop bas), les fermés en dernier.
+
 ### Corrigé
 
 - Un parking où tout le monde ne peut pas entrer n'est plus mis en bleu comme le moins cher : réservé aux
