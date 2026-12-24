@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { EtatDirect, Parking } from '../lib/model.ts';
   import { hauteurReference } from '../lib/hauteur.ts';
-  import { formatDate, LIBELLES_SOURCE, LIBELLES_TYPE } from '../lib/format.ts';
+  import { formatDate, LIBELLES_TYPE, resumeSources } from '../lib/format.ts';
   import { comparerMoinsCher, resumeTarif, type ElementTriPrix, type ResumeTarif } from '../lib/tarif.ts';
   import { formatMarge, RANG_STATUT, tresRisque } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee, type VerdictAcces } from '../lib/acces.ts';
@@ -166,7 +166,7 @@
               {#if p.dureeMax}<span>max {p.dureeMax}</span>{/if}
             </div>
             <div class="source">
-              {p.sources.map((s) => LIBELLES_SOURCE[s.id]).join(' + ')} · {formatDate(dateDonnee(p))}
+              {resumeSources(p.sources)} · {formatDate(dateDonnee(p))}
             </div>
           </div>
         </button>

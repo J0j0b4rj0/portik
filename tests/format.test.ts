@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { formatHeure, segmentsRemarque } from '../src/lib/format.ts';
+import { formatHeure, libelleFicheSource, resumeSources, segmentsRemarque } from '../src/lib/format.ts';
+
+describe('sources d’un parking issu de plusieurs fiches de la même source (Mérignac Centre)', () => {
+  const merignac = [
+    { id: 'bordeaux-metropole', ref: 'CUBPK39' },
+    { id: 'bordeaux-metropole', ref: 'CUBPK118' },
+    { id: 'osm', ref: 'node/1917131818' },
+  ];
+
+  it('Liste : chaque source une seule fois, dans l’ordre', () => {
+    expect(resumeSources(merignac)).toBe('Bordeaux Métropole + OpenStreetMap');
+    expect(resumeSources([{ id: 'osm' }, { id: 'osm' }, { id: 'osm' }])).toBe('OpenStreetMap');
+    expect(resumeSources([{ id: 'bordeaux-metropole' }, { id: 'osm' }])).toBe('Bordeaux Métropole + OpenStreetMap');
+  });
+
+  it('fiche : une ligne par fiche d’origine, distinguées par leur référence', () => {
+    expect(merignac.map((s) => libelleFicheSource(s, merignac))).toEqual([
+      'Bordeaux Métropole (CUBPK39)',
+      'Bordeaux Métropole (CUBPK118)',
+      'OpenStreetMap',
+    ]);
+  });
+});
 
 describe('segmentsRemarque', () => {
   it('sans lien : le texte, espaces normalisés', () => {

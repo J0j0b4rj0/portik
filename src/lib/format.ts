@@ -50,6 +50,23 @@ export function lienSource(id: string, ref: string): string | null {
   return null;
 }
 
+/**
+ * Sources d'un parking, chacune une seule fois, dans l'ordre (« Bordeaux Métropole + OpenStreetMap ») :
+ * un parking issu de la fusion de deux fiches d'une même source ne la répète pas.
+ */
+export function resumeSources(sources: { id: string }[]): string {
+  return [...new Set(sources.map((s) => s.id))].map((id) => LIBELLES_SOURCE[id] ?? id).join(' + ');
+}
+
+/**
+ * Une fiche d'origine dans les Sources de la fiche : avec sa référence quand le parking en réunit plusieurs
+ * de la même source (« Bordeaux Métropole (CUBPK39) »), le nom de la source seul sinon.
+ */
+export function libelleFicheSource(s: { id: string; ref: string }, sources: { id: string }[]): string {
+  const nom = LIBELLES_SOURCE[s.id] ?? s.id;
+  return sources.filter((o) => o.id === s.id).length > 1 ? `${nom} (${s.ref})` : nom;
+}
+
 export type Segment = { texte: string; url?: undefined } | { texte: string; url: string };
 
 const URL_DANS_TEXTE = /https?:\/\/[^\s<>"]+/g;

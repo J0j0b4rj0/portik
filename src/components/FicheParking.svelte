@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { EtatDirect, Parking } from '../lib/model.ts';
   import { formatHauteur, hauteurReference } from '../lib/hauteur.ts';
-  import { formatDate, formatHeure, formatPrix, LIBELLES_SOURCE, lienSource, segmentsRemarque } from '../lib/format.ts';
+  import { formatDate, formatHeure, formatPrix, libelleFicheSource, LIBELLES_SOURCE, lienSource, segmentsRemarque } from '../lib/format.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import VerdictParking from './VerdictParking.svelte';
   import CorrectionParking from './CorrectionParking.svelte';
@@ -190,8 +190,9 @@
   <ul class="sources">
     {#each p.sources as s (s.id + s.ref)}
       {@const lien = lienSource(s.id, s.ref)}
+      {@const libelle = libelleFicheSource(s, p.sources)}
       <li>
-        {#if lien}<a href={lien} target="_blank" rel="noopener">{LIBELLES_SOURCE[s.id]}</a>{:else}{LIBELLES_SOURCE[s.id]}{/if}
+        {#if lien}<a href={lien} target="_blank" rel="noopener">{libelle}</a>{:else}{libelle}{/if}
         · modifié le {formatDate(s.date)}
       </li>
     {/each}

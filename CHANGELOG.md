@@ -40,6 +40,10 @@ n'apparaît que sur GitHub.
 - Fiche : quand la hauteur du parking est inconnue mais que celle de l'entrée est connue, le bloc « Hauteur
   max » l'affiche en gros (« 1,80 m à l’entrée ») au lieu de « inconnue », comme la pastille et le verdict.
   Le verdict ne change pas : un véhicule plus bas que l'entrée reste en « hauteur inconnue ».
+- Liste : un parking qui réunit deux fiches d'une même source (Mérignac Centre, Pessac Centre…) n'affiche
+  plus « Bordeaux Métropole + Bordeaux Métropole + OpenStreetMap », chaque source n'y apparaît qu'une fois.
+  Dans les Sources de la fiche, les deux lignes restent, distinguées par la référence de chaque fiche
+  d'origine (« Bordeaux Métropole (CUBPK39) »).
 
 ### Technique
 
