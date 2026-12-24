@@ -26,6 +26,14 @@ les corrige pas : un prix « sans doute » juste reste une supposition.
 | P3 Belcier Arrêt Minute | 1 h à 0,20 € (mais 30 min à 4,10 €) | 8,20 € | Grille affichée à l'entrée ou chez Indigo, puis signalement à Bordeaux Métropole |
 | P4 Belcier | 2 h à 144,00 € (mais 3 h à 17,30 €) | 14,40 € | Idem |
 
+## Accès, repéré à la main
+
+Cas que les règles de la génération ne repèrent pas. Cette partie n'est pas réécrite par le script.
+
+| Parking | Selon les sources | À vérifier |
+|---|---|---|
+| « Parking » (osm:way/727774732), au parc relais Villenave Pyrénées | Réservé à la clientèle selon OpenStreetMap (access=customers), avec des entrées « main » et « abonnements » à 1 à 6 m du parc relais Villenave Pyrénées (bm:451, lui aussi access=customers dans OpenStreetMap, tag ignoré sur un parking officiel) ; les deux points sont à 32 m l'un de l'autre, donc pas réunis en un marqueur | Un parking à part, ou une partie du parc relais ? Qui peut entrer ? |
+
 <!-- début de la section Accès : écrite par npm run data:parkings, ne pas modifier à la main -->
 ## Accès
 
