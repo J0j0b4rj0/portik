@@ -4,6 +4,7 @@
   import { formatDate, formatHeure, formatPrix, libelleFicheSource, LIBELLES_SOURCE, lienSource, segmentsRemarque } from '../lib/format.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import VerdictParking from './VerdictParking.svelte';
+  import IconeQuestion from './IconeQuestion.svelte';
   import CorrectionParking from './CorrectionParking.svelte';
   import ServicesParking from './ServicesParking.svelte';
   import ItineraireParking from './ItineraireParking.svelte';
@@ -82,7 +83,7 @@
   {#if !restriction && p.accesNonPrecise}
     <!-- Parking connu d'OpenStreetMap seul, sans rien qui dise qu'il est public -->
     <div class="bloc restriction" role="note">
-      <span class="icone" aria-hidden="true">❓</span>
+      <span class="icone"><IconeQuestion taille={22} /></span>
       <div>
         <strong>Accès non précisé</strong>
         <div class="detail">{CONSEIL_NON_PRECISE}</div>

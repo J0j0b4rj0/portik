@@ -7,6 +7,7 @@
   import { evaluerAcces, hauteurAffichee, type VerdictAcces } from '../lib/acces.ts';
   import { COULEURS } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
+  import IconeQuestion from './IconeQuestion.svelte';
   import { favorisEnTete } from '../lib/favoris.ts';
   import {
     aujourdhuiLocal,
@@ -14,6 +15,8 @@
     ETIQUETTE_NON_PRECISE,
     etiquetteRestriction,
     fermeDirectEnDoublon,
+    passeMaisAutocars,
+    PHRASE_PASSE_MAIS_AUTOCARS,
     rangAcces,
     restrictionAffichee,
   } from '../lib/restriction.ts';
@@ -156,7 +159,12 @@
           </div>
           <div class="infos">
             <div class="nom">{#if favoris.has(p.id)}<span class="etoile" aria-label="Favori">⭐</span>{/if}{p.nom}</div>
-            {#if avecVehicule && v.statut !== 'gris'}
+            {#if avecVehicule && passeMaisAutocars(p, v.statut, jour)}
+              <!-- Passe en hauteur, mais réservé aux autocars : gris neutre, sans coche -->
+              <div class="verdict gris">
+                {PHRASE_PASSE_MAIS_AUTOCARS.toLowerCase()}{v.margeMm != null ? ` · marge ${formatMarge(v.margeMm)}` : ''}
+              </div>
+            {:else if avecVehicule && v.statut !== 'gris'}
               <div class="verdict {v.statut}">
                 {#if v.statut === 'vert'}✓ ça passe{v.margeMm != null ? ` · marge ${formatMarge(v.margeMm)}` : ''}
                 {:else if v.statut === 'orange'}! {tresRisque(v) ? 'très risqué' : 'de justesse'} · marge {formatMarge(v.margeMm!)}
@@ -175,7 +183,7 @@
                 >
               {:else if p.accesNonPrecise}
                 <!-- Rien ne dit qu'il est public : peut-être privé -->
-                <span class="acces"><span aria-hidden="true">❓</span> {ETIQUETTE_NON_PRECISE}</span>
+                <span class="acces"><IconeQuestion taille={13} /> {ETIQUETTE_NON_PRECISE}</span>
               {/if}
               <span>{LIBELLES_TYPE[p.type]}</span>
               <!-- « Fermé » du direct en doublon de l'étiquette « fermé » : la capacité à la place -->

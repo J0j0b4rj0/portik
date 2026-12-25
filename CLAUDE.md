@@ -113,9 +113,12 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   inconnue : à vérifier. L'emporte sur tout, fermé compris. Masqué par défaut pour tous les véhicules (carte,
   Liste, compteurs, « Où je passe », moins cher : `masqueParDefaut`), retrouvé par la recherche de la Liste avec
   l'étiquette « autocars », affiché en favori ; « Réservé aux autocars » au-dessus du verdict de la fiche.
+  Véhicule qui passe (vert, orange) : verdict gris neutre sans coche « Hauteur suffisante, mais réservé aux
+  autocars » (fiche, Liste, Favoris, `passeMaisAutocars`) ; pastille et marqueur gardent la couleur.
 - **Accès non précisé** (`accesNonPrecise`, même module) : parking connu d'OSM seul sans nom, exploitant, tarif
   ou gratuité (`fee`, `charge`), hauteur (parking ou entrée) ni tag access : peut-être privé. Étiquette dans la
-  Liste et la fiche (« Ce parking est peut-être privé, vérifie avant d'y aller. »), garde sa couleur, jamais le
+  Liste et la fiche (« Ce parking est peut-être privé, vérifie avant d'y aller. »), point d'interrogation gris
+  foncé en SVG (`IconeQuestion`, jamais rouge), garde sa couleur, jamais le
   moins cher, dans la Liste après les autres hauteurs inconnues ; ligne avec le lien OSM dans la section
   « Accès » de la liste à vérifier. Corrigé dans OSM, jamais par une exception en dur.
 - **Entrée nommée** (`rattacherParNom`, `scripts/parkings/merge.ts`) : au parking que son nom désigne, parmi ceux

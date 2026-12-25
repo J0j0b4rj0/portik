@@ -8,6 +8,7 @@
   import { formatHauteur } from '../lib/hauteur.ts';
   import { naviguer } from '../lib/route.svelte.ts';
   import { formatMetres } from '../lib/vehicule.ts';
+  import { passeMaisAutocars, PHRASE_PASSE_MAIS_AUTOCARS } from '../lib/restriction.ts';
 
   interface Props {
     parking: Parking;
@@ -27,6 +28,17 @@
       <span class="detail">pour savoir si elle passe dans ce parking</span>
     </span>
   </button>
+{:else if passeMaisAutocars(parking, v.statut)}
+  <!-- Passe en hauteur, mais réservé aux autocars : gris neutre, sans coche, la marge en petit -->
+  <div class="verdict gris attenue" role="status">
+    <span>
+      <strong>{PHRASE_PASSE_MAIS_AUTOCARS}</strong>
+      <span class="detail">
+        {#if v.margeMm != null}marge de {formatMarge(v.margeMm)}{:else}pas de limite de hauteur{/if}
+      </span>
+      <span class="vehicule">{vehiculeNom} · {formatMetres(vehiculeMm)}</span>
+    </span>
+  </div>
 {:else}
   <div class="verdict {v.statut}" role="status">
     <span class="icone" aria-hidden="true">{{ vert: '✓', orange: '!', rouge: '✕', gris: '?' }[v.statut]}</span>
@@ -103,6 +115,9 @@
   .gris {
     background: var(--fond-doux);
     color: var(--texte);
+  }
+  .attenue strong {
+    font-size: 16px;
   }
   .invite {
     cursor: pointer;

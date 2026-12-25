@@ -123,6 +123,19 @@ export const estFermeOuAVerifier = (a: { r: Restriction; etat: 'active' | 'a-ver
 export const reserveAuxAutocars = (p: Pick<Parking, 'restriction' | 'clientele'>, aujourdhui: string = aujourdhuiLocal()): boolean =>
   restrictionAffichee(p, aujourdhui)?.r.type === 'autocars';
 
+/**
+ * Verdict atténué : le véhicule passe en hauteur (vert ou orange), mais le parking est réservé aux autocars.
+ * La fiche et la liste disent alors « Hauteur suffisante, mais réservé aux autocars », en gris, sans coche ;
+ * trop bas ou hauteur inconnue : verdict habituel. Pastille et marqueur gardent la couleur de la hauteur.
+ */
+export const passeMaisAutocars = (
+  p: Pick<Parking, 'restriction' | 'clientele'>,
+  statut: 'vert' | 'orange' | 'rouge' | 'gris',
+  aujourdhui: string = aujourdhuiLocal(),
+): boolean => (statut === 'vert' || statut === 'orange') && reserveAuxAutocars(p, aujourdhui);
+
+export const PHRASE_PASSE_MAIS_AUTOCARS = 'Hauteur suffisante, mais réservé aux autocars';
+
 /** En tête de fiche, au-dessus du verdict de hauteur : fermé, réouverture à vérifier, réservé aux autocars */
 export const restrictionAvantVerdict = (a: { r: Restriction; etat: 'active' | 'a-verifier' } | null): boolean =>
   a?.r.type === 'ferme' || a?.r.type === 'autocars';

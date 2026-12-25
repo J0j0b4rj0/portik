@@ -15,7 +15,7 @@ n'apparaît que sur GitHub.
 
 - Liste et fiche : « accès non précisé » pour un parking connu d'OpenStreetMap seul, sans nom, ni exploitant,
   ni tarif, ni hauteur, ni accès renseigné. La fiche ajoute : « Ce parking est peut-être privé, vérifie avant
-  d'y aller. » Il reste sur la carte avec sa couleur, n'est jamais mis en avant comme le moins cher, et passe
+  d'y aller. », avec un point d'interrogation gris foncé. Il reste sur la carte avec sa couleur, n'est jamais mis en avant comme le moins cher, et passe
   dans la Liste après les autres parkings à hauteur inconnue.
 
 ### Corrigé
@@ -24,7 +24,9 @@ n'apparaît que sur GitHub.
   clairement) n'est plus proposé en vert : il est masqué pour tous les véhicules, sur la carte, dans la Liste,
   dans les compteurs et dans le « moins cher ». La recherche de la Liste le retrouve, avec l'étiquette
   « autocars », et la fiche le dit au-dessus du verdict (« Réservé aux autocars »). Mis en favori, il reste
-  affiché. Un parking ordinaire avec quelques places de car n'est pas concerné.
+  affiché. Un parking ordinaire avec quelques places de car n'est pas concerné. Quand le véhicule passe en
+  hauteur, la fiche et la Liste disent « Hauteur suffisante, mais réservé aux autocars », en gris, au lieu
+  du « Ça passe » vert ; la pastille et le marqueur gardent la couleur de la hauteur.
 
 ## [0.7.0] - 2026-12-24
 

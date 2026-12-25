@@ -7,6 +7,7 @@
   import { formatMarge, tresRisque } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee } from '../lib/acces.ts';
   import { COULEURS } from '../lib/marqueurs.ts';
+  import { passeMaisAutocars, PHRASE_PASSE_MAIS_AUTOCARS } from '../lib/restriction.ts';
 
   interface Props {
     /** Tous les parkings des données, masqués compris, avec les corrections de l'utilisateur */
@@ -48,7 +49,10 @@
                   <span class="pastille" style:border-color={COULEURS[v.statut]}>
                     {hauteurAffichee(p, v) ?? 'hauteur ?'}
                   </span>
-                  {#if vehiculeMm != null && v.statut !== 'gris'}
+                  {#if vehiculeMm != null && passeMaisAutocars(p, v.statut)}
+                    <!-- Passe en hauteur, mais réservé aux autocars : gris neutre, sans coche -->
+                    <span class="verdict gris">{PHRASE_PASSE_MAIS_AUTOCARS.toLowerCase()}</span>
+                  {:else if vehiculeMm != null && v.statut !== 'gris'}
                     <span class="verdict {v.statut}">
                       {v.statut === 'vert'
                         ? '✓ ça passe'
@@ -138,6 +142,10 @@
   }
   .verdict.rouge {
     color: #c0281c;
+  }
+  .verdict.gris {
+    color: var(--texte-doux);
+    font-weight: normal;
   }
   .etat {
     font-size: 13px;

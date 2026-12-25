@@ -11,6 +11,7 @@ import {
   exclusDuMoinsCher,
   lireFermetureOSM,
   lireTexteAcces,
+  passeMaisAutocars,
   phraseRestriction,
   raisonNonPrecise,
   sourceRestriction,
@@ -185,6 +186,18 @@ describe('parkings réservés aux autocars', () => {
     const d = deciderAcces(bm(`${BRISTOL} ; fermé pour travaux`, { capacite: 9 }), [], AUJOURDHUI);
     expect(d.restriction?.type).toBe('autocars');
     expect(d.notes).toEqual(['réservé aux autocars : « fermé pour travaux » non affiché']);
+  });
+
+  it('verdict atténué quand le véhicule passe en hauteur ; trop bas ou inconnu : verdict habituel', () => {
+    const autocars = { restriction: { type: 'autocars' as const, source: 'bordeaux-metropole' as const, texte: BRISTOL } };
+    expect(passeMaisAutocars(autocars, 'vert', AUJOURDHUI)).toBe(true);
+    expect(passeMaisAutocars(autocars, 'orange', AUJOURDHUI)).toBe(true);
+    expect(passeMaisAutocars(autocars, 'rouge', AUJOURDHUI)).toBe(false);
+    expect(passeMaisAutocars(autocars, 'gris', AUJOURDHUI)).toBe(false);
+    // Les autres restrictions ne changent pas le verdict
+    for (const type of ['abonnes', 'residents', 'clientele', 'reservation', 'ferme'] as const)
+      expect(passeMaisAutocars({ restriction: { type, source: 'osm', texte: '' } }, 'vert', AUJOURDHUI), type).toBe(false);
+    expect(passeMaisAutocars({}, 'vert', AUJOURDHUI)).toBe(false);
   });
 
   it('étiquette, phrase de la fiche au-dessus du verdict, jamais le moins cher, cadenas', () => {
