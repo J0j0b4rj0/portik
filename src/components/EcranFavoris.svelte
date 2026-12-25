@@ -6,8 +6,8 @@
   import type { Parking } from '../lib/model.ts';
   import { formatMarge, tresRisque } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee } from '../lib/acces.ts';
-  import { COULEURS } from '../lib/marqueurs.ts';
-  import { passeMaisAutocars, PHRASE_PASSE_MAIS_AUTOCARS } from '../lib/restriction.ts';
+  import { COULEURS_PASTILLE } from '../lib/marqueurs.ts';
+  import { apparence, passeMaisAutocars, PHRASE_PASSE_MAIS_AUTOCARS } from '../lib/restriction.ts';
 
   interface Props {
     /** Tous les parkings des données, masqués compris, avec les corrections de l'utilisateur */
@@ -46,7 +46,7 @@
               <strong>⭐ {f.nom}</strong>
               {#if p && v}
                 <span class="hauteur">
-                  <span class="pastille" style:border-color={COULEURS[v.statut]}>
+                  <span class="pastille" style:border-color={COULEURS_PASTILLE[apparence(p, v.statut)]}>
                     {hauteurAffichee(p, v) ?? 'hauteur ?'}
                   </span>
                   {#if vehiculeMm != null && passeMaisAutocars(p, v.statut)}

@@ -20,14 +20,24 @@
   import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
   import type { Parking } from '../lib/model.ts';
   import type { Zone } from '../lib/parkings.ts';
-  import { RANG_STATUT } from '../lib/compatibilite.ts';
+  import { RANG_APPARENCE } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee } from '../lib/acces.ts';
   import { destinationsDe } from '../lib/itineraire.ts';
   import { formatHauteur } from '../lib/hauteur.ts';
   import { position } from '../lib/position.svelte.ts';
   import { entreeChoisie } from '../lib/entree.svelte.ts';
-  import { dessinerEtoile, dessinerMarqueur, dessinerPastille, dessinerPastilleTarif, BLEU_TARIF, COULEURS, type Statut } from '../lib/marqueurs.ts';
-  import { aujourdhuiLocal, symboleAcces } from '../lib/restriction.ts';
+  import {
+    dessinerEtoile,
+    dessinerMarqueur,
+    dessinerMarqueurAutocars,
+    dessinerPastille,
+    dessinerPastilleTarif,
+    BLEU_TARIF,
+    COULEURS,
+    type Apparence,
+    type Statut,
+  } from '../lib/marqueurs.ts';
+  import { apparence, aujourdhuiLocal, symboleAcces } from '../lib/restriction.ts';
   import { moinsChers, peutEtreMoinsCher, resumeTarif, type CandidatPrix, type ResumeTarif } from '../lib/tarif.ts';
   import { grouperSuperposes, hauteurGroupe, lireMembres, membresTexte } from '../lib/superposes.ts';
   import type { Verdict } from '../lib/compatibilite.ts';
@@ -223,7 +233,7 @@
       id: string,
       lon: number,
       lat: number,
-      props: { nom: string; statut: Statut; hauteur: string; favori: boolean; tarif: ResumeTarif | null; eligible: boolean; symbole?: string },
+      props: { nom: string; statut: Apparence; hauteur: string; favori: boolean; tarif: ResumeTarif | null; eligible: boolean; symbole?: string },
       extra: Record<string, string | number> = {},
     ): Feature => {
       if (candidats && props.eligible && props.tarif)
@@ -239,7 +249,8 @@
           // Suffixe de l'image du marqueur : « -cadenas », « -ferme », ou rien (« P »)
           symbole: props.symbole ? `-${props.symbole}` : '',
           hauteur: props.hauteur,
-          rang: RANG_STATUT[props.statut],
+          // « autocars » après tous les autres : il ne colore jamais une bulle comme « ça passe »
+          rang: RANG_APPARENCE[props.statut],
           favori: props.favori ? 1 : 0,
           tarif: props.tarif?.texte ?? '',
           // Les moins chers placés d'abord quand la place manque
@@ -258,22 +269,25 @@
     const features: Feature[] = [];
     for (const { p, v, tarif, eligible } of infos.values()) {
       if (dansUnGroupe.has(p.id)) continue;
+      const a = apparence(p, v.statut, jour);
       features.push(
         point(p.id, p.lon, p.lat, {
           nom: p.nom,
-          statut: v.statut,
+          statut: a,
           hauteur: hauteurAffichee(p, v) ?? '',
           favori: fav.has(p.id),
           tarif,
           eligible,
-          symbole: symboleAcces(p, jour) ?? undefined,
+          // Réservé aux autocars où l'on passe : le petit bus remplace le cadenas
+          symbole: a === 'autocars' ? undefined : (symboleAcces(p, jour) ?? undefined),
         }),
       );
     }
+    const apparenceDe = (m: Info) => apparence(m.p, m.v.statut, jour);
     for (const g of groupes) {
       const membres = g.map((p) => infos.get(p.id)!);
-      // Couleur : le meilleur verdict, comme les bulles de regroupement
-      const meilleur = membres.reduce((a, b) => (RANG_STATUT[b.v.statut] < RANG_STATUT[a.v.statut] ? b : a));
+      // Couleur : la meilleure apparence, comme les bulles de regroupement
+      const meilleur = membres.reduce((a, b) => (RANG_APPARENCE[apparenceDe(b)] < RANG_APPARENCE[apparenceDe(a)] ? b : a));
       // Tarif : le moins cher où l'on passe (il peut passer en bleu), sinon le moins cher connu
       const parPrix = (l: Info[]) => l.filter((m) => m.tarif).sort((a, b) => a.tarif!.prixHeure - b.tarif!.prixHeure);
       const moinsCher = parPrix(membres.filter((m) => m.eligible))[0] ?? parPrix(membres)[0];
@@ -284,7 +298,7 @@
         g.reduce((s, p) => s + p.lat, 0) / g.length,
         {
           nom: `${g.length} parkings`,
-          statut: meilleur.v.statut,
+          statut: apparenceDe(meilleur),
           hauteur: hauteurGroupe(membres.map((m) => m.v.limiteMm)),
           favori: ids.some((id) => fav.has(id)),
           tarif: moinsCher?.tarif ?? null,
@@ -354,6 +368,10 @@
         const { image, options } = dessinerPastille(s);
         c.addImage(`pastille-${s}`, image, options);
       }
+      // Réservé aux autocars, le véhicule passe en hauteur : marqueur blanc à contour gris, petit bus
+      c.addImage('parking-autocars', dessinerMarqueurAutocars(), { pixelRatio: 2 });
+      const pastilleAutocars = dessinerPastille('autocars');
+      c.addImage('pastille-autocars', pastilleAutocars.image, pastilleAutocars.options);
       c.addImage('etoile', dessinerEtoile(), { pixelRatio: 2 });
       for (const sorte of ['payant', 'gratuit', 'moins-cher'] as const) {
         const { image, options } = dessinerPastilleTarif(sorte);

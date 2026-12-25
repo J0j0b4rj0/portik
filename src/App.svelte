@@ -28,9 +28,9 @@
   import { chargerEtats, chargerZone, etatsFrais, ZONES } from './lib/parkings.ts';
   import { LIBELLES_TYPE } from './lib/format.ts';
   import { chargerGarage, garage, hauteurActiveMm, vehiculeActif } from './lib/garage.svelte.ts';
-  import { COULEURS } from './lib/marqueurs.ts';
+  import { COULEURS, COULEURS_PASTILLE } from './lib/marqueurs.ts';
   import { evaluerAcces, hauteurAffichee } from './lib/acces.ts';
-  import { fermeDirectEnDoublon, restrictionAffichee } from './lib/restriction.ts';
+  import { apparence, fermeDirectEnDoublon, restrictionAffichee } from './lib/restriction.ts';
   import PlacesDirect from './components/PlacesDirect.svelte';
   import { naviguer, onglet, route, type Onglet } from './lib/route.svelte.ts';
   import { entreeChoisie, ouvrirParking } from './lib/entree.svelte.ts';
@@ -301,7 +301,7 @@
       <div class="titre">
         <h2>{choisi.nom}</h2>
         <div class="resume">
-          <span class="pastille" style:border-color={COULEURS[verdictChoisi!.statut]}>
+          <span class="pastille" style:border-color={COULEURS_PASTILLE[apparence(choisi, verdictChoisi!.statut)]}>
             {hauteurAffichee(choisi, verdictChoisi!) ?? 'hauteur ?'}
           </span>
           <!-- « Fermé » du direct en doublon de l'étiquette « fermé » de la fiche : masqué -->

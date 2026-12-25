@@ -311,6 +311,11 @@ describe('tri « moins cher (1 h) » de la liste', () => {
       'fermé trop bas',
     ]);
   });
+  it('réservés aux autocars où le véhicule passe en hauteur : après les trop bas', () => {
+    const l = [{ ...e('Bristol, autocars', 'autocars', t(8), 2170), acces: 1 as const }, e('rouge 1,00', 'rouge', t(1)), e('gris inconnu', 'gris', null), e('vert 3,20', 'vert', t(3.2), 30)];
+    expect([...l].sort(comparerMoinsCher).map((x) => x.nom)).toEqual(['vert 3,20', 'gris inconnu', 'rouge 1,00', 'Bristol, autocars']);
+  });
+
   it('accès non précisé (peut-être privé) : après les autres parkings à hauteur inconnue, fermés compris', () => {
     const l = [
       { ...e('Yser, non précisé', 'gris', null), acces: 3 as const },

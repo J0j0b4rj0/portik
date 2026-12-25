@@ -26,7 +26,9 @@ n'apparaît que sur GitHub.
   « autocars », et la fiche le dit au-dessus du verdict (« Réservé aux autocars »). Mis en favori, il reste
   affiché. Un parking ordinaire avec quelques places de car n'est pas concerné. Quand le véhicule passe en
   hauteur, la fiche et la Liste disent « Hauteur suffisante, mais réservé aux autocars », en gris, au lieu
-  du « Ça passe » vert ; la pastille et le marqueur gardent la couleur de la hauteur.
+  du « Ça passe » vert. Son marqueur est alors blanc à contour gris, avec un petit bus, et sa pastille de
+  hauteur a un contour gris (carte, Liste, fiche, Mes favoris) : jamais vert, et il ne compte pas dans
+  « Où je passe », même en favori.
 
 ## [0.7.0] - 2026-12-24
 

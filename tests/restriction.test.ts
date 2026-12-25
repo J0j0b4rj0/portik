@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { RANG_APPARENCE } from '../src/lib/compatibilite.ts';
+import { COULEURS, COULEURS_PASTILLE } from '../src/lib/marqueurs.ts';
 import {
   accesNonPrecise,
+  apparence,
   ajouterMois,
   aujourdhuiLocal,
   contreditParLeDirect,
@@ -198,6 +201,24 @@ describe('parkings réservés aux autocars', () => {
     for (const type of ['abonnes', 'residents', 'clientele', 'reservation', 'ferme'] as const)
       expect(passeMaisAutocars({ restriction: { type, source: 'osm', texte: '' } }, 'vert', AUJOURDHUI), type).toBe(false);
     expect(passeMaisAutocars({}, 'vert', AUJOURDHUI)).toBe(false);
+  });
+
+  it('apparence : blanc à contour gris et petit bus quand le véhicule passe ; rouge et gris inchangés', () => {
+    const autocars = { restriction: { type: 'autocars' as const, source: 'bordeaux-metropole' as const, texte: BRISTOL } };
+    expect(apparence(autocars, 'vert', AUJOURDHUI)).toBe('autocars');
+    expect(apparence(autocars, 'orange', AUJOURDHUI)).toBe('autocars');
+    expect(apparence(autocars, 'rouge', AUJOURDHUI)).toBe('rouge');
+    expect(apparence(autocars, 'gris', AUJOURDHUI)).toBe('gris');
+    for (const type of ['abonnes', 'residents', 'clientele', 'reservation', 'ferme'] as const)
+      expect(apparence({ restriction: { type, source: 'osm', texte: '' } }, 'vert', AUJOURDHUI), type).toBe('vert');
+    // Pastille à contour gris, jamais verte
+    expect(COULEURS_PASTILLE.autocars).toBe(COULEURS.gris);
+    expect(COULEURS_PASTILLE.vert).toBe(COULEURS.vert);
+  });
+
+  it('bulles de regroupement et superposés : « autocars » ne compte jamais comme « ça passe »', () => {
+    // La bulle prend la couleur du rang le plus bas de ses parkings : autocars passe après tous les autres
+    for (const s of ['vert', 'orange', 'rouge', 'gris'] as const) expect(RANG_APPARENCE.autocars, s).toBeGreaterThan(RANG_APPARENCE[s]);
   });
 
   it('étiquette, phrase de la fiche au-dessus du verdict, jamais le moins cher, cadenas', () => {

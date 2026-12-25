@@ -36,7 +36,16 @@ export interface ResultatFiltre {
   nbInconnus: number;
 }
 
-export function filtrerOuJePasse(parkings: Parking[], vehiculeMm: number | null, reglage: ReglageFiltre): ResultatFiltre {
+/**
+ * Un parking réservé aux autocars ne compte jamais comme « ça passe », même en favori ou trouvé par la
+ * recherche : écarté par le filtre, comme un parking trop bas.
+ */
+export function filtrerOuJePasse(
+  parkings: Parking[],
+  vehiculeMm: number | null,
+  reglage: ReglageFiltre,
+  aujourdhui: string = aujourdhuiLocal(),
+): ResultatFiltre {
   if (!reglage.seulementPasse || vehiculeMm == null) return { actif: false, affiches: parkings, nbPasse: 0, nbInconnus: 0 };
   const affiches: Parking[] = [];
   let nbPasse = 0;
@@ -44,7 +53,7 @@ export function filtrerOuJePasse(parkings: Parking[], vehiculeMm: number | null,
   for (const p of parkings) {
     // Meilleure entrée : le parking reste si l'on passe par au moins une
     const { statut } = evaluerAcces(p, vehiculeMm);
-    if (statut === 'vert' || statut === 'orange') {
+    if ((statut === 'vert' || statut === 'orange') && !reserveAuxAutocars(p, aujourdhui)) {
       nbPasse++;
       affiches.push(p);
     } else if (statut === 'gris') {

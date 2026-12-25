@@ -4,6 +4,7 @@
 // pas et part dans la liste à vérifier sur le terrain. Les dates de réouverture sont recalculées chaque jour sur
 // le téléphone, avec les mêmes fonctions qu'à la génération.
 import { LIBELLES_SOURCE } from './format.ts';
+import type { Apparence, Statut } from './compatibilite.ts';
 import type { Parking, Restriction, TypeRestriction } from './model.ts';
 
 /**
@@ -135,6 +136,14 @@ export const passeMaisAutocars = (
 ): boolean => (statut === 'vert' || statut === 'orange') && reserveAuxAutocars(p, aujourdhui);
 
 export const PHRASE_PASSE_MAIS_AUTOCARS = 'Hauteur suffisante, mais réservé aux autocars';
+
+/**
+ * Apparence du marqueur et de la pastille : « autocars » (blanc à contour gris, petit bus ; pastille à contour
+ * gris) quand le véhicule passe en hauteur dans un parking réservé aux autocars, sinon la couleur du verdict
+ * (trop bas : rouge et voiture barrée ; hauteur inconnue : gris)
+ */
+export const apparence = (p: Pick<Parking, 'restriction' | 'clientele'>, statut: Statut, aujourdhui: string = aujourdhuiLocal()): Apparence =>
+  passeMaisAutocars(p, statut, aujourdhui) ? 'autocars' : statut;
 
 /** En tête de fiche, au-dessus du verdict de hauteur : fermé, réouverture à vérifier, réservé aux autocars */
 export const restrictionAvantVerdict = (a: { r: Restriction; etat: 'active' | 'a-verifier' } | null): boolean =>

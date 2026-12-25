@@ -3,13 +3,14 @@
   import { hauteurReference } from '../lib/hauteur.ts';
   import { formatDate, LIBELLES_TYPE, resumeSources } from '../lib/format.ts';
   import { comparerMoinsCher, resumeTarif, type ElementTriPrix, type ResumeTarif } from '../lib/tarif.ts';
-  import { formatMarge, RANG_STATUT, tresRisque } from '../lib/compatibilite.ts';
+  import { formatMarge, RANG_APPARENCE, tresRisque } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee, type VerdictAcces } from '../lib/acces.ts';
-  import { COULEURS } from '../lib/marqueurs.ts';
+  import { COULEURS_PASTILLE } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import IconeQuestion from './IconeQuestion.svelte';
   import { favorisEnTete } from '../lib/favoris.ts';
   import {
+    apparence,
     aujourdhuiLocal,
     estFermeOuAVerifier,
     ETIQUETTE_NON_PRECISE,
@@ -73,11 +74,12 @@
     /** Accès non précisé (peut-être privé) : après les autres parkings à hauteur inconnue */
     const nonPrecis = (p: Parking) => (p.accesNonPrecise && !restrictionAffichee(p, jour) ? 1 : 0);
     if (tri === 'passe' && avecVehicule) {
-      // Ce qui passe d'abord, puis par marge décroissante
+      // Ce qui passe d'abord, puis par marge décroissante ; réservés aux autocars où l'on passe en hauteur à la fin
       const cle = (p: Parking) => verdicts.get(p.id)!;
+      const rang = (p: Parking) => RANG_APPARENCE[apparence(p, cle(p).statut, jour)];
       l = [...l].sort(
         (a, b) =>
-          RANG_STATUT[cle(a).statut] - RANG_STATUT[cle(b).statut] ||
+          rang(a) - rang(b) ||
           nonPrecis(a) - nonPrecis(b) ||
           (cle(b).margeMm ?? 0) - (cle(a).margeMm ?? 0) ||
           a.nom.localeCompare(b.nom, 'fr'),
@@ -86,7 +88,7 @@
       // Moins cher (1 h) : où je passe, hauteur inconnue, trop bas ; chaque groupe par prix
       const element = (p: Parking): ElementTriPrix => {
         const v = verdicts.get(p.id)!;
-        return { nom: p.nom, tarif: tarifs.get(p.id) ?? null, statut: v.statut, margeMm: v.margeMm, acces: rangAcces(p, jour) };
+        return { nom: p.nom, tarif: tarifs.get(p.id) ?? null, statut: apparence(p, v.statut, jour), margeMm: v.margeMm, acces: rangAcces(p, jour) };
       };
       l = [...l].sort((a, b) => comparerMoinsCher(element(a), element(b)));
     } else if (tri === 'libres') l = [...l].sort((a, b) => (etats[b.id]?.libres ?? -1) - (etats[a.id]?.libres ?? -1));
@@ -152,7 +154,7 @@
         <button onclick={() => onselect(p.id)}>
           <!-- À droite : la hauteur, et le tarif d'une heure juste en dessous, comme sur la carte -->
           <div class="pastilles">
-            <span class="pastille" style:border-color={COULEURS[v.statut]} aria-hidden="true">
+            <span class="pastille" style:border-color={COULEURS_PASTILLE[apparence(p, v.statut, jour)]} aria-hidden="true">
               {hauteurAffichee(p, v) ?? '?'}
             </span>
             {#if t}<span class="pastille-tarif" class:gratuit={t.prixHeure === 0}>{t.texte}</span>{/if}

@@ -85,6 +85,14 @@ describe('masqueParDefaut : parkings réservés aux autocars', () => {
     expect(masqueParDefaut(autocars, new Set(), true, AUJOURDHUI)).toBe(false);
   });
 
+  it('« Où je passe » : ne compte jamais comme « ça passe », même en favori (donc affiché)', () => {
+    const car = { ...parking('bm:1613', { std: null, max: 4 }), restriction: autocars.restriction };
+    const r = filtrerOuJePasse([car, parking('large', { std: 2.2 })], 1830, { seulementPasse: true, afficherInconnus: true }, AUJOURDHUI);
+    expect(ids(r.affiches)).toEqual(['large']);
+    expect(r.nbPasse).toBe(1);
+    expect(r.nbInconnus).toBe(0);
+  });
+
   it('les autres parkings, réservés ou fermés compris, restent affichés', () => {
     expect(masqueParDefaut({ id: 'a' }, new Set(), false, AUJOURDHUI)).toBe(false);
     for (const type of ['abonnes', 'residents', 'clientele', 'reservation', 'ferme'] as const)

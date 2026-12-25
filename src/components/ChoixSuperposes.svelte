@@ -3,7 +3,8 @@
   // Minute et P4 Belcier, qui partagent une entrée) : nom, hauteur et tarif de chacun.
   import type { Parking } from '../lib/model.ts';
   import { evaluerAcces, hauteurAffichee } from '../lib/acces.ts';
-  import { COULEURS } from '../lib/marqueurs.ts';
+  import { COULEURS_PASTILLE } from '../lib/marqueurs.ts';
+  import { apparence } from '../lib/restriction.ts';
   import { resumeTarif } from '../lib/tarif.ts';
 
   interface Props {
@@ -25,7 +26,7 @@
       <button onclick={() => onselect(p.id)}>
         <!-- Hauteur, et tarif juste en dessous, comme sur la carte -->
         <span class="pastilles">
-          <span class="pastille" style:border-color={COULEURS[v.statut]}>{hauteurAffichee(p, v) ?? '?'}</span>
+          <span class="pastille" style:border-color={COULEURS_PASTILLE[apparence(p, v.statut)]}>{hauteurAffichee(p, v) ?? '?'}</span>
           {#if t}<span class="pastille-tarif" class:gratuit={t.prixHeure === 0}>{t.texte}</span>{/if}
         </span>
         <span class="nom">

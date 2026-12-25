@@ -92,7 +92,8 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   Ex æquo : tous, au plus 3, les plus proches du centre de la partie visible. Priorité quand la place manque :
   hauteur, tarif bleu, autres tarifs, puis nom. La pastille bleue doit être entière à l'écran.
 - **Tri « moins cher (1 h) » de la Liste** : favoris en tête ; avec véhicule, où je passe, puis hauteur inconnue,
-  puis trop bas ; dans chaque groupe par prix, tarifs inconnus ou douteux en fin de groupe.
+  puis trop bas, puis réservés aux autocars où l'on passe en hauteur ; dans chaque groupe par prix, tarifs
+  inconnus ou douteux en fin de groupe.
 - **Parkings superposés** (`src/lib/superposes.ts`) : à moins de 10 m, un seul marqueur à l'affichage, jamais
   déplacés ni fusionnés dans les données. Hauteur « 1,85 à 1,88 m » s'ils diffèrent, étoile si l'un est favori,
   seuls ceux affichés comptent (« Où je passe ») ; un seul restant : marqueur normal. Appui : choix du parking ;
@@ -114,7 +115,11 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   Liste, compteurs, « Où je passe », moins cher : `masqueParDefaut`), retrouvé par la recherche de la Liste avec
   l'étiquette « autocars », affiché en favori ; « Réservé aux autocars » au-dessus du verdict de la fiche.
   Véhicule qui passe (vert, orange) : verdict gris neutre sans coche « Hauteur suffisante, mais réservé aux
-  autocars » (fiche, Liste, Favoris, `passeMaisAutocars`) ; pastille et marqueur gardent la couleur.
+  autocars » (fiche, Liste, Favoris, `passeMaisAutocars`) ; apparence « autocars » (`apparence`) : marqueur
+  blanc à contour gris avec un petit bus gris foncé (dessiné, à la place du cadenas), pastille de hauteur à
+  contour gris partout (carte, Liste, fiche, Favoris), étoile de favori gardée. Ne compte jamais comme « ça
+  passe » : ni dans la couleur des bulles et des superposés (`RANG_APPARENCE`, après le gris), ni dans « Où je
+  passe », même en favori. Trop bas : rouge et voiture barrée ; hauteur inconnue : gris, comme d'habitude.
 - **Accès non précisé** (`accesNonPrecise`, même module) : parking connu d'OSM seul sans nom, exploitant, tarif
   ou gratuité (`fee`, `charge`), hauteur (parking ou entrée) ni tag access : peut-être privé. Étiquette dans la
   Liste et la fiche (« Ce parking est peut-être privé, vérifie avant d'y aller. »), point d'interrogation gris

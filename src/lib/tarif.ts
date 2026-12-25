@@ -233,18 +233,22 @@ export function sourceDesTarifs(p: Pick<Parking, 'sourceTarifs' | 'sources' | 't
 export interface ElementTriPrix {
   nom: string;
   tarif: ResumeTarif | null;
-  /** Verdict pour le véhicule actif ; gris pour tous sans véhicule */
-  statut: 'vert' | 'orange' | 'rouge' | 'gris';
+  /**
+   * Verdict pour le véhicule actif ; gris pour tous sans véhicule ; « autocars » : passe en hauteur, mais
+   * réservé aux autocars (ne compte pas comme « où je passe »)
+   */
+  statut: 'vert' | 'orange' | 'rouge' | 'gris' | 'autocars';
   margeMm: number | null;
   /** 0 accès libre, 1 accès limité ou à vérifier, 2 fermé, 3 accès non précisé (rangAcces) ; absent : libre */
   acces?: 0 | 1 | 2 | 3;
 }
 
-/** Où je passe (vert, orange), puis hauteur inconnue, puis trop bas */
-const groupePassage = (s: ElementTriPrix['statut']) => (s === 'vert' || s === 'orange' ? 0 : s === 'gris' ? 1 : 2);
+/** Où je passe (vert, orange), puis hauteur inconnue, puis trop bas, puis réservés aux autocars */
+const groupePassage = (s: ElementTriPrix['statut']) => (s === 'vert' || s === 'orange' ? 0 : s === 'gris' ? 1 : s === 'rouge' ? 2 : 3);
 
 /**
- * Tri « moins cher (1 h) » : par groupe (où je passe, hauteur inconnue, trop bas), puis dans chaque
+ * Tri « moins cher (1 h) » : par groupe (où je passe, hauteur inconnue, trop bas, réservés aux autocars où
+ * le véhicule passe en hauteur), puis dans chaque
  * groupe par prix d'une heure, tarifs inconnus ou douteux en fin de groupe, puis les parkings à accès
  * limité (abonnés, résidents, clientèle, sur réservation, à vérifier) par prix, puis les fermés, puis les
  * parkings à l'accès non précisé (peut-être privés) ; à prix

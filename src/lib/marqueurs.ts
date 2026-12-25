@@ -1,7 +1,7 @@
 // Images de la carte, dessinées sur canvas (aucun fichier à charger) :
 // marqueurs de parking et pastilles de hauteur, une variante par statut.
-import type { Statut } from './compatibilite.ts';
-export type { Statut };
+import type { Apparence, Statut } from './compatibilite.ts';
+export type { Apparence, Statut };
 
 export const COULEURS: Record<Statut, string> = {
   vert: '#1a9e4b',
@@ -9,6 +9,15 @@ export const COULEURS: Record<Statut, string> = {
   rouge: '#d62d20',
   gris: '#7d8799',
 };
+
+/** Gris foncé du petit bus des parkings réservés aux autocars */
+export const GRIS_BUS = '#3d4452';
+
+/**
+ * Contour des pastilles de hauteur (carte, liste, fiche, favoris) : la couleur du verdict, gris pour un
+ * parking réservé aux autocars où le véhicule passe en hauteur (jamais vert : ça donnerait envie d'y aller)
+ */
+export const COULEURS_PASTILLE: Record<Apparence, string> = { ...COULEURS, autocars: COULEURS.gris };
 
 const RATIO = 2;
 
@@ -133,6 +142,65 @@ function voitureBarree(g: CanvasRenderingContext2D, taille: number, t: number) {
   g.stroke();
 }
 
+/** Petit bus vu de côté, en gris foncé, centré en (cx, cy) ; t = largeur */
+function bus(g: CanvasRenderingContext2D, cx: number, cy: number, t: number) {
+  const l = t, h = t * 0.66;
+  const x = cx - l / 2, y = cy - h / 2;
+  const hCaisse = h * 0.8;
+  // Caisse
+  g.fillStyle = GRIS_BUS;
+  g.beginPath();
+  g.roundRect(x, y, l, hCaisse, t * 0.12);
+  g.fill();
+  // Vitres : trois fenêtres et le pare-brise à droite, découpées en blanc
+  g.fillStyle = '#fff';
+  const yVitre = y + hCaisse * 0.16, hVitre = hCaisse * 0.36;
+  const marge = l * 0.08, espace = l * 0.05;
+  const lVitre = (l - 2 * marge - 3 * espace) / 4;
+  for (let i = 0; i < 4; i++) {
+    g.beginPath();
+    g.roundRect(x + marge + i * (lVitre + espace), yVitre, lVitre, hVitre, t * 0.03);
+    g.fill();
+  }
+  // Roues : gris foncé cerclé de blanc, à cheval sur le bas de la caisse
+  const rRoue = h * 0.17;
+  for (const rx of [x + l * 0.24, x + l * 0.76]) {
+    g.beginPath();
+    g.arc(rx, y + hCaisse, rRoue + t * 0.05, 0, 2 * Math.PI);
+    g.fillStyle = '#fff';
+    g.fill();
+    g.beginPath();
+    g.arc(rx, y + hCaisse, rRoue, 0, 2 * Math.PI);
+    g.fillStyle = GRIS_BUS;
+    g.fill();
+  }
+}
+
+/**
+ * Parking réservé aux autocars où le véhicule passe en hauteur : carré blanc à contour gris épais, petit bus
+ * gris foncé au centre. Bien distinct du gris plein « hauteur inconnue », et jamais vert.
+ */
+export function dessinerMarqueurAutocars(): ImageData {
+  const t = 30 * RATIO;
+  const g = canvas(t, t);
+  const m = 2 * RATIO, bord = 3 * RATIO;
+  // Liseré blanc extérieur, comme les autres marqueurs, puis contour gris
+  g.beginPath();
+  g.roundRect(m, m, t - 2 * m, t - 2 * m, 7 * RATIO);
+  g.fillStyle = '#fff';
+  g.fill();
+  g.lineWidth = 2 * RATIO;
+  g.strokeStyle = '#fff';
+  g.stroke();
+  g.beginPath();
+  g.roundRect(m + bord / 2, m + bord / 2, t - 2 * m - bord, t - 2 * m - bord, 7 * RATIO - bord / 2);
+  g.lineWidth = bord;
+  g.strokeStyle = COULEURS.gris;
+  g.stroke();
+  bus(g, t / 2, t / 2, 17 * RATIO);
+  return g.getImageData(0, 0, t, t);
+}
+
 /**
  * Marqueur : carré arrondi coloré, à la couleur du verdict.
  * - Au centre : voiture barrée si ça ne passe pas (la hauteur reste prioritaire, quel que soit l'accès) ;
@@ -242,9 +310,9 @@ function dessinerBulle(fond: string, bordure: string, rayon: number, epaisseur: 
   };
 }
 
-/** Pastille de hauteur : fond blanc, bordure épaisse à la couleur du statut */
-export function dessinerPastille(statut: Statut): ImageEtirable {
-  return dessinerBulle('#fff', COULEURS[statut], 9, 3);
+/** Pastille de hauteur : fond blanc, bordure épaisse à la couleur du statut (grise pour « autocars ») */
+export function dessinerPastille(apparence: Apparence): ImageEtirable {
+  return dessinerBulle('#fff', COULEURS_PASTILLE[apparence], 9, 3);
 }
 
 export type SorteTarif = 'payant' | 'gratuit' | 'moins-cher';

@@ -52,3 +52,16 @@ export function formatMarge(mm: number): string {
 
 /** Ordre d'affichage : ce qui passe d'abord */
 export const RANG_STATUT: Record<Statut, number> = { vert: 0, orange: 1, rouge: 2, gris: 3 };
+
+/**
+ * Apparence d'un parking (marqueur, pastille) : la couleur du verdict, sauf « autocars » quand le véhicule
+ * passe en hauteur dans un parking réservé aux autocars (blanc à contour gris, petit bus). Calculée par
+ * `apparence` (src/lib/restriction.ts).
+ */
+export type Apparence = Statut | 'autocars';
+
+/**
+ * Rang d'une apparence, pour la couleur des bulles de regroupement et des parkings superposés (le meilleur
+ * l'emporte) et l'ordre de dessin : « autocars » après tous les autres, il ne compte jamais comme « ça passe »
+ */
+export const RANG_APPARENCE: Record<Apparence, number> = { ...RANG_STATUT, autocars: 4 };
