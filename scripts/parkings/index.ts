@@ -9,7 +9,7 @@ import { dirname } from 'node:path';
 import type { DatasetSource, ParkingDataset } from '../../src/lib/model.ts';
 import { fusionner, type DeplacementEntree, type Fusion } from './merge.ts';
 import { verifierTarifs } from '../../src/lib/tarif.ts';
-import { deciderAcces, type SignauxBordeaux, type SignauxOSM } from '../../src/lib/restriction.ts';
+import { accesNonPrecise, deciderAcces, raisonNonPrecise, type SignauxBordeaux, type SignauxOSM } from '../../src/lib/restriction.ts';
 import { remplacerSectionAcces, type DouteAcces } from './a-verifier.ts';
 import { signauxBordeaux, telechargerBordeaux, versParking } from './sources/bordeaux.ts';
 import { convertirOSM, telechargerOSM, type Bbox } from './sources/osm.ts';
@@ -81,10 +81,17 @@ async function main() {
       .filter((s) => s.id === 'osm')
       .map((s) => osm.signauxAcces?.get(s.ref))
       .filter((s): s is SignauxOSM => !!s);
-    const d = deciderAcces(signauxBM.get(p.id) ?? null, signauxOSM, aujourdhui);
+    const bm = signauxBM.get(p.id) ?? null;
+    const d = deciderAcces(bm, signauxOSM, aujourdhui);
     if (d.restriction) p.restriction = d.restriction;
     if (d.accesAVerifier) p.accesAVerifier = d.accesAVerifier;
     for (const raison of d.doutes) doutesAcces.push({ nom: p.nom, id: p.id, raison });
+    // Rien ne dit qu'il est public : étiquette « accès non précisé », jamais le moins cher, à vérifier
+    const entreeAvecHauteur = [...p.entrees, ...(p.sorties ?? [])].some((e) => e.hauteur != null);
+    if (!d.restriction && !d.accesAVerifier && accesNonPrecise(bm, signauxOSM, entreeAvecHauteur)) {
+      p.accesNonPrecise = true;
+      doutesAcces.push({ nom: p.nom, id: p.id, raison: raisonNonPrecise(signauxOSM) });
+    }
     for (const note of d.notes) notesAcces.push(`« ${p.nom} » (${p.id}) : ${note}`);
   }
 
@@ -113,6 +120,8 @@ async function main() {
     const r = p.restriction!;
     console.log(`    « ${p.nom} » (${p.id}) : ${r.type}${r.jusquau ? ` jusqu’au ${r.jusquau}` : ''}, selon ${r.source} : « ${r.texte} »`);
   }
+  const nonPrecis = parkings.filter((p) => p.accesNonPrecise).length;
+  console.log(`  ${nonPrecis} accès non précisé${nonPrecis > 1 ? 's' : ''} (OSM seul, rien ne dit qu’il est public)`);
   console.log(`  ${doutesAcces.length} accès à vérifier${doutesAcces.length ? ' :' : ''}`);
   for (const d of doutesAcces) console.log(`    « ${d.nom} » (${d.id}) : ${d.raison}`);
   for (const n of notesAcces) console.log(`    ${n}`);

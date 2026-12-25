@@ -40,11 +40,19 @@ Cas que les règles de la génération ne repèrent pas. Cette partie n'est pas 
 Écrite par `npm run data:parkings` (en local) d’après les règles de `src/lib/restriction.ts` : elle suit les
 sources, une ligne disparaît quand la source ne dit plus la même chose. Un accès douteux ne donne pas
 d’étiquette (sauf « abonnés » d’après le seul type de tarif de Bordeaux Métropole), et le parking n’est
-jamais mis en avant comme le moins cher.
+jamais mis en avant comme le moins cher. Un parking connu d’OpenStreetMap seul, sans nom, exploitant, tarif,
+hauteur ni tag access, porte l’étiquette « accès non précisé » (peut-être privé).
 
 | Parking | Selon les sources | À vérifier |
 |---|---|---|
 | Alsace Lorraine (bm:243) | réservé aux abonnés d’après le seul type de tarif, sans texte qui le dise ; la fiche renvoie vers https://www.mtpk.fr/ | Qui peut entrer : panneau à l’entrée, site de l’exploitant |
 | Leroy (bm:251) | réservé aux abonnés d’après le seul type de tarif, sans texte qui le dise ; la fiche renvoie vers https://www.resaplace.com/fr/parking/bordeaux-gare-sncf-le-roy-179 | Qui peut entrer : panneau à l’entrée, site de l’exploitant |
+| Parking (osm:way/1098802031) | accès non précisé dans OpenStreetMap : ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access ; peut-être privé (https://www.openstreetmap.org/way/1098802031) | Public ou privé ? Si privé : access=private dans OpenStreetMap |
+| Parking (osm:way/119253765) | accès non précisé dans OpenStreetMap : ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access ; peut-être privé (https://www.openstreetmap.org/way/119253765) | Public ou privé ? Si privé : access=private dans OpenStreetMap |
+| Parking (osm:way/1257379418) | accès non précisé dans OpenStreetMap : ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access ; peut-être privé (https://www.openstreetmap.org/way/1257379418) | Public ou privé ? Si privé : access=private dans OpenStreetMap |
+| Parking (osm:way/1465569673) | accès non précisé dans OpenStreetMap : ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access ; peut-être privé (https://www.openstreetmap.org/way/1465569673) | Public ou privé ? Si privé : access=private dans OpenStreetMap |
+| Parking (osm:way/155843920) | accès non précisé dans OpenStreetMap : ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access ; peut-être privé (https://www.openstreetmap.org/way/155843920) | Public ou privé ? Si privé : access=private dans OpenStreetMap |
+| Parking (osm:way/163477655) | accès non précisé dans OpenStreetMap : ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access ; peut-être privé (https://www.openstreetmap.org/way/163477655) | Public ou privé ? Si privé : access=private dans OpenStreetMap |
+| Parking (osm:way/354248925) | accès non précisé dans OpenStreetMap : ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access ; peut-être privé (https://www.openstreetmap.org/way/354248925) | Public ou privé ? Si privé : access=private dans OpenStreetMap |
 | Silo (osm:way/1143853792) | accès sur autorisation selon OpenStreetMap (access=permit, way/1143853792) | Qui peut entrer : panneau à l’entrée, site de l’exploitant |
 <!-- fin de la section Accès -->

@@ -8,7 +8,15 @@
   import { COULEURS } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import { favorisEnTete } from '../lib/favoris.ts';
-  import { aujourdhuiLocal, estFermeOuAVerifier, etiquetteRestriction, fermeDirectEnDoublon, rangAcces, restrictionAffichee } from '../lib/restriction.ts';
+  import {
+    aujourdhuiLocal,
+    estFermeOuAVerifier,
+    ETIQUETTE_NON_PRECISE,
+    etiquetteRestriction,
+    fermeDirectEnDoublon,
+    rangAcces,
+    restrictionAffichee,
+  } from '../lib/restriction.ts';
   import { changerFiltre, filtre } from '../lib/filtre.svelte.ts';
   import { filtrerOuJePasse, masqueParDefaut, phraseInconnus } from '../lib/filtre.ts';
 
@@ -59,12 +67,15 @@
 
   const liste = $derived.by(() => {
     let l = resultatFiltre.affiches;
+    /** Accès non précisé (peut-être privé) : après les autres parkings à hauteur inconnue */
+    const nonPrecis = (p: Parking) => (p.accesNonPrecise && !restrictionAffichee(p, jour) ? 1 : 0);
     if (tri === 'passe' && avecVehicule) {
       // Ce qui passe d'abord, puis par marge décroissante
       const cle = (p: Parking) => verdicts.get(p.id)!;
       l = [...l].sort(
         (a, b) =>
           RANG_STATUT[cle(a).statut] - RANG_STATUT[cle(b).statut] ||
+          nonPrecis(a) - nonPrecis(b) ||
           (cle(b).margeMm ?? 0) - (cle(a).margeMm ?? 0) ||
           a.nom.localeCompare(b.nom, 'fr'),
       );
@@ -77,7 +88,7 @@
       l = [...l].sort((a, b) => comparerMoinsCher(element(a), element(b)));
     } else if (tri === 'libres') l = [...l].sort((a, b) => (etats[b.id]?.libres ?? -1) - (etats[a.id]?.libres ?? -1));
     else if (tri === 'hauteur')
-      l = [...l].sort((a, b) => (hauteurReference(b.hauteur) ?? -1) - (hauteurReference(a.hauteur) ?? -1));
+      l = [...l].sort((a, b) => (hauteurReference(b.hauteur) ?? (-1 - nonPrecis(b))) - (hauteurReference(a.hauteur) ?? (-1 - nonPrecis(a))));
     // Les favoris en tête, dans l'ordre du tri choisi
     return favorisEnTete(l, favoris);
   });
@@ -162,6 +173,9 @@
                 <span class="acces" class:ferme={estFermeOuAVerifier(a)}
                   ><span aria-hidden="true">{estFermeOuAVerifier(a) ? '⛔' : a.r.type === 'autocars' ? '🚌' : '🔒'}</span> {etiquetteRestriction(a.r, a.etat)}</span
                 >
+              {:else if p.accesNonPrecise}
+                <!-- Rien ne dit qu'il est public : peut-être privé -->
+                <span class="acces"><span aria-hidden="true">❓</span> {ETIQUETTE_NON_PRECISE}</span>
               {/if}
               <span>{LIBELLES_TYPE[p.type]}</span>
               <!-- « Fermé » du direct en doublon de l'étiquette « fermé » : la capacité à la place -->

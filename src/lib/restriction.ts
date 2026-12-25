@@ -139,25 +139,33 @@ export function symboleAcces(p: Pick<Parking, 'restriction' | 'clientele'>, aujo
 }
 
 /**
- * Jamais mis en avant comme le moins cher : accès réservé, fermé, réouverture à vérifier, ou accès
- * douteux (sans étiquette)
+ * Jamais mis en avant comme le moins cher : accès réservé, fermé, réouverture à vérifier, accès
+ * douteux (sans étiquette), ou accès non précisé
  */
 export function exclusDuMoinsCher(
-  p: Pick<Parking, 'restriction' | 'clientele' | 'accesAVerifier'>,
+  p: Pick<Parking, 'restriction' | 'clientele' | 'accesAVerifier' | 'accesNonPrecise'>,
   aujourdhui: string = aujourdhuiLocal(),
 ): boolean {
-  return !!p.accesAVerifier || restrictionAffichee(p, aujourdhui) != null;
+  return !!p.accesAVerifier || !!p.accesNonPrecise || restrictionAffichee(p, aujourdhui) != null;
 }
 
 /**
  * Rang dans le tri « moins cher (1 h) », dans chaque groupe : 0 accès libre, 1 accès limité ou à vérifier,
- * 2 fermé
+ * 2 fermé, 3 accès non précisé (peut-être privé : après tous les autres)
  */
-export function rangAcces(p: Pick<Parking, 'restriction' | 'clientele' | 'accesAVerifier'>, aujourdhui: string = aujourdhuiLocal()): 0 | 1 | 2 {
+export function rangAcces(
+  p: Pick<Parking, 'restriction' | 'clientele' | 'accesAVerifier' | 'accesNonPrecise'>,
+  aujourdhui: string = aujourdhuiLocal(),
+): 0 | 1 | 2 | 3 {
   const a = restrictionAffichee(p, aujourdhui);
+  if (!a && p.accesNonPrecise) return 3;
   if (a?.r.type === 'ferme' && a.etat === 'active') return 2;
   return a || p.accesAVerifier ? 1 : 0;
 }
+
+/** Étiquette de la liste et titre du bloc de la fiche */
+export const ETIQUETTE_NON_PRECISE = 'accès non précisé';
+export const CONSEIL_NON_PRECISE = 'Ce parking est peut-être privé, vérifie avant d’y aller.';
 
 /**
  * « Fermé » du comptage en direct en doublon de l'étiquette « fermé » : masqué dans la liste et en haut de
@@ -333,6 +341,33 @@ const fermeSelonHoraires = (h: string | undefined) => !!h && /^\s*(closed|off)\s
 
 // ——— Décision pour un parking (génération des données) ———
 
+/**
+ * Accès non précisé : un parking connu d'OSM seul dont aucun élément ne porte de nom, d'exploitant, de tarif
+ * ou de gratuité (fee, charge), de hauteur (ni sur le parking ni sur une entrée), ni de tag access (access,
+ * access:conditional). Rien ne dit qu'il est public : peut-être un parking de résidence.
+ * @param bm signaux de la fiche Bordeaux Métropole (null : parking connu d'OSM seul)
+ * @param entreeAvecHauteur une entrée (ou une sortie) rattachée au parking porte une hauteur
+ */
+export function accesNonPrecise(bm: SignauxBordeaux | null, osm: SignauxOSM[], entreeAvecHauteur: boolean): boolean {
+  if (bm || !osm.length || entreeAvecHauteur) return false;
+  return osm.every(
+    (o) =>
+      !o.access &&
+      !o.conditionnel &&
+      !!o.renseigne &&
+      !o.renseigne.nom &&
+      !o.renseigne.exploitant &&
+      !o.renseigne.tarif &&
+      !o.renseigne.hauteur,
+  );
+}
+
+/** Raison écrite dans la liste à vérifier sur le terrain, avec le lien vers chaque élément OSM */
+export function raisonNonPrecise(osm: SignauxOSM[]): string {
+  const liens = osm.map((o) => `https://www.openstreetmap.org/${o.ref}`).join(', ');
+  return `accès non précisé dans OpenStreetMap : ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access ; peut-être privé (${liens})`;
+}
+
 /** Ce que Bordeaux Métropole publie sur un parking et qui touche à l'accès */
 export interface SignauxBordeaux {
   texte: string | null;
@@ -354,6 +389,8 @@ export interface SignauxOSM {
   horaires?: string;
   /** Dernière modification de l'élément (ISO) */
   date: string | null;
+  /** Tags présents : name (ou name:fr), operator, fee (ou charge), maxheight (ou maxheight:physical) */
+  renseigne?: { nom: boolean; exploitant: boolean; tarif: boolean; hauteur: boolean };
 }
 
 export interface DecisionAcces {

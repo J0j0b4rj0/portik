@@ -23,6 +23,12 @@ describe('section « Accès » de la liste à vérifier', () => {
     expect(remplacerSectionAcces(apres, [])).toBe(apres);
   });
 
+  it('un accès non précisé demande si le parking est public, avec son lien OpenStreetMap', () => {
+    const raison = 'accès non précisé dans OpenStreetMap : ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access ; peut-être privé (https://www.openstreetmap.org/way/155843920)';
+    const md = remplacerSectionAcces(MANUEL, [{ nom: 'Parking', id: 'osm:way/155843920', raison }]);
+    expect(md).toContain(`| Parking (osm:way/155843920) | ${raison} | Public ou privé ? Si privé : access=private dans OpenStreetMap |`);
+  });
+
   it('une réouverture à vérifier demande si le parking a ouvert', () => {
     const md = remplacerSectionAcces(MANUEL, [{ nom: 'Parc Relais Arlac', id: 'bm:269', raison: 'réouverture annoncée fin 2026, sans confirmation : « … »' }]);
     expect(md).toContain('| Le parking a-t-il ouvert ? Panneau à l’entrée, site de l’exploitant |');

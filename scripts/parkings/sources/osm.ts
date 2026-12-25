@@ -158,6 +158,13 @@ export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
       ...(t.access ? { access: t.access } : {}),
       ...(t['access:conditional'] ? { conditionnel: t['access:conditional'] } : {}),
       ...(t.opening_hours ? { horaires: t.opening_hours } : {}),
+      // Pour repérer un parking dont rien ne dit qu'il est public (accesNonPrecise)
+      renseigne: {
+        nom: !!(t.name ?? t['name:fr']),
+        exploitant: !!t.operator,
+        tarif: !!(t.fee ?? t.charge),
+        hauteur: !!(t.maxheight ?? t['maxheight:physical']),
+      },
     });
     parkings.push({
       id: `osm:${ref}`,

@@ -11,6 +11,13 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Ajouté
+
+- Liste et fiche : « accès non précisé » pour un parking connu d'OpenStreetMap seul, sans nom, ni exploitant,
+  ni tarif, ni hauteur, ni accès renseigné. La fiche ajoute : « Ce parking est peut-être privé, vérifie avant
+  d'y aller. » Il reste sur la carte avec sa couleur, n'est jamais mis en avant comme le moins cher, et passe
+  dans la Liste après les autres parkings à hauteur inconnue.
+
 ### Corrigé
 
 - Un parking réservé aux autocars (toutes ses places, comme celui des allées de Bristol, ou la source le dit

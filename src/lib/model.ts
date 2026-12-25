@@ -126,6 +126,11 @@ export interface Parking {
    * jamais mis en avant comme le moins cher. Le texte dit pourquoi ; le cas est dans la liste à vérifier.
    */
   accesAVerifier?: string | null;
+  /**
+   * Parking connu d'OSM seul sans nom, ni exploitant, ni tarif ou gratuité, ni hauteur, ni tag access :
+   * peut-être privé. Étiquette « accès non précisé » (liste, fiche), garde sa couleur, jamais le moins cher.
+   */
+  accesNonPrecise?: boolean;
   /** Ancien champ (jusqu'à la 0.6.0) : remplacé par `restriction`, encore lu dans un instantané ancien */
   clientele?: boolean;
   abonnementMois?: number | null;

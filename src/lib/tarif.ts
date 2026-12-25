@@ -190,7 +190,7 @@ export const MAX_MOINS_CHERS = 3;
  * véhicule choisi, tous les parkings.
  */
 export function peutEtreMoinsCher(
-  p: Pick<Parking, 'clientele' | 'restriction' | 'accesAVerifier'>,
+  p: Pick<Parking, 'clientele' | 'restriction' | 'accesAVerifier' | 'accesNonPrecise'>,
   resume: ResumeTarif | null,
   passe: boolean | null,
   aujourdhui: string = aujourdhuiLocal(),
@@ -236,8 +236,8 @@ export interface ElementTriPrix {
   /** Verdict pour le véhicule actif ; gris pour tous sans véhicule */
   statut: 'vert' | 'orange' | 'rouge' | 'gris';
   margeMm: number | null;
-  /** 0 accès libre, 1 accès limité ou à vérifier, 2 fermé (rangAcces) ; absent : libre */
-  acces?: 0 | 1 | 2;
+  /** 0 accès libre, 1 accès limité ou à vérifier, 2 fermé, 3 accès non précisé (rangAcces) ; absent : libre */
+  acces?: 0 | 1 | 2 | 3;
 }
 
 /** Où je passe (vert, orange), puis hauteur inconnue, puis trop bas */
@@ -246,7 +246,8 @@ const groupePassage = (s: ElementTriPrix['statut']) => (s === 'vert' || s === 'o
 /**
  * Tri « moins cher (1 h) » : par groupe (où je passe, hauteur inconnue, trop bas), puis dans chaque
  * groupe par prix d'une heure, tarifs inconnus ou douteux en fin de groupe, puis les parkings à accès
- * limité (abonnés, résidents, clientèle, sur réservation, à vérifier) par prix, puis les fermés ; à prix
+ * limité (abonnés, résidents, clientèle, sur réservation, à vérifier) par prix, puis les fermés, puis les
+ * parkings à l'accès non précisé (peut-être privés) ; à prix
  * égal, la plus grande marge de hauteur, puis le nom. Les favoris sont remis en tête par la liste.
  */
 export function comparerMoinsCher(a: ElementTriPrix, b: ElementTriPrix): number {

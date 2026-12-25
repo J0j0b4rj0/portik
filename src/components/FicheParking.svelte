@@ -15,6 +15,7 @@
   import { positionRecente } from '../lib/position.svelte.ts';
   import { sourceDesTarifs } from '../lib/tarif.ts';
   import {
+    CONSEIL_NON_PRECISE,
     contreditParLeDirect,
     estFermeOuAVerifier,
     phraseRestriction,
@@ -77,6 +78,18 @@
   <VerdictParking parking={p} {acces} {vehiculeMm} {vehiculeNom} />
 
   {#if restriction && !restrictionAvantVerdict(restriction)}{@render blocRestriction(restriction)}{/if}
+
+  {#if !restriction && p.accesNonPrecise}
+    <!-- Parking connu d'OpenStreetMap seul, sans rien qui dise qu'il est public -->
+    <div class="bloc restriction" role="note">
+      <span class="icone" aria-hidden="true">❓</span>
+      <div>
+        <strong>Accès non précisé</strong>
+        <div class="detail">{CONSEIL_NON_PRECISE}</div>
+        <div class="detail source">OpenStreetMap ne donne ni nom, ni exploitant, ni tarif, ni hauteur, ni accès.</div>
+      </div>
+    </div>
+  {/if}
 
   <div class="bloc hauteur" class:inconnue={hf.inconnue}>
     <div class="etiquette">Hauteur max</div>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  accesNonPrecise,
   ajouterMois,
   aujourdhuiLocal,
   contreditParLeDirect,
@@ -11,6 +12,7 @@ import {
   lireFermetureOSM,
   lireTexteAcces,
   phraseRestriction,
+  raisonNonPrecise,
   sourceRestriction,
   symboleAcces,
   rangAcces,
@@ -366,6 +368,15 @@ describe('affichage et mise en avant', () => {
     expect(exclusDuMoinsCher({}, AUJOURDHUI)).toBe(false);
   });
 
+  it('jamais le moins cher : accès non précisé', () => {
+    expect(exclusDuMoinsCher({ accesNonPrecise: true }, AUJOURDHUI)).toBe(true);
+  });
+
+  it('rang dans le tri « moins cher » : accès non précisé après tous les autres, sauf s’il a une étiquette', () => {
+    expect(rangAcces({ accesNonPrecise: true }, AUJOURDHUI)).toBe(3);
+    expect(rangAcces({ accesNonPrecise: true, restriction: abonnes }, AUJOURDHUI)).toBe(1);
+  });
+
   it('rang dans le tri « moins cher » : libre, limité (ou à vérifier), fermé', () => {
     const ferme: Restriction = { type: 'ferme', source: 'bordeaux-metropole', texte: '', jusquau: '2026-12-31', annonce: 'fin 2026' };
     expect(rangAcces({}, AUJOURDHUI)).toBe(0);
@@ -402,5 +413,39 @@ describe('affichage et mise en avant', () => {
     expect(contreditParLeDirect(ferme, 'ferme')).toBe(false);
     expect(contreditParLeDirect(ferme, undefined)).toBe(false);
     expect(contreditParLeDirect({ r: abonnes, etat: 'active' }, 'ouvert')).toBe(false);
+  });
+});
+
+describe('accès non précisé : parking connu d’OSM seul dont rien ne dit qu’il est public', () => {
+  const rien = { nom: false, exploitant: false, tarif: false, hauteur: false };
+  /** Parking de résidence du cours de l'Yser (way/155843920) : parking=multi-storey, rien d'autre */
+  const yser = osm({ ref: 'way/155843920', renseigne: rien });
+
+  it('ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access : accès non précisé', () => {
+    expect(accesNonPrecise(null, [yser], false)).toBe(true);
+  });
+
+  it('un seul de ces renseignements suffit à l’écarter', () => {
+    for (const cle of Object.keys(rien) as (keyof typeof rien)[])
+      expect(accesNonPrecise(null, [osm({ renseigne: { ...rien, [cle]: true } })], false), cle).toBe(false);
+    for (const access of ['yes', 'customers', 'permit', 'destination'])
+      expect(accesNonPrecise(null, [osm({ access, renseigne: rien })], false), access).toBe(false);
+    expect(accesNonPrecise(null, [osm({ conditionnel: 'no @ (2025 May 26-2026 Jan 31)', renseigne: rien })], false)).toBe(false);
+  });
+
+  it('une hauteur sur une entrée compte comme une hauteur', () => {
+    expect(accesNonPrecise(null, [yser], true)).toBe(false);
+  });
+
+  it('jamais sur un parking de Bordeaux Métropole, ni sans élément OSM, ni sans les tags lus', () => {
+    expect(accesNonPrecise(bm(null), [yser], false)).toBe(false);
+    expect(accesNonPrecise(null, [], false)).toBe(false);
+    expect(accesNonPrecise(null, [osm()], false)).toBe(false);
+  });
+
+  it('raison de la liste à vérifier, avec le lien OpenStreetMap', () => {
+    expect(raisonNonPrecise([yser])).toBe(
+      'accès non précisé dans OpenStreetMap : ni nom, ni exploitant, ni tarif, ni hauteur, ni tag access ; peut-être privé (https://www.openstreetmap.org/way/155843920)',
+    );
   });
 });

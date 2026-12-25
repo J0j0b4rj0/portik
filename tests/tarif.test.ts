@@ -311,4 +311,14 @@ describe('tri « moins cher (1 h) » de la liste', () => {
       'fermé trop bas',
     ]);
   });
+  it('accès non précisé (peut-être privé) : après les autres parkings à hauteur inconnue, fermés compris', () => {
+    const l = [
+      { ...e('Yser, non précisé', 'gris', null), acces: 3 as const },
+      e('rouge 1,00', 'rouge', t(1)),
+      { ...e('gris fermé', 'gris', null), acces: 2 as const },
+      e('gris inconnu', 'gris', null),
+      e('vert 3,20', 'vert', t(3.2), 30),
+    ];
+    expect([...l].sort(comparerMoinsCher).map((x) => x.nom)).toEqual(['vert 3,20', 'gris inconnu', 'gris fermé', 'Yser, non précisé', 'rouge 1,00']);
+  });
 });

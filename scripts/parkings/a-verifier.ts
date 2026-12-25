@@ -17,6 +17,7 @@ function question(raison: string): string {
   if (/^(ré)?ouverture annoncée/.test(raison)) return 'Le parking a-t-il ouvert ? Panneau à l’entrée, site de l’exploitant';
   if (/autocars/.test(raison)) return 'Une voiture peut-elle s’y garer ?';
   if (/même parking/.test(raison)) return 'Deux parkings, ou un seul ? Qui peut entrer ?';
+  if (/^accès non précisé/.test(raison)) return 'Public ou privé ? Si privé : access=private dans OpenStreetMap';
   return 'Qui peut entrer : panneau à l’entrée, site de l’exploitant';
 }
 
@@ -32,7 +33,8 @@ export function sectionAcces(doutes: DouteAcces[]): string {
     'Écrite par `npm run data:parkings` (en local) d’après les règles de `src/lib/restriction.ts` : elle suit les',
     'sources, une ligne disparaît quand la source ne dit plus la même chose. Un accès douteux ne donne pas',
     'd’étiquette (sauf « abonnés » d’après le seul type de tarif de Bordeaux Métropole), et le parking n’est',
-    'jamais mis en avant comme le moins cher.',
+    'jamais mis en avant comme le moins cher. Un parking connu d’OpenStreetMap seul, sans nom, exploitant, tarif,',
+    'hauteur ni tag access, porte l’étiquette « accès non précisé » (peut-être privé).',
     '',
     ...(lignes.length
       ? ['| Parking | Selon les sources | À vérifier |', '|---|---|---|', ...lignes]
