@@ -18,6 +18,7 @@
   import { basculerFavori, chargerFavoris, favoris, reconcilierFavoris } from './lib/favoris.svelte.ts';
   import DialogueNouveautes from './components/DialogueNouveautes.svelte';
   import BandeauMiseAJour from './components/BandeauMiseAJour.svelte';
+  import BandeauModeTest from './components/BandeauModeTest.svelte';
   import BarreVehicule from './components/BarreVehicule.svelte';
   import FiltreCarte from './components/FiltreCarte.svelte';
   import { chargerFiltre, filtre } from './lib/filtre.svelte.ts';
@@ -361,6 +362,7 @@
 </nav>
 
 <BandeauMiseAJour />
+<BandeauModeTest />
 
 {#if !demarrage && nouveautes.length}
   <DialogueNouveautes

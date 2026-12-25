@@ -11,6 +11,13 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Technique
+
+- Partage sur OpenStreetMap, étape 0 : connexion à un compte du serveur de test d'OSM (OAuth 2.0 avec PKCE,
+  droit `write_api` seul, sans serveur ni secret), retour dans Portik, déconnexion qui révoque le jeton.
+  Visible seulement en mode test (paramètre caché `?osm-test`, bandeau « MODE TEST ») ; jeton rangé dans une
+  base à part, jamais dans la sauvegarde. Aucun envoi de données, et le vrai serveur n'est pas branché.
+
 ## [0.7.1] - 2026-12-25
 
 Parkings d'autocars masqués, parkings à l'accès incertain signalés.
