@@ -11,12 +11,16 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+## [0.7.1] - 2026-12-25
+
+Parkings d'autocars masqués, parkings à l'accès incertain signalés.
+
 ### Ajouté
 
 - Liste et fiche : « accès non précisé » pour un parking connu d'OpenStreetMap seul, sans nom, ni exploitant,
   ni tarif, ni hauteur, ni accès renseigné. La fiche ajoute : « Ce parking est peut-être privé, vérifie avant
-  d'y aller. », avec un point d'interrogation gris foncé. Il reste sur la carte avec sa couleur, n'est jamais mis en avant comme le moins cher, et passe
-  dans la Liste après les autres parkings à hauteur inconnue.
+  d'y aller. », avec un point d'interrogation gris foncé. Il reste sur la carte avec sa couleur, n'est jamais
+  mis en avant comme le moins cher, et passe dans la Liste après les autres parkings à hauteur inconnue.
 
 ### Corrigé
 
@@ -375,7 +379,8 @@ Première version : carte et liste des parkings de Bordeaux Métropole.
   statique ; l'instantané commité sert de secours si une source est indisponible.
 - Déploiement GitHub Pages à chaque push et chaque lundi.
 
-[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.7.0...HEAD
+[Non publié]: https://github.com/J0j0b4rj0/portik/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/J0j0b4rj0/portik/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/J0j0b4rj0/portik/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/J0j0b4rj0/portik/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/J0j0b4rj0/portik/compare/v0.4.0...v0.5.0
