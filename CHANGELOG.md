@@ -11,6 +11,14 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Corrigé
+
+- Un parking réservé aux autocars (toutes ses places, comme celui des allées de Bristol, ou la source le dit
+  clairement) n'est plus proposé en vert : il est masqué pour tous les véhicules, sur la carte, dans la Liste,
+  dans les compteurs et dans le « moins cher ». La recherche de la Liste le retrouve, avec l'étiquette
+  « autocars », et la fiche le dit au-dessus du verdict (« Réservé aux autocars »). Mis en favori, il reste
+  affiché. Un parking ordinaire avec quelques places de car n'est pas concerné.
+
 ## [0.7.0] - 2026-12-24
 
 Parkings réservés signalés par un cadenas, parkings fermés par des rayures de chantier.

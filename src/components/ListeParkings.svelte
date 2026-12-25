@@ -10,7 +10,7 @@
   import { favorisEnTete } from '../lib/favoris.ts';
   import { aujourdhuiLocal, estFermeOuAVerifier, etiquetteRestriction, fermeDirectEnDoublon, rangAcces, restrictionAffichee } from '../lib/restriction.ts';
   import { changerFiltre, filtre } from '../lib/filtre.svelte.ts';
-  import { filtrerOuJePasse, phraseInconnus } from '../lib/filtre.ts';
+  import { filtrerOuJePasse, masqueParDefaut, phraseInconnus } from '../lib/filtre.ts';
 
   interface Props {
     parkings: Parking[];
@@ -40,12 +40,17 @@
 
   const normaliser = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-  /** Recherche, favoris et « hauteur connue », puis le filtre « Où je passe » partagé avec la carte */
+  /**
+   * Recherche, favoris et « hauteur connue », puis le filtre « Où je passe » partagé avec la carte. Un
+   * parking réservé aux autocars n'apparaît qu'en favori ou s'il correspond à la recherche.
+   */
   const resultatFiltre = $derived.by(() => {
     const q = normaliser(recherche.trim());
+    const trouve = (p: Parking) => !!q && normaliser(`${p.nom} ${p.adresse ?? ''} ${p.exploitant ?? ''}`).includes(q);
     const l = parkings.filter(
       (p) =>
-        (!q || normaliser(`${p.nom} ${p.adresse ?? ''} ${p.exploitant ?? ''}`).includes(q)) &&
+        (!q || trouve(p)) &&
+        !masqueParDefaut(p, favoris, trouve(p), jour) &&
         (!seulementFavoris || favoris.has(p.id)) &&
         (avecVehicule || !seulementHauteur || hauteurReference(p.hauteur) != null || p.hauteur?.sansLimite),
     );
@@ -155,7 +160,7 @@
                 <!-- Qui peut entrer : jamais aux couleurs du verdict -->
                 <!-- Rayures et symbole décoratifs : le texte suffit, y compris aux lecteurs d'écran -->
                 <span class="acces" class:ferme={estFermeOuAVerifier(a)}
-                  ><span aria-hidden="true">{estFermeOuAVerifier(a) ? '⛔' : '🔒'}</span> {etiquetteRestriction(a.r, a.etat)}</span
+                  ><span aria-hidden="true">{estFermeOuAVerifier(a) ? '⛔' : a.r.type === 'autocars' ? '🚌' : '🔒'}</span> {etiquetteRestriction(a.r, a.etat)}</span
                 >
               {/if}
               <span>{LIBELLES_TYPE[p.type]}</span>

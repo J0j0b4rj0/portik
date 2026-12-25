@@ -14,7 +14,9 @@ import {
   sourceRestriction,
   symboleAcces,
   rangAcces,
+  reserveAuxAutocars,
   restrictionAffichee,
+  restrictionAvantVerdict,
   type SignauxBordeaux,
   type SignauxOSM,
 } from '../src/lib/restriction.ts';
@@ -144,10 +146,56 @@ describe('textes réels de Bordeaux Métropole', () => {
     }
   });
 
-  it('places réservées aux autocars, toutes les places : peut-être un parking d’autocars (Allées de Bristol)', () => {
-    const d = deciderAcces(bm('39€ pour 24 heures, 9 emplacements réserves aux autocars', { capacite: 9 }), [], AUJOURDHUI);
+});
+
+describe('parkings réservés aux autocars', () => {
+  const BRISTOL = '39€ pour 24 heures, 9 emplacements réserves aux autocars';
+
+  it('toutes les places réservées aux autocars : réservé aux autocars (Allées de Bristol, 9 places sur 9)', () => {
+    const d = deciderAcces(bm(BRISTOL, { capacite: 9 }), [], AUJOURDHUI);
+    expect(d.restriction).toEqual({ type: 'autocars', source: 'bordeaux-metropole', texte: BRISTOL });
+    expect(d.accesAVerifier).toBeNull();
+    expect(d.doutes).toEqual([]);
+  });
+
+  it('une partie des places seulement : parking ordinaire, rien', () => {
+    for (const texte of [BRISTOL, '9 places pour Autocars à 8€ la 1e heure']) {
+      const d = deciderAcces(bm(texte, { capacite: 300 }), [], AUJOURDHUI);
+      expect(d.restriction, texte).toBeNull();
+      expect(d.accesAVerifier, texte).toBeNull();
+      expect(d.doutes, texte).toEqual([]);
+    }
+  });
+
+  it('capacité inconnue : pas d’étiquette, à vérifier', () => {
+    const d = deciderAcces(bm(BRISTOL, { capacite: null }), [], AUJOURDHUI);
     expect(d.restriction).toBeNull();
-    expect(d.accesAVerifier).toMatch(/autocars/);
+    expect(d.accesAVerifier).toMatch(/autocars.*capacité inconnue/);
+  });
+
+  it('la source le dit clairement : réservé aux autocars, quelle que soit la capacité', () => {
+    for (const texte of ['Réservé aux autocars', 'Parking réservé aux cars de tourisme', 'Autocars uniquement', 'Stationnement uniquement pour les autocars']) {
+      expect(deciderAcces(bm(texte), [], AUJOURDHUI).restriction, texte).toMatchObject({ type: 'autocars', texte });
+    }
+  });
+
+  it('l’emporte sur fermé : une voiture n’y a jamais droit', () => {
+    const d = deciderAcces(bm(`${BRISTOL} ; fermé pour travaux`, { capacite: 9 }), [], AUJOURDHUI);
+    expect(d.restriction?.type).toBe('autocars');
+    expect(d.notes).toEqual(['réservé aux autocars : « fermé pour travaux » non affiché']);
+  });
+
+  it('étiquette, phrase de la fiche au-dessus du verdict, jamais le moins cher, cadenas', () => {
+    const r: Restriction = { type: 'autocars', source: 'bordeaux-metropole', texte: BRISTOL };
+    expect(etiquetteRestriction(r, 'active')).toBe('autocars');
+    expect(phraseRestriction(r, 'active')).toBe('Réservé aux autocars');
+    expect(sourceRestriction(r)).toBe(`Selon Bordeaux Métropole : « ${BRISTOL} »`);
+    expect(restrictionAvantVerdict({ r, etat: 'active' })).toBe(true);
+    expect(reserveAuxAutocars({ restriction: r }, AUJOURDHUI)).toBe(true);
+    expect(reserveAuxAutocars({ restriction: { ...r, type: 'abonnes' } }, AUJOURDHUI)).toBe(false);
+    expect(reserveAuxAutocars({}, AUJOURDHUI)).toBe(false);
+    expect(exclusDuMoinsCher({ restriction: r }, AUJOURDHUI)).toBe(true);
+    expect(symboleAcces({ restriction: r }, AUJOURDHUI)).toBe('cadenas');
   });
 });
 
@@ -297,6 +345,15 @@ describe('affichage et mise en avant', () => {
     expect(sourceRestriction({ type: 'clientele', source: 'osm', texte: 'access=customers' })).toBe('Selon OpenStreetMap (access=customers)');
     expect(phraseRestriction({ type: 'ferme', source: 'bordeaux-metropole', texte: '' }, 'active')).toBe('Fermé');
     expect(phraseRestriction({ type: 'reservation', source: 'bordeaux-metropole', texte: '' }, 'active')).toBe('Sur réservation uniquement');
+  });
+
+  it('au-dessus du verdict de la fiche : fermé (et réouverture à vérifier), réservé aux autocars ; sinon en dessous', () => {
+    const r = (type: Restriction['type']): Restriction => ({ type, source: 'osm', texte: '' });
+    expect(restrictionAvantVerdict({ r: r('ferme'), etat: 'active' })).toBe(true);
+    expect(restrictionAvantVerdict({ r: r('ferme'), etat: 'a-verifier' })).toBe(true);
+    expect(restrictionAvantVerdict({ r: r('autocars'), etat: 'active' })).toBe(true);
+    for (const type of ['abonnes', 'residents', 'clientele', 'reservation'] as const) expect(restrictionAvantVerdict({ r: r(type), etat: 'active' }), type).toBe(false);
+    expect(restrictionAvantVerdict(null)).toBe(false);
   });
 
   it('l’ancien champ clientele d’un instantané d’avant la 0.7.0 compte encore', () => {

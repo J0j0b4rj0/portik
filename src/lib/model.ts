@@ -44,8 +44,11 @@ export interface TarifsAVerifier {
   raison: string;
 }
 
-/** Qui peut entrer : réservé aux abonnés, aux résidents, à la clientèle, sur réservation, ou fermé */
-export type TypeRestriction = 'abonnes' | 'residents' | 'clientele' | 'reservation' | 'ferme';
+/**
+ * Qui peut entrer : réservé aux abonnés, aux résidents, à la clientèle, sur réservation, fermé, ou réservé
+ * aux autocars (toutes les places, ou la source le dit clairement : masqué par défaut sur le téléphone)
+ */
+export type TypeRestriction = 'abonnes' | 'residents' | 'clientele' | 'reservation' | 'ferme' | 'autocars';
 
 /** Restriction d'accès d'un parking, avec ce que dit la source (cité dans la fiche) */
 export interface Restriction {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filtrerOuJePasse, phraseInconnus } from '../src/lib/filtre.ts';
+import { filtrerOuJePasse, masqueParDefaut, phraseInconnus } from '../src/lib/filtre.ts';
 import type { Hauteur, Parking } from '../src/lib/model.ts';
 
 const parking = (id: string, hauteur: Partial<Hauteur> | null): Parking =>
@@ -69,5 +69,25 @@ describe('phraseInconnus', () => {
   it('accorde au singulier et au pluriel', () => {
     expect(phraseInconnus(1)).toBe('1 parking à hauteur inconnue masqué');
     expect(phraseInconnus(38)).toBe('38 parkings à hauteur inconnue masqués');
+  });
+});
+
+describe('masqueParDefaut : parkings réservés aux autocars', () => {
+  const AUJOURDHUI = '2026-12-24';
+  const autocars = { id: 'bm:1613', restriction: { type: 'autocars' as const, source: 'bordeaux-metropole' as const, texte: '9 emplacements réserves aux autocars' } };
+
+  it('masqué par défaut, pour tous les véhicules', () => {
+    expect(masqueParDefaut(autocars, new Set(), false, AUJOURDHUI)).toBe(true);
+  });
+
+  it('affiché en favori, ou trouvé par la recherche', () => {
+    expect(masqueParDefaut(autocars, new Set(['bm:1613']), false, AUJOURDHUI)).toBe(false);
+    expect(masqueParDefaut(autocars, new Set(), true, AUJOURDHUI)).toBe(false);
+  });
+
+  it('les autres parkings, réservés ou fermés compris, restent affichés', () => {
+    expect(masqueParDefaut({ id: 'a' }, new Set(), false, AUJOURDHUI)).toBe(false);
+    for (const type of ['abonnes', 'residents', 'clientele', 'reservation', 'ferme'] as const)
+      expect(masqueParDefaut({ id: 'a', restriction: { type, source: 'osm', texte: '' } }, new Set(), false, AUJOURDHUI), type).toBe(false);
   });
 });

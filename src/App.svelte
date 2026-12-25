@@ -21,7 +21,7 @@
   import BarreVehicule from './components/BarreVehicule.svelte';
   import FiltreCarte from './components/FiltreCarte.svelte';
   import { chargerFiltre, filtre } from './lib/filtre.svelte.ts';
-  import { filtrerOuJePasse } from './lib/filtre.ts';
+  import { filtrerOuJePasse, masqueParDefaut } from './lib/filtre.ts';
   import type { Version } from './lib/changelog.ts';
   import { marquerVu, nouveautesAuDemarrage } from './lib/nouveautes.ts';
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
@@ -81,10 +81,17 @@
   const verdictChoisi = $derived(
     choisi ? evaluerAcces(choisi, vehiculeMm, entreeChoisie.parkingId === choisi.id ? entreeChoisie.libelle : null) : null,
   );
+  /** Parkings de la carte : sans ceux réservés aux autocars, sauf en favori */
+  const parkingsCarte = $derived(parkings.filter((p) => !masqueParDefaut(p, idsFavoris)));
   /** Filtre « Où je passe » de la carte, sur toute la zone */
-  const resultatFiltre = $derived(filtrerOuJePasse(parkings, vehiculeMm, filtre));
-  /** Parkings dessinés sur la carte, null : tous */
-  const idsAffiches = $derived(resultatFiltre.actif ? new Set(resultatFiltre.affiches.map((p) => p.id)) : null);
+  const resultatFiltre = $derived(filtrerOuJePasse(parkingsCarte, vehiculeMm, filtre));
+  /**
+   * Parkings dessinés sur la carte, null : tous. Un parking masqué dont la fiche est ouverte (depuis la
+   * recherche de la liste, un lien) est dessiné seul, comme un parking écarté par le filtre.
+   */
+  const idsAffiches = $derived(
+    resultatFiltre.actif || parkingsCarte.length < parkings.length ? new Set(resultatFiltre.affiches.map((p) => p.id)) : null,
+  );
 
   /** Ouvre la fiche d'un parking (ou ferme la fiche) : depuis la carte, la liste, les favoris, un lien */
   function selectionner(id: string | null) {

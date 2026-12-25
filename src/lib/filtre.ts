@@ -2,6 +2,21 @@
 // véhicule actif passe (vert et orange), ceux à hauteur inconnue pouvant être réaffichés.
 import { evaluerAcces } from './acces.ts';
 import type { Parking } from './model.ts';
+import { aujourdhuiLocal, reserveAuxAutocars } from './restriction.ts';
+
+/**
+ * Parking masqué par défaut, pour tous les véhicules : réservé aux autocars. Absent de la carte, de la
+ * liste, des compteurs et du « moins cher » ; toujours affiché en favori, et retrouvé par la recherche de
+ * la liste (`recherche` : le parking correspond au texte cherché).
+ */
+export function masqueParDefaut(
+  p: Pick<Parking, 'id' | 'restriction' | 'clientele'>,
+  favoris: Set<string>,
+  recherche = false,
+  aujourdhui: string = aujourdhuiLocal(),
+): boolean {
+  return !recherche && !favoris.has(p.id) && reserveAuxAutocars(p, aujourdhui);
+}
 
 export interface ReglageFiltre {
   /** N'afficher que les parkings où le véhicule passe */

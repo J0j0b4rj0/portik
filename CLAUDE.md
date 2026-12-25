@@ -107,7 +107,12 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   `access=permit` : à vérifier. Le champ `etat` de Bordeaux Métropole est l'état en direct : jamais lu à la
   génération. Dates : fermé jusqu'à la date (« fin 2026 » = 31/12), puis « réouverture à vérifier » pendant 3 mois
   sans confirmation (jamais en bleu, liste à vérifier), puis plus rien ; même calcul sur le téléphone. Fermé
-  contredit par le comptage en direct : on garde « fermé », la fiche le signale. Jamais masqués.
+  contredit par le comptage en direct : on garde « fermé », la fiche le signale. Jamais masqués, sauf autocars.
+- **Réservé aux autocars** (même module) : toutes les places réservées aux autocars (« 9 emplacements réservés
+  aux autocars » sur 9) ou formule explicite (« réservé aux autocars ») ; une partie des places : rien ; capacité
+  inconnue : à vérifier. L'emporte sur tout, fermé compris. Masqué par défaut pour tous les véhicules (carte,
+  Liste, compteurs, « Où je passe », moins cher : `masqueParDefaut`), retrouvé par la recherche de la Liste avec
+  l'étiquette « autocars », affiché en favori ; « Réservé aux autocars » au-dessus du verdict de la fiche.
 - **Entrée nommée** (`rattacherParNom`, `scripts/parkings/merge.ts`) : au parking que son nom désigne, parmi ceux
   à moins de 150 m, avec au moins 2 mots d'avance (hors mots communs à tous les voisins) ; sinon le contour le plus
   proche. Chaque déplacement est écrit dans le journal de génération.

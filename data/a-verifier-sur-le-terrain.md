@@ -46,6 +46,5 @@ jamais mis en avant comme le moins cher.
 |---|---|---|
 | Alsace Lorraine (bm:243) | réservé aux abonnés d’après le seul type de tarif, sans texte qui le dise ; la fiche renvoie vers https://www.mtpk.fr/ | Qui peut entrer : panneau à l’entrée, site de l’exploitant |
 | Leroy (bm:251) | réservé aux abonnés d’après le seul type de tarif, sans texte qui le dise ; la fiche renvoie vers https://www.resaplace.com/fr/parking/bordeaux-gare-sncf-le-roy-179 | Qui peut entrer : panneau à l’entrée, site de l’exploitant |
-| Parking Cars Tourisme, Allees De Bristol, Metpark (bm:1613) | peut-être un parking d’autocars seulement : « 39€ pour 24 heures, 9 emplacements réserves aux autocars » (9 places en tout) | Une voiture peut-elle s’y garer ? |
 | Silo (osm:way/1143853792) | accès sur autorisation selon OpenStreetMap (access=permit, way/1143853792) | Qui peut entrer : panneau à l’entrée, site de l’exploitant |
 <!-- fin de la section Accès -->

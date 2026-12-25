@@ -1,7 +1,7 @@
 // Qui peut entrer dans un parking : réservé aux abonnés, aux résidents, à la clientèle, sur réservation,
-// ou fermé. Lu à la génération des données dans les textes et les champs des sources, avec des règles
-// prudentes : seules des formules explicites donnent une étiquette ; un texte ambigu n'en donne pas et
-// part dans la liste à vérifier sur le terrain. Les dates de réouverture sont recalculées chaque jour sur
+// aux autocars, ou fermé. Lu à la génération des données dans les textes et les champs des sources, avec
+// des règles prudentes : seules des formules explicites donnent une étiquette ; un texte ambigu n'en donne
+// pas et part dans la liste à vérifier sur le terrain. Les dates de réouverture sont recalculées chaque jour sur
 // le téléphone, avec les mêmes fonctions qu'à la génération.
 import { LIBELLES_SOURCE } from './format.ts';
 import type { Parking, Restriction, TypeRestriction } from './model.ts';
@@ -71,6 +71,7 @@ const ETIQUETTES: Record<TypeRestriction, string> = {
   clientele: 'clientèle',
   reservation: 'sur réservation',
   ferme: 'fermé',
+  autocars: 'autocars',
 };
 
 /** Étiquette courte de la liste : « abonnés », « fermé », « réouverture à vérifier »… */
@@ -85,6 +86,7 @@ const PHRASES: Record<TypeRestriction, string> = {
   clientele: 'Réservé à la clientèle',
   reservation: 'Sur réservation uniquement',
   ferme: 'Fermé',
+  autocars: 'Réservé aux autocars',
 };
 
 /** Phrase principale de la fiche : « Fermé, réouverture annoncée fin 2026 », « Réservé aux abonnés »… */
@@ -112,6 +114,18 @@ export function sourceRestriction(r: Restriction): string {
  */
 export const estFermeOuAVerifier = (a: { r: Restriction; etat: 'active' | 'a-verifier' } | null): boolean =>
   a?.r.type === 'ferme';
+
+/**
+ * Réservé aux autocars : masqué par défaut sur la carte, dans la liste, dans les compteurs et dans le
+ * « moins cher », pour tous les véhicules (même un camping-car n'y a pas droit). Retrouvé par la
+ * recherche de la liste, et toujours visible en favori.
+ */
+export const reserveAuxAutocars = (p: Pick<Parking, 'restriction' | 'clientele'>, aujourdhui: string = aujourdhuiLocal()): boolean =>
+  restrictionAffichee(p, aujourdhui)?.r.type === 'autocars';
+
+/** En tête de fiche, au-dessus du verdict de hauteur : fermé, réouverture à vérifier, réservé aux autocars */
+export const restrictionAvantVerdict = (a: { r: Restriction; etat: 'active' | 'a-verifier' } | null): boolean =>
+  a?.r.type === 'ferme' || a?.r.type === 'autocars';
 
 /**
  * Accès indiqué sur le marqueur de la carte : « ferme » (contour rayé, sens interdit) pour un parking fermé
@@ -289,6 +303,9 @@ export function lireTexteAcces(texte: string | null | undefined): Lecture[] {
       lectures.push({ type: 'abonnes', extrait });
     } else if (/\breservation\s+obligatoire\b|\b(uniquement|seulement)\s+sur\s+reservation\b|\bsur\s+reservation\s+(uniquement|seulement)\b/.test(n)) {
       lectures.push({ type: 'reservation', extrait });
+    } else if (new RegExp(`\\b${RESERVE_A}\\s+(?:auto)?cars\\b|\\b(?:auto)?cars\\s+(?:seulement|uniquement)\\b|\\b(?:seulement|uniquement)\\s+(?:aux|pour les)\\s+(?:auto)?cars\\b`).test(n)) {
+      // « Réservé aux autocars », « autocars uniquement » ; « 9 places réservées aux autocars » est lu plus haut
+      lectures.push({ type: 'autocars', extrait });
     } else if (MOTS_ACCES.test(n)) {
       lectures.push({ doute: 'texte ambigu sur l’accès', extrait });
     }
@@ -362,6 +379,8 @@ const TYPE_ABONNES = 'PAYANT_RESERVE_ABONNES';
  * - OSM : access=customers seulement sur un parking connu d'OSM seul (posé à tort sur des parkings publics
  *   de Bordeaux Métropole) ; access=permit et horaires « closed » seuls : à vérifier ; access:conditional
  *   « no @ (dates) » : fermé jusqu'à la date de fin.
+ * - Réservé aux autocars : toutes les places (« 9 emplacements réservés aux autocars » sur 9), ou une
+ *   formule explicite (« réservé aux autocars ») ; l'emporte sur tout, fermé compris.
  * - Fermé l'emporte sur le reste ; une date de fin dépassée de plus de DELAI_REOUVERTURE_MOIS, ou une
  *   réouverture confirmée par OSM (horaires d'ouverture saisis après la date), ne donne plus rien.
  */
@@ -379,8 +398,10 @@ export function deciderAcces(bm: SignauxBordeaux | null, osm: SignauxOSM[], aujo
     for (const l of lireTexteAcces(bm.texte)) {
       if ('doute' in l) douter(`${l.doute} : « ${l.extrait} »`);
       else if ('autocars' in l) {
-        if (bm.capacite == null || l.autocars >= bm.capacite)
-          douter(`peut-être un parking d’autocars seulement : « ${l.extrait} »${bm.capacite != null ? ` (${bm.capacite} places en tout)` : ''}`);
+        // Toutes les places réservées aux autocars : un parking d'autocars. Une partie : rien (places de bus
+        // d'un parking ordinaire). Capacité inconnue : à vérifier.
+        if (bm.capacite == null) douter(`peut-être un parking d’autocars seulement : « ${l.extrait} » (capacité inconnue)`);
+        else if (l.autocars >= bm.capacite) candidates.push({ type: 'autocars', source: 'bordeaux-metropole', texte: l.extrait });
       } else {
         const { extrait, ...r } = l;
         candidates.push({ ...r, source: 'bordeaux-metropole', texte: extrait });
@@ -436,9 +457,12 @@ export function deciderAcces(bm: SignauxBordeaux | null, osm: SignauxOSM[], aujo
   if (fermeturesOSM.length && !fermes.length)
     douter(`fermé selon les horaires d’OpenStreetMap seulement (opening_hours=${fermeturesOSM[0].horaires}, ${fermeturesOSM[0].ref})`);
 
-  const autres = candidates.filter((c) => c.type !== 'ferme');
-  const restriction = fermes[0] ?? autres[0] ?? null;
+  // Réservé aux autocars l'emporte sur tout, fermé compris : une voiture n'y a jamais droit
+  const autocars = candidates.find((c) => c.type === 'autocars');
+  if (autocars && fermes.length) notes.push(`réservé aux autocars : « ${fermes[0].texte} » non affiché`);
+  const autres = candidates.filter((c) => c.type !== 'ferme' && c.type !== 'autocars');
+  const restriction = autocars ?? fermes[0] ?? autres[0] ?? null;
   const differentes = new Set(autres.map((c) => c.type));
-  if (!fermes.length && differentes.size > 1) douter(`restrictions différentes selon les sources : ${[...differentes].map((t) => ETIQUETTES[t]).join(', ')}`, false);
+  if (!autocars && !fermes.length && differentes.size > 1) douter(`restrictions différentes selon les sources : ${[...differentes].map((t) => ETIQUETTES[t]).join(', ')}`, false);
   return { restriction, accesAVerifier: restriction ? null : accesAVerifier, doutes, notes };
 }

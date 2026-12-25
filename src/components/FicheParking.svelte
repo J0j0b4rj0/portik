@@ -14,7 +14,14 @@
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
   import { sourceDesTarifs } from '../lib/tarif.ts';
-  import { contreditParLeDirect, estFermeOuAVerifier, phraseRestriction, restrictionAffichee, sourceRestriction } from '../lib/restriction.ts';
+  import {
+    contreditParLeDirect,
+    estFermeOuAVerifier,
+    phraseRestriction,
+    restrictionAffichee,
+    restrictionAvantVerdict,
+    sourceRestriction,
+  } from '../lib/restriction.ts';
 
   interface Props {
     parking: Parking;
@@ -52,7 +59,7 @@
 {#snippet blocRestriction(restriction: NonNullable<ReturnType<typeof restrictionAffichee>>)}
   {@const ferme = estFermeOuAVerifier(restriction)}
   <div class="bloc restriction" class:ferme role="note">
-    <span class="icone" aria-hidden="true">{ferme ? '⛔' : '🔒'}</span>
+    <span class="icone" aria-hidden="true">{ferme ? '⛔' : restriction.r.type === 'autocars' ? '🚌' : '🔒'}</span>
     <div>
       <strong>{phraseRestriction(restriction.r, restriction.etat)}</strong>
       <div class="detail source">{sourceRestriction(restriction.r)}</div>
@@ -64,12 +71,12 @@
 {/snippet}
 
 <div class="fiche">
-  <!-- Fermé ou réouverture à vérifier : avant le verdict de hauteur ; autres restrictions : juste après -->
-  {#if restriction && estFermeOuAVerifier(restriction)}{@render blocRestriction(restriction)}{/if}
+  <!-- Fermé, réouverture à vérifier, réservé aux autocars : avant le verdict de hauteur ; autres restrictions : juste après -->
+  {#if restriction && restrictionAvantVerdict(restriction)}{@render blocRestriction(restriction)}{/if}
 
   <VerdictParking parking={p} {acces} {vehiculeMm} {vehiculeNom} />
 
-  {#if restriction && !estFermeOuAVerifier(restriction)}{@render blocRestriction(restriction)}{/if}
+  {#if restriction && !restrictionAvantVerdict(restriction)}{@render blocRestriction(restriction)}{/if}
 
   <div class="bloc hauteur" class:inconnue={hf.inconnue}>
     <div class="etiquette">Hauteur max</div>
