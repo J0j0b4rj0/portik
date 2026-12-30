@@ -5,13 +5,16 @@
   import { annuler, corrections, masquer } from '../lib/corrections.svelte.ts';
   import { resumeCorrection } from '../lib/corrections.ts';
   import { formatDate } from '../lib/format.ts';
+  import type { Point } from '../lib/geo.ts';
 
   interface Props {
     /** Identifiants des parkings présents dans les données (les autres ont disparu des sources) */
     connus: Set<string>;
+    /** Les parkings autour de ce point sont-ils chargés ? Sinon, un parking inconnu n'a pas disparu */
+    charge: (p: Point) => boolean;
     onvoir: (id: string) => void;
   }
-  let { connus, onvoir }: Props = $props();
+  let { connus, charge, onvoir }: Props = $props();
 
   const liste = $derived([...corrections.liste].sort((a, b) => b.modifieLe.localeCompare(a.modifieLe)));
   let aConfirmer = $state<string | null>(null);
@@ -39,7 +42,11 @@
               <span class="resume">{resumeCorrection(c)}</span>
               {#if c.note}<span class="note">📝 {c.note}</span>{/if}
               <span class="date">
-                le {formatDate(c.modifieLe)}{connus.has(c.id) ? '' : ' · parking absent des données actuelles'}
+                le {formatDate(c.modifieLe)}{connus.has(c.id)
+                  ? ''
+                  : !c.empreinte || charge(c.empreinte)
+                    ? ' · parking absent des données actuelles'
+                    : ' · parking pas encore chargé'}
               </span>
             </div>
             <div class="actions">

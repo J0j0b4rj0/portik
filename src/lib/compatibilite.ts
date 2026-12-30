@@ -10,6 +10,12 @@ export const MARGE_ORANGE_MM = 100;
 /** Jusqu'à cette marge (2 cm), « de justesse » devient « très risqué » : toujours orange, message plus ferme */
 export const MARGE_RISQUEE_MM = 20;
 
+/**
+ * Hauteur de référence (mm) quand la seule hauteur connue ne vaut peut-être que pour une partie du parking :
+ * la plus courante des parkings couverts
+ */
+export const REFERENCE_PARTIELLE_MM = 1900;
+
 /** Ça passe, mais de 0 à 2 cm près */
 export const tresRisque = (v: { statut: Statut; margeMm: number | null }) =>
   v.statut === 'orange' && v.margeMm != null && v.margeMm <= MARGE_RISQUEE_MM;
@@ -22,7 +28,12 @@ export interface Verdict {
   margeMm: number | null;
   /** Le véhicule dépasse la hauteur standard mais passe sous celle de la zone haute */
   zoneHaute: boolean;
+  /** Orange au mieux : la hauteur connue ne vaut peut-être que pour une partie du parking */
+  partielle?: true;
 }
+
+/** Orange par prudence seulement : la marge sous la hauteur connue est large */
+export const passePeutEtre = (v: Pick<Verdict, 'partielle' | 'margeMm'>) => !!v.partielle && v.margeMm != null && v.margeMm >= MARGE_ORANGE_MM;
 
 const enMm = (m: number) => Math.round(m * 1000);
 
@@ -36,6 +47,9 @@ export function evaluer(hauteur: Hauteur | null | undefined, vehiculeMm: number 
   const margeMm = limiteMm - vehiculeMm;
   const statut: Statut = margeMm < 0 ? 'rouge' : margeMm < MARGE_ORANGE_MM ? 'orange' : 'vert';
   const zoneHaute = statut === 'rouge' && hauteur?.max != null && enMm(hauteur.max) >= vehiculeMm;
+  // La règle des 10 cm s'applique aussi sous la hauteur de référence : vert jusqu'à 1,80 m seulement
+  if (hauteur?.peutEtrePartielle && statut !== 'rouge' && limiteMm > REFERENCE_PARTIELLE_MM && REFERENCE_PARTIELLE_MM - vehiculeMm < MARGE_ORANGE_MM)
+    return { statut: 'orange', limiteMm, margeMm, zoneHaute, partielle: true };
   return { statut, limiteMm, margeMm, zoneHaute };
 }
 

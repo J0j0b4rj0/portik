@@ -66,6 +66,17 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
+            // Carreaux de la France : l'adresse change avec le contenu, donc cache d'abord. Limite : toute la
+            // France et de quoi garder quelques versions (environ 2 Mo) ; les moins récemment vus partent
+            urlPattern: ({ url }) => /\/data\/france\/-?\d+_-?\d+\.json$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'portik-carreaux',
+              expiration: { maxEntries: 120, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
             // Données de parkings : réseau d'abord, cache si hors ligne
             urlPattern: ({ url }) => url.pathname.includes('/data/') && url.pathname.endsWith('.json'),
             handler: 'NetworkFirst',

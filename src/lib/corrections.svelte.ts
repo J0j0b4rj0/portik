@@ -56,9 +56,10 @@ export async function annuler(id: string): Promise<void> {
  * Les corrections d'avant la 0.4.0, sans empreinte, la reçoivent tant que leur identifiant
  * existe encore.
  */
-export async function reconcilierCorrections(parkings: Parking[]): Promise<void> {
-  const r = reconcilier(corrections.liste, parkings, fusionnerCorrections);
+export async function reconcilierCorrections(parkings: Parking[], charge?: (e: Empreinte) => boolean): Promise<void> {
+  const r = reconcilier(corrections.liste, parkings, fusionnerCorrections, charge);
+  // Affiché avant d'être enregistré : un ajout fait pendant l'enregistrement n'est pas écrasé
+  if (r.aSupprimer.length || r.aEnregistrer.length) corrections.liste = r.elements;
   for (const id of r.aSupprimer) await stockage.supprimerCorrection(id);
   for (const c of r.aEnregistrer) await stockage.enregistrerCorrection(c);
-  if (r.aSupprimer.length || r.aEnregistrer.length) corrections.liste = r.elements;
 }

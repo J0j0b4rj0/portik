@@ -3,7 +3,7 @@
   import { hauteurReference } from '../lib/hauteur.ts';
   import { formatDate, LIBELLES_TYPE, resumeSources } from '../lib/format.ts';
   import { comparerMoinsCher, resumeTarif, type ElementTriPrix, type ResumeTarif } from '../lib/tarif.ts';
-  import { formatMarge, RANG_APPARENCE, tresRisque } from '../lib/compatibilite.ts';
+  import { formatMarge, passePeutEtre, RANG_APPARENCE, tresRisque } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee, type VerdictAcces } from '../lib/acces.ts';
   import { COULEURS_PASTILLE } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
@@ -21,6 +21,7 @@
     rangAcces,
     restrictionAffichee,
   } from '../lib/restriction.ts';
+  import { MAX_LISTE } from '../lib/carreaux.ts';
   import { changerFiltre, filtre } from '../lib/filtre.svelte.ts';
   import { filtrerOuJePasse, masqueParDefaut, phraseInconnus } from '../lib/filtre.ts';
 
@@ -29,11 +30,13 @@
     etats: Record<string, EtatDirect>;
     /** Hauteur totale du véhicule actif (mm), null sans véhicule */
     vehiculeMm: number | null;
+    /** Hors de Bordeaux : seulement les parkings les plus proches du centre de la carte */
+    autour?: boolean;
     /** Identifiants des parkings favoris : en tête de liste */
     favoris: Set<string>;
     onselect: (id: string) => void;
   }
-  let { parkings, etats, vehiculeMm, favoris, onselect }: Props = $props();
+  let { parkings, etats, vehiculeMm, favoris, autour = false, onselect }: Props = $props();
 
   let recherche = $state('');
   let triChoisi = $state<'passe' | 'nom' | 'libres' | 'hauteur' | 'prix'>('passe');
@@ -129,6 +132,7 @@
       {/if}
       <label class="case"><input type="checkbox" bind:checked={seulementFavoris} /> Mes favoris</label>
     </div>
+    {#if autour}<div class="compte">Autour du centre de la carte (30 km, {MAX_LISTE} parkings au plus)</div>{/if}
     <div class="compte">
       {liste.length} parking{liste.length > 1 ? 's' : ''}
       {#if resultatFiltre.actif && resultatFiltre.nbInconnus > 0}
@@ -164,11 +168,12 @@
             {#if avecVehicule && passeMaisAutocars(p, v.statut, jour)}
               <!-- Passe en hauteur, mais réservé aux autocars : gris neutre, sans coche -->
               <div class="verdict gris">
-                {PHRASE_PASSE_MAIS_AUTOCARS.toLowerCase()}{v.margeMm != null ? ` · marge ${formatMarge(v.margeMm)}` : ''}
+                {PHRASE_PASSE_MAIS_AUTOCARS.toLowerCase()}{passePeutEtre(v) ? ' · hauteur à vérifier' : v.margeMm != null ? ` · marge ${formatMarge(v.margeMm)}` : ''}
               </div>
             {:else if avecVehicule && v.statut !== 'gris'}
               <div class="verdict {v.statut}">
                 {#if v.statut === 'vert'}✓ ça passe{v.margeMm != null ? ` · marge ${formatMarge(v.margeMm)}` : ''}
+                {:else if passePeutEtre(v)}! passe peut-être · hauteur à vérifier
                 {:else if v.statut === 'orange'}! {tresRisque(v) ? 'très risqué' : 'de justesse'} · marge {formatMarge(v.margeMm!)}
                 {:else}✕ trop bas · il manque {formatMarge(v.margeMm!)}{v.zoneHaute ? ' (zone haute possible)' : ''}{/if}{#if v.selonEntree}
                   · selon l’entrée{/if}

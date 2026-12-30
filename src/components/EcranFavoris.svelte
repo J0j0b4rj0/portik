@@ -3,8 +3,9 @@
   import EnTeteEcran from './EnTeteEcran.svelte';
   import { favoris, retirerFavori } from '../lib/favoris.svelte.ts';
   import { statutFavori, type Favori } from '../lib/favoris.ts';
+  import type { Point } from '../lib/geo.ts';
   import type { Parking } from '../lib/model.ts';
-  import { formatMarge, tresRisque } from '../lib/compatibilite.ts';
+  import { formatMarge, passePeutEtre, tresRisque } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee } from '../lib/acces.ts';
   import { COULEURS_PASTILLE } from '../lib/marqueurs.ts';
   import { apparence, passeMaisAutocars, PHRASE_PASSE_MAIS_AUTOCARS } from '../lib/restriction.ts';
@@ -17,10 +18,12 @@
     vehiculeMm: number | null;
     onvoir: (id: string) => void;
     onreafficher: (id: string) => void;
-    /** Favori disparu : montrer sa dernière position connue */
+    /** Les parkings autour de ce point sont-ils chargés ? Sinon, un favori introuvable n'a pas disparu */
+    charge: (p: Point) => boolean;
+    /** Favori disparu ou pas encore chargé : montrer sa dernière position connue */
     onrepere: (f: Favori) => void;
   }
-  let { tous, masques, vehiculeMm, onvoir, onreafficher, onrepere }: Props = $props();
+  let { tous, masques, vehiculeMm, onvoir, onreafficher, onrepere, charge }: Props = $props();
 
   const parId = $derived(new Map(tous.map((p) => [p.id, p])));
   const connus = $derived(new Set(parId.keys()));
@@ -38,7 +41,7 @@
     {:else}
       <ul>
         {#each liste as f (f.id)}
-          {@const statut = statutFavori(f, connus, masques)}
+          {@const statut = statutFavori(f, connus, masques, charge(f.empreinte))}
           {@const p = parId.get(f.id)}
           {@const v = p ? evaluerAcces(p, vehiculeMm) : null}
           <li class:disparu={statut === 'disparu'}>
@@ -56,15 +59,19 @@
                     <span class="verdict {v.statut}">
                       {v.statut === 'vert'
                         ? '✓ ça passe'
-                        : v.statut === 'orange'
-                          ? `! ${tresRisque(v) ? 'très risqué' : 'de justesse'} (${formatMarge(v.margeMm!)})`
-                          : `✕ trop bas (il manque ${formatMarge(v.margeMm!)})`}{v.selonEntree ? ' · selon l’entrée' : ''}
+                        : passePeutEtre(v)
+                          ? '! passe peut-être (hauteur à vérifier)'
+                          : v.statut === 'orange'
+                            ? `! ${tresRisque(v) ? 'très risqué' : 'de justesse'} (${formatMarge(v.margeMm!)})`
+                            : `✕ trop bas (il manque ${formatMarge(v.margeMm!)})`}{v.selonEntree ? ' · selon l’entrée' : ''}
                     </span>
                   {/if}
                 </span>
               {/if}
               {#if statut === 'masque'}
                 <span class="etat">Masqué sur la carte et dans la liste</span>
+              {:else if statut === 'non-charge'}
+                <span class="etat">Pas encore chargé sur ce téléphone : il s’affichera avec une connexion</span>
               {:else if statut === 'disparu'}
                 <span class="etat">Disparu des données ouvertes : il a peut-être fermé, ou changé dans les sources</span>
               {/if}

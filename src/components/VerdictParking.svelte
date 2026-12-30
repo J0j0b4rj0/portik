@@ -2,8 +2,8 @@
   // « Ça passe ? » : le verdict pour le véhicule actif, par l'entrée retenue, en tête de la fiche,
   // avec ce qu'il faut savoir des entrées et des sorties.
   import type { Parking } from '../lib/model.ts';
-  import { formatMarge, tresRisque } from '../lib/compatibilite.ts';
-  import type { VerdictAcces } from '../lib/acces.ts';
+  import { formatMarge, passePeutEtre, tresRisque } from '../lib/compatibilite.ts';
+  import { phrasePartielle, type VerdictAcces } from '../lib/acces.ts';
   import { choisirEntree } from '../lib/entree.svelte.ts';
   import { formatHauteur } from '../lib/hauteur.ts';
   import { naviguer } from '../lib/route.svelte.ts';
@@ -34,7 +34,7 @@
     <span>
       <strong>{PHRASE_PASSE_MAIS_AUTOCARS}</strong>
       <span class="detail">
-        {#if v.margeMm != null}marge de {formatMarge(v.margeMm)}{:else}pas de limite de hauteur{/if}
+        {#if passePeutEtre(v)}{phrasePartielle(v)}{:else if v.margeMm != null}marge de {formatMarge(v.margeMm)}{:else}pas de limite de hauteur{/if}
       </span>
       <span class="vehicule">{vehiculeNom} · {formatMetres(vehiculeMm)}</span>
     </span>
@@ -51,6 +51,9 @@
       {:else if v.statut === 'orange' && v.entree?.plafonnee}
         <strong>Ça passe peut-être</strong>
         <span class="detail">marge de {formatMarge(v.margeMm!)} d’après la hauteur du parking</span>
+      {:else if passePeutEtre(v)}
+        <strong>Ça passe peut-être</strong>
+        <span class="detail">{phrasePartielle(v)}</span>
       {:else if tresRisque(v)}
         <strong>Très risqué</strong>
         <span class="detail">marge de {formatMarge(v.margeMm!)}, vérifie la hauteur réelle de ta voiture</span>
@@ -75,7 +78,7 @@
   {/if}
   {#if v.zoneHaute}
     <p class="zone-haute">
-      Ton véhicule passe peut-être en zone haute (jusqu’à {formatHauteur(parking.hauteur!.max)}) : vérifie l’accès
+      Ton véhicule passe peut-être en zone haute (jusqu’à {formatHauteur(parking.hauteur!.max)}{parking.hauteur!.zoneMax ? `, ${parking.hauteur!.zoneMax}` : ''}) : vérifie l’accès
       avant d’entrer.
     </p>
   {/if}

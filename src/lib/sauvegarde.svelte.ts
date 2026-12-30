@@ -5,6 +5,7 @@ import { chargerGarage } from './garage.svelte.ts';
 import { chargerFavoris, reconcilierFavoris } from './favoris.svelte.ts';
 import { chargerCorrections, reconcilierCorrections } from './corrections.svelte.ts';
 import { VERSION } from './version.ts';
+import type { Empreinte } from './empreinte.ts';
 import type { Parking } from './model.ts';
 
 const CLE_DERNIER_EXPORT = 'dernierExport';
@@ -30,10 +31,10 @@ export async function noterExport(): Promise<void> {
 }
 
 /** Importe une sauvegarde lue, puis rattache favoris et corrections aux parkings actuels */
-export async function importerSauvegarde(s: Sauvegarde, mode: ModeImport, parkings: Parking[]): Promise<Bilan> {
+export async function importerSauvegarde(s: Sauvegarde, mode: ModeImport, parkings: Parking[], charge?: (e: Empreinte) => boolean): Promise<Bilan> {
   const { donnees, bilan } = importer(await stockage.lireTout(), s, mode);
   await stockage.ecrireTout(donnees);
   await Promise.all([chargerGarage(), chargerFavoris(), chargerCorrections()]);
-  if (parkings.length) await Promise.all([reconcilierFavoris(parkings), reconcilierCorrections(parkings)]);
+  if (parkings.length) await Promise.all([reconcilierFavoris(parkings, charge), reconcilierCorrections(parkings, charge)]);
   return bilan;
 }

@@ -36,7 +36,7 @@ hauteur (accessoires de toit compris) et colore les parkings :
 | Couleur | Signification |
 |---|---|
 | 🟢 vert | ça passe |
-| 🟠 orange | ça passe, mais avec moins de 10 cm de marge |
+| 🟠 orange | ça passe, mais avec moins de 10 cm de marge, ou hauteur à vérifier |
 | 🔴 rouge (voiture barrée) | ça ne passe pas |
 | ⚪ gris | hauteur maximale inconnue |
 

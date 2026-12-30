@@ -11,15 +11,30 @@ n'apparaît que sur GitHub.
 
 ## [Non publié]
 
+### Ajouté
+
+- Carte : les parkings de toute la France métropolitaine, d'après OpenStreetMap. De loin, des bulles donnent leur
+  nombre ; en zoomant, les hauteurs apparaissent. Les parkings des endroits déjà vus restent disponibles sans
+  connexion. La Liste montre ceux qui entourent le centre de la carte.
+- Portik se rouvre sur la dernière zone vue (Bordeaux la première fois).
+- Hors de Bordeaux, un parking couvert dont la seule hauteur connue dépasse 2 m peut être plus bas ailleurs à
+  l'intérieur. Au-dessus de 1,80 m, ton véhicule y est en orange au mieux : « Ça passe peut-être », avec la hauteur
+  connue, sans la marge. Ta correction reste prioritaire.
+
 ### Technique
 
 - Partage sur OpenStreetMap, étape 0 : connexion à un compte du serveur de test d'OSM (OAuth 2.0 avec PKCE,
   droit `write_api` seul, sans serveur ni secret), retour dans Portik, déconnexion qui révoque le jeton.
   Visible seulement en mode test (paramètre caché `?osm-test`, bandeau « MODE TEST ») ; jeton rangé dans une
   base à part, jamais dans la sauvegarde. Aucun envoi de données, et le vrai serveur n'est pas branché.
-- Données de la France entière d'après OpenStreetMap (étape 4a), en carreaux de 1°, pas encore utilisées par
-  l'appli. Rafraîchies le lundi ou à la main, dans la branche `donnees-france` (un seul commit) ; les dernières
-  valides sont gardées si la source est en panne. Le fichier de Bordeaux et ses règles ne changent pas.
+- Données de la France entière d'après OpenStreetMap (étape 4a), en carreaux de 1°. Rafraîchies le
+  lundi ou à la main, dans la branche `donnees-france` (un seul commit) ; les dernières valides sont gardées si la
+  source est en panne. Le fichier de Bordeaux et ses règles ne changent pas.
+- Carte par carreaux (étape 4b) : chargés selon l'endroit regardé, gardés hors ligne (120 fichiers au plus) et
+  retéléchargés seulement s'ils ont changé. Fiches OSM réunies qui se contredisent sur la gratuité : inconnue.
+  Le déploiement échoue si la branche `donnees-france` existe mais ne peut pas être lue.
+- Pastilles de hauteur qui se gênent, à verdict égal : celle qui a le moins de voisines est placée d'abord. L'ordre ne
+  dépend plus des parkings chargés ailleurs.
 
 ## [0.7.1] - 2026-12-25
 

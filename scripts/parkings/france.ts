@@ -1,6 +1,7 @@
 // France entière, hors du rectangle de Bordeaux : règles de regroupement propres aux données OSM seules,
 // limite avec Bordeaux et découpage en carreaux. Aucune lecture ni écriture ici : voir index-france.ts.
 import { createHash } from 'node:crypto';
+import { idCarreau, type ResumeCarreau } from '../../src/lib/carreaux.ts';
 import { distance, distanceContour, type Point } from '../../src/lib/geo.ts';
 import { formatHauteur } from '../../src/lib/hauteur.ts';
 import type { Parking } from '../../src/lib/model.ts';
@@ -139,7 +140,6 @@ export function fusionnerDoublonsOSM(parkings: Parking[], contour: (p: Parking) 
     const nom = motsPropres(garde.nom, [garde.exploitant]).size ? garde.nom : nomPrecis([garde, absorbe]);
     absorber(garde, absorbe);
     garde.nom = nom;
-    garde.gratuit ??= absorbe.gratuit;
     garde.sourceTarifs ??= absorbe.sourceTarifs;
     garde.url ??= absorbe.url;
     absorbes.add(absorbe);
@@ -247,6 +247,12 @@ export function construireFrance(osm: DonneesOSM, rectangleBordeaux: Bbox): Resu
   }
 
   const tous = fusionnerDoublonsOSM(groupes, contour, fusions);
+  // Fiches réunies qui se contredisent (fee=no et fee=yes, Notre-Dame à Poitiers) : on ne sait pas, jamais « Gratuit »
+  for (const p of tous) {
+    if (p.sources.length < 2) continue;
+    const dits = new Set(p.sources.map((s) => parRef.get(s.ref)?.gratuit).filter((g) => g != null));
+    p.gratuit = dits.size === 1 ? [...dits][0] : null;
+  }
   libres = rattacherMemeNom(tous, libres, deplacements);
   rattacherParNom(tous, libres, deplacements, nomsCompatibles);
   // Un point nommé « Sortie » ou tagué entrance=exit en est une, quel que soit le sens déduit des voies
@@ -268,22 +274,6 @@ export function construireFrance(osm: DonneesOSM, rectangleBordeaux: Bbox): Resu
 
 // ---------------------------------------------------------------------------------------------
 // Carreaux
-
-/** Côté d'un carreau, en degrés (environ 111 km sur 75 km) */
-export const PAS = 1;
-
-export interface ResumeCarreau {
-  /** Coin sud-ouest « latitude_longitude » : « 46_0 » va de 46 à 47° N et de 0 à 1° E */
-  id: string;
-  nb: number;
-  nbHauteur: number;
-  /** Centre des parkings du carreau, pour une bulle sur la carte vue de loin */
-  centre: [lon: number, lat: number];
-  /** Change seulement quand le contenu change : le téléphone ne recharge que ce qui a bougé */
-  empreinte: string;
-}
-
-export const idCarreau = (lat: number, lon: number) => `${Math.floor(lat / PAS)}_${Math.floor(lon / PAS)}`;
 
 /** Hauteur connue, du parking ou d'au moins une entrée */
 export const hauteurConnue = (p: Parking) => !!p.hauteur || p.entrees.some((e) => e.hauteur != null);

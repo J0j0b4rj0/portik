@@ -19,10 +19,11 @@
   // regroupé par Vite, ce chemin n'existe plus, on le fournit donc explicitement.
   import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
   import type { Parking } from '../lib/model.ts';
-  import type { Zone } from '../lib/parkings.ts';
+  import { ZOOM_CARREAUX, type Depart, type Vue } from '../lib/carreaux.ts';
   import { RANG_APPARENCE } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee } from '../lib/acces.ts';
   import { destinationsDe } from '../lib/itineraire.ts';
+  import { ordrePlacement } from '../lib/placement.ts';
   import { formatHauteur } from '../lib/hauteur.ts';
   import { position } from '../lib/position.svelte.ts';
   import { entreeChoisie } from '../lib/entree.svelte.ts';
@@ -43,16 +44,29 @@
   import type { Verdict } from '../lib/compatibilite.ts';
   import type { Feature } from 'geojson';
 
+  /** Parkings d'un carreau, vus de loin : leur nombre, sans verdict (ils ne sont pas tous chargés) */
+  interface Bulle {
+    lon: number;
+    lat: number;
+    nb: number;
+    favoris: number;
+  }
+
   interface Props {
     parkings: Parking[];
     /** Parkings dessinés (filtre « Où je passe »), null : tous */
     affiches?: Set<string> | null;
-    zone: Zone;
+    /** Vue à l'ouverture : la dernière zone vue */
+    depart: Depart;
+    /** Vue de loin : une bulle par carreau de la France, et une pour Bordeaux */
+    bulles: Bulle[];
+    /** La carte s'est arrêtée sur une nouvelle vue */
+    onvue?: (vue: Vue) => void;
     selection: string | null;
     /** Identifiants des parkings favoris (petite étoile sur le marqueur) */
     favoris: Set<string>;
-    /** Dernière position connue d'un favori disparu des données, à signaler sur la carte */
-    repere?: { nom: string; lat: number; lon: number } | null;
+    /** Dernière position connue d'un favori disparu des données ou pas encore chargé, à signaler sur la carte */
+    repere?: { texte: string; lat: number; lon: number } | null;
     /** Hauteur totale du véhicule actif (mm), null sans véhicule */
     vehiculeMm: number | null;
     /** Hauteur (px) cachée en bas par la bottom sheet, pour recentrer au-dessus */
@@ -68,7 +82,9 @@
   let {
     parkings,
     affiches = null,
-    zone,
+    depart,
+    bulles,
+    onvue,
     selection,
     favoris,
     repere = null,
@@ -308,7 +324,35 @@
       );
       features.push(f);
     }
+    // Place des pastilles de hauteur quand elles se gênent
+    const avecHauteur = features.filter((f) => f.properties!.hauteur);
+    const ordre = ordrePlacement(
+      avecHauteur.map((f) => {
+        const [lon, lat] = (f.geometry as Point).coordinates;
+        return { lat, lon, rang: f.properties!.rang };
+      }),
+    );
+    avecHauteur.forEach((f, i) => (f.properties!.ordre = ordre[i]));
     return { type: 'FeatureCollection', features };
+  }
+
+  /** Couleur des bulles vues de loin : aucune de celles du verdict */
+  const COULEUR_BULLES = '#44506a';
+  const geojsonBulles = (l: Bulle[]): FeatureCollection => ({
+    type: 'FeatureCollection',
+    features: l.map(({ lon, lat, nb, favoris: f }) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [lon, lat] },
+      properties: { nombre: nb, favoris: f },
+    })),
+  });
+
+  /** Vue actuelle, pour charger les carreaux affichés et retenir la dernière zone vue */
+  function signalerVue() {
+    if (!carte || !onvue) return;
+    const b = carte.getBounds();
+    const { lat, lng } = carte.getCenter();
+    onvue({ boite: [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()], lat, lon: lng, zoom: carte.getZoom() });
   }
 
   /** Bleu de l'appli (var(--bleu)) : entrée choisie dans la fiche */
@@ -341,8 +385,8 @@
     const c = new CarteML({
       container: conteneur,
       style: STYLE,
-      center: zone.centre,
-      zoom: zone.zoom,
+      center: depart.centre,
+      zoom: depart.zoom,
       attributionControl: false,
       maxPitch: 0,
       dragRotate: false,
@@ -391,11 +435,60 @@
           nombre: ['+', ['get', 'nombre']],
         },
       });
+      // Vue de loin : nombre de parkings par carreau, réunis de proche en proche
+      c.addSource('bulles', {
+        type: 'geojson',
+        data: geojsonBulles(bulles),
+        cluster: true,
+        clusterMaxZoom: ZOOM_CARREAUX,
+        clusterRadius: 45,
+        clusterProperties: { nombre: ['+', ['get', 'nombre']], favoris: ['+', ['get', 'favoris']] },
+      });
+      c.addLayer({
+        id: 'bulles',
+        type: 'circle',
+        source: 'bulles',
+        maxzoom: ZOOM_CARREAUX,
+        paint: {
+          'circle-color': COULEUR_BULLES,
+          'circle-radius': ['step', ['get', 'nombre'], 15, 50, 19, 300, 24],
+          'circle-stroke-width': 3,
+          'circle-stroke-color': '#fff',
+        },
+      });
+      c.addLayer({
+        id: 'bulles-nombre',
+        type: 'symbol',
+        source: 'bulles',
+        maxzoom: ZOOM_CARREAUX,
+        layout: {
+          'text-field': ['to-string', ['get', 'nombre']],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': 13,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+        },
+        paint: { 'text-color': '#fff' },
+      });
+      c.addLayer({
+        id: 'bulles-etoiles',
+        type: 'symbol',
+        source: 'bulles',
+        maxzoom: ZOOM_CARREAUX,
+        filter: ['>', ['get', 'favoris'], 0],
+        layout: {
+          'icon-image': 'etoile',
+          'icon-offset': ['step', ['get', 'nombre'], ['literal', [12, -12]], 50, ['literal', [15, -15]], 300, ['literal', [18, -18]]],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+      });
       // Bulles : nombre de parkings, couleur du meilleur statut ; elles s'ouvrent en zoomant
       c.addLayer({
         id: 'groupes',
         type: 'circle',
         source: 'parkings',
+        minzoom: ZOOM_CARREAUX,
         filter: ['has', 'point_count'],
         paint: {
           'circle-color': ['match', ['get', 'meilleur'], 0, COULEURS.vert, 1, COULEURS.orange, 2, COULEURS.rouge, COULEURS.gris],
@@ -408,6 +501,7 @@
         id: 'groupes-nombre',
         type: 'symbol',
         source: 'parkings',
+        minzoom: ZOOM_CARREAUX,
         filter: ['has', 'point_count'],
         layout: {
           'text-field': ['to-string', ['get', 'nombre']],
@@ -423,6 +517,7 @@
         id: 'groupes-etoiles',
         type: 'symbol',
         source: 'parkings',
+        minzoom: ZOOM_CARREAUX,
         filter: ['all', ['has', 'point_count'], ['>', ['get', 'favoris'], 0]],
         layout: {
           'icon-image': 'etoile',
@@ -460,6 +555,7 @@
         id: 'parkings',
         type: 'symbol',
         source: 'parkings',
+        minzoom: ZOOM_CARREAUX,
         filter: SIMPLES,
         layout: {
           'symbol-sort-key': ['-', 3, ['get', 'rang']],
@@ -476,6 +572,7 @@
         id: 'superposes',
         type: 'circle',
         source: 'parkings',
+        minzoom: ZOOM_CARREAUX,
         filter: SUPERPOSES,
         paint: {
           'circle-color': ['match', ['get', 'rang'], 0, COULEURS.vert, 1, COULEURS.orange, 2, COULEURS.rouge, COULEURS.gris],
@@ -488,6 +585,7 @@
         id: 'superposes-nombre',
         type: 'symbol',
         source: 'parkings',
+        minzoom: ZOOM_CARREAUX,
         filter: SUPERPOSES,
         layout: {
           'text-field': ['to-string', ['get', 'nombre']],
@@ -503,6 +601,7 @@
         id: 'etoiles',
         type: 'symbol',
         source: 'parkings',
+        minzoom: ZOOM_CARREAUX,
         filter: ['all', INDIVIDUELS, ['==', ['get', 'favori'], 1]],
         layout: {
           'icon-image': 'etoile',
@@ -593,7 +692,7 @@
         minzoom: PASTILLES_ZOOM_MIN,
         filter: ['all', INDIVIDUELS, ['!=', ['get', 'hauteur'], '']],
         layout: {
-          'symbol-sort-key': ['get', 'rang'],
+          'symbol-sort-key': ['get', 'ordre'],
           'text-field': ['get', 'hauteur'],
           'text-font': ['Noto Sans Bold'],
           'text-size': selonZoom(TAILLE_PASTILLE),
@@ -698,7 +797,7 @@
         ...COUCHES_CHOISI.keys(),
         ...COUCHES_ISOLE,
       ];
-      for (const couche of [...cliquables, 'groupes']) {
+      for (const couche of [...cliquables, 'groupes', 'bulles']) {
         c.on('mouseenter', couche, () => (c.getCanvas().style.cursor = 'pointer'));
         c.on('mouseleave', couche, () => (c.getCanvas().style.cursor = ''));
       }
@@ -738,6 +837,15 @@
           c.easeTo({ center: (bulle.geometry as Point).coordinates as [number, number], zoom: zoom + 0.2, duration: 400 });
           return;
         }
+        // Bulle vue de loin : assez près pour voir les parkings du carreau, ou pour la séparer
+        const lointaine = plusProche(['bulles', 'bulles-etoiles']);
+        if (lointaine) {
+          const source = c.getSource('bulles') as GeoJSONSource;
+          const id = lointaine.properties.cluster_id;
+          const zoom = id == null ? ZOOM_CARREAUX : Math.min(ZOOM_CARREAUX, await source.getClusterExpansionZoom(id));
+          c.easeTo({ center: (lointaine.geometry as Point).coordinates as [number, number], zoom: zoom + 0.5, duration: 400 });
+          return;
+        }
         onselect(null);
       });
       // Gestes de l'utilisateur (les mouvements programmés n'ont pas d'originalEvent)
@@ -754,6 +862,8 @@
       });
       // Moins cher parmi les parkings visibles : recalculé une fois la carte arrêtée, pas pendant le geste
       c.on('moveend', majMoinsChers);
+      c.on('moveend', signalerVue);
+      signalerVue();
       c.on('resize', majMoinsChers);
       c.on('idle', majRepli);
       prete = true;
@@ -767,6 +877,10 @@
     (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(dessines(), vehiculeMm, favoris, candidats));
     eligibles = candidats;
     untrack(majMoinsChers);
+  });
+
+  $effect(() => {
+    if (prete) (carte!.getSource('bulles') as GeoJSONSource).setData(geojsonBulles(bulles));
   });
 
   // La fiche change de cran : la partie visible de la carte aussi
@@ -917,7 +1031,7 @@
     const el = document.createElement('div');
     el.className = 'repere-disparu';
     el.innerHTML = '<span class="repere-point" aria-hidden="true">⭐</span><span class="repere-texte"></span>';
-    el.querySelector('.repere-texte')!.textContent = `${repere.nom} · disparu des données`;
+    el.querySelector('.repere-texte')!.textContent = repere.texte;
     marqueurRepere = new Marker({ element: el, anchor: 'top' }).setLngLat([repere.lon, repere.lat]).addTo(carte!);
     // Fiche fermée : on annule le décalage laissé par le dernier parking centré au-dessus d'elle
     carte!.easeTo({
@@ -1008,7 +1122,7 @@
     // Bandeau du véhicule et bouton « Où je passe », dessous
     const bas = [...document.querySelectorAll('[data-bandeau-carte]')].map((el) => el.getBoundingClientRect().bottom);
     const haut = Math.max(0, ...bas.map((b) => b - conteneur.getBoundingClientRect().top));
-    return { top: haut, left: 0, right: 0, bottom: Math.min(margeBas, conteneur.clientHeight * 0.6) };
+    return { top: haut, left: 0, right: 0, bottom: Math.min(margeBas, conteneur.clientHeight * 0.66) };
   }
 
   /** Entrée choisie dans la fiche pour ce parking (ou la première, choisie par défaut) */

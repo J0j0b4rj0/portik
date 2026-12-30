@@ -2,7 +2,8 @@
 import { distance } from '../../src/lib/geo.ts';
 import type { Parking, ParkingDataset } from '../../src/lib/model.ts';
 import { memeNom } from './merge.ts';
-import { hauteurConnue, type ResultatFrance, type ResumeCarreau } from './france.ts';
+import type { ResumeCarreau } from '../../src/lib/carreaux.ts';
+import { hauteurConnue, type ResultatFrance } from './france.ts';
 
 const cellule = (s: string) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
 const ko = (n: number) => `${(n / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`;

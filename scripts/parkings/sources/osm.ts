@@ -16,8 +16,8 @@ export const MIROIRS_OVERPASS = [
 
 export type Bbox = [sud: number, ouest: number, nord: number, est: number];
 
-/** Emprise des 28 communes de Bordeaux Métropole (avec une petite marge) : ce fichier et la France se partagent ici */
-export const BBOX_BORDEAUX: Bbox = [44.7, -0.82, 45.0, -0.39];
+/** Le fichier de Bordeaux et ceux de la France se partagent ici */
+export { BBOX_BORDEAUX } from '../../../src/lib/carreaux.ts';
 
 /** Zone à télécharger : un rectangle, ou une aire Overpass (3600000000 + numéro de la relation OSM) */
 export type ZoneOSM = Bbox | { aire: number };

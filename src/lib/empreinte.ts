@@ -90,16 +90,19 @@ export interface Reconciliation<T> {
 /**
  * Rattache chaque élément au parking qu'il désigne, dans les données actuelles.
  * Deux éléments qui désignent désormais le même parking sont réunis par `fusion`.
+ * @param charge les parkings autour de ce point sont chargés : ailleurs, l'élément n'est pas touché (il
+ *   pourrait être rattaché à tort à un voisin, faute de voir son vrai parking)
  */
-export function reconcilier<T extends Suivi>(elements: T[], parkings: Parking[], fusion: (a: T, b: T) => T): Reconciliation<T> {
+export function reconcilier<T extends Suivi>(elements: T[], parkings: Parking[], fusion: (a: T, b: T) => T, charge: (e: Empreinte) => boolean = () => true): Reconciliation<T> {
   const index = indexer(parkings);
   const introuvables = new Set<string>();
   const parId = new Map<string, T>();
   for (const e of elements) {
-    const p = retrouver(index, e.id, e.empreinte);
+    const verifiable = !e.empreinte || charge(e.empreinte);
+    const p = verifiable ? retrouver(index, e.id, e.empreinte) : null;
     let nouvel = e;
     if (p) nouvel = { ...e, id: p.id, nom: p.nom, empreinte: empreinteDe(p) };
-    else introuvables.add(e.id);
+    else if (verifiable) introuvables.add(e.id);
     const deja = parId.get(nouvel.id);
     parId.set(nouvel.id, deja ? fusion(deja, nouvel) : nouvel);
   }

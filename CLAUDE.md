@@ -140,9 +140,24 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   sont réunis s'ils sont accolés, de même nom (150 m, capacités à 10 % près, couverts) ou au même endroit (l'un sans
   nom dans le contour de l'autre) ; jamais si chaque nom a un mot que l'autre n'a pas, ni un arrêt minute avec son
   parking. Un nom d'exploitant n'est pas un nom vide (« Parking Tisséo » et « Métro Arènes 1 » restent deux
-  parkings) : dans le doute, on ne réunit pas. La hauteur d'une entrée reste à l'entrée, et une hauteur ne passe
-  jamais d'un parking à l'autre. Chaque fusion est dans le rapport : montrer la liste à l'utilisateur avant
+  parkings) : dans le doute, on ne réunit pas. Fiches réunies qui se contredisent sur `fee` : gratuité
+  inconnue. La hauteur d'une entrée reste à l'entrée, et une hauteur ne passe jamais d'un parking à l'autre.
+  Chaque fusion est dans le rapport : montrer la liste à l'utilisateur avant
   d'élargir la règle.
+- **Hauteur peut-être partielle** (`hauteurPeutEtrePartielle`, `src/lib/carreaux.ts` ; `evaluer`,
+  `src/lib/compatibilite.ts` ; `tests/carreaux.test.ts`) : France hors Bordeaux, parking couvert (souterrain, silo,
+  mixte) dont la seule hauteur dépasse 2 m (Hôtel de Ville de Poitiers : 2,90 m au rez-de-chaussée, 1,90 m
+  ailleurs). La règle des 10 cm s'applique aussi sous 1,90 m : vert jusqu'à 1,80 m (accessoires compris), orange au
+  mieux au-dessus, rouge au-dessus de la hauteur connue. « Ça passe peut-être » : jamais la marge (trop rassurante),
+  mais « 2,90 m connus, peut-être moins dans une partie du parking » (`phrasePartielle`), puis « Vérifie le panneau » ;
+  à moins de 10 cm de la hauteur connue ou sans véhicule, l'avertissement complet (`NOTE_PARTIELLE`). Même verdict partout ; une correction de l'utilisateur l'efface.
+- **Carreaux de France** (`src/lib/carreaux.ts`, `src/lib/france.svelte.ts`) : chargés à partir du zoom 8, avec ceux des
+  favoris et des corrections, toujours chargés ; de plus loin, bulles neutres (jamais une couleur de verdict). Un
+  favori ou une correction dont l'endroit n'est pas chargé n'est ni « disparu », ni rattaché, ni modifié. Hors de
+  Bordeaux, la Liste et le compte de « Où je passe » portent sur 30 km autour du centre de la carte (300 au plus).
+- **Pastilles de hauteur qui se gênent** (`src/lib/placement.ts`, `tests/placement.test.ts`) : le verdict d'abord, puis
+  celle qui a le moins de voisines, puis l'ordre des données ; jamais l'ordre interne de MapLibre, qui change avec les
+  carreaux chargés.
 - **Jamais d'exception en dur pour un parking** : passer par les données (OSM, corrigé sur place par
   l'utilisateur) ou par ses corrections.
 

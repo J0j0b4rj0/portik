@@ -82,12 +82,16 @@ jobs:
 
       - name: Données France (dernières valides)
         run: |
-          if git fetch --depth=1 origin donnees-france; then
-            mkdir -p public/data/france
-            git archive FETCH_HEAD | tar -x -C public/data/france
-          else
+          # Branche absente (2) : on publie sans la France. Autre erreur : on s'arrête, la version en ligne reste
+          CODE=0
+          git ls-remote --exit-code --heads origin donnees-france || CODE=$?
+          if [ "$CODE" = 2 ]; then
             echo "::warning::Pas encore de données France : lancer ce workflow à la main (Run workflow)."
+            exit 0
           fi
+          git fetch --depth=1 origin donnees-france
+          mkdir -p public/data/france
+          git archive FETCH_HEAD | tar -x -C public/data/france
 
       # Fusion des hauteurs de data/voitures-complements.csv, sans réseau.
       # Échoue si une hauteur remplie n'a pas de source.

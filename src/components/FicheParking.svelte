@@ -100,7 +100,7 @@
         <div class="detail">{ligne}</div>
       {/each}
     {:else if h?.max != null && ref != null && h.max > ref}
-      <div class="detail">Zone haute jusqu’à {formatHauteur(h.max)}</div>
+      <div class="detail">Zone haute jusqu’à {formatHauteur(h.max)}{h.zoneMax ? ` (${h.zoneMax})` : ''}</div>
     {/if}
     {#if h?.remarque}
       <div class="detail alerte">⚠ {h.remarque}</div>

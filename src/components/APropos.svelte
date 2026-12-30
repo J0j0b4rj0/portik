@@ -37,7 +37,7 @@
 
   <h2>Données</h2>
   <ul>
-    {#each sources as s (s.id)}
+    {#each sources as s (s.nom)}
       <li>
         <a href={s.url} target="_blank" rel="noopener">{s.nom}</a><br />
         <small>{s.licence} · récupéré le {formatDate(s.recupere)}</small>

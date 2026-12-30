@@ -8,9 +8,10 @@
   import { lireSauvegarde, resumeBilan, resumeContenu, TAILLE_MAX, type Lecture, type ModeImport } from '../lib/sauvegarde.ts';
   import { estMobile, partagerFichier, peutPartagerFichier, telechargerFichier } from '../lib/platform.ts';
   import { formatDate } from '../lib/format.ts';
+  import type { Point } from '../lib/geo.ts';
   import type { Parking } from '../lib/model.ts';
 
-  let { tous }: { tous: Parking[] } = $props();
+  let { tous, charge }: { tous: Parking[]; charge: (p: Point) => boolean } = $props();
 
   const contenuActuel = $derived(resumeContenu({ vehicules: garage.vehicules, favoris: favoris.liste, corrections: corrections.liste }));
   const vide = $derived(!garage.vehicules.length && !favoris.liste.length && !corrections.liste.length);
@@ -91,7 +92,7 @@
     enCours = true;
     erreurImport = null;
     try {
-      bilan = resumeBilan(await importerSauvegarde($state.snapshot(lecture.sauvegarde), mode, tous));
+      bilan = resumeBilan(await importerSauvegarde($state.snapshot(lecture.sauvegarde), mode, tous, charge));
       annulerImport();
     } catch (e) {
       erreurImport = `L’import a échoué, rien n’a été modifié (${(e as Error).message}).`;

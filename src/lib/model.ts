@@ -18,6 +18,13 @@ export interface Hauteur {
   std: number | null;
   /** Hauteur max dans une zone haute (m), si différente */
   max: number | null;
+  /** Nom de la zone haute (« rez-de-chaussée »), si la source le donne */
+  zoneMax?: string;
+  /**
+   * Seule hauteur connue d'un parking couvert, élevée : elle ne vaut peut-être que pour une partie du parking.
+   * Posé à la lecture des données France (hauteurPeutEtrePartielle, carreaux.ts) ; une correction l'efface.
+   */
+  peutEtrePartielle?: true;
   /** « none » côté OSM : pas de limite de hauteur */
   sansLimite?: boolean;
   source: SourceId;

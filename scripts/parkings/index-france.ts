@@ -10,26 +10,15 @@ import { existsSync } from 'node:fs';
 import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import type { DatasetSource, ParkingDataset } from '../../src/lib/model.ts';
+import { PAS, type IndexFrance } from '../../src/lib/carreaux.ts';
+import type { ParkingDataset } from '../../src/lib/model.ts';
 import { poserAcces } from './acces.ts';
-import { construireFrance, decouper, hauteurConnue, PAS, refus, type ResumeCarreau } from './france.ts';
+import { construireFrance, decouper, hauteurConnue, refus } from './france.ts';
 import { rapportFrance } from './rapport-france.ts';
-import { AIRE_FRANCE, BBOX_BORDEAUX, convertirOSM, telechargerOSM, type Bbox, type ElementOSM } from './sources/osm.ts';
+import { AIRE_FRANCE, BBOX_BORDEAUX, convertirOSM, telechargerOSM, type ElementOSM } from './sources/osm.ts';
 
 const SORTIE = 'public/data/france';
 const BORDEAUX = 'public/data/parkings-bordeaux.json';
-
-export interface IndexFrance {
-  version: 1;
-  genere: string;
-  pas: number;
-  sources: DatasetSource[];
-  /** Rectangles couverts par un autre fichier */
-  exclus: { fichier: string; bbox: Bbox }[];
-  nb: number;
-  nbHauteur: number;
-  carreaux: ResumeCarreau[];
-}
 
 const ci = !!process.env.GITHUB_ACTIONS;
 const option = (nom: string) => {

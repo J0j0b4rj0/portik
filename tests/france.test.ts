@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { alleger, construireFrance, decouper, hauteurConnue, idCarreau, motifDoublon, nomsCompatibles, refus, toucheRectangle } from '../scripts/parkings/france.ts';
+import { alleger, construireFrance, decouper, hauteurConnue, motifDoublon, nomsCompatibles, refus, toucheRectangle } from '../scripts/parkings/france.ts';
 import { BBOX_BORDEAUX, convertirOSM, type DonneesOSM, type ElementOSM } from '../scripts/parkings/sources/osm.ts';
+import { idCarreau } from '../src/lib/carreaux.ts';
 import type { Point } from '../src/lib/geo.ts';
 
 type ParkingOSM = DonneesOSM['parkings'][number];
@@ -187,6 +188,18 @@ describe('doublons d’OpenStreetMap', () => {
     const [p] = construire([osm({ nom: 'Montaigne', lat: 45.18, lon: 0.72 })], [{ lat: 45.18, lon: 0.72, hauteur: 1.9, ref: 'node/6' }]).parkings;
     expect(p.hauteur).toBeNull();
     expect(hauteurConnue(p)).toBe(true);
+  });
+
+  it('fiches réunies, l’une gratuite et l’autre payante : gratuité inconnue ; une seule le dit : elle est crue', () => {
+    const gratuit = (a: boolean | null, b: boolean | null) => {
+      const r = construire([osm({ nom: 'Notre-Dame', lat: 46, lon: 1, gratuit: a }), osm({ nom: 'Notre-Dame', lat: 46.0003, lon: 1, gratuit: b })]);
+      expect(r.parkings).toHaveLength(1);
+      return r.parkings[0].gratuit;
+    };
+    expect(gratuit(true, false)).toBeNull();
+    expect(gratuit(false, true)).toBeNull();
+    expect(gratuit(null, true)).toBe(true);
+    expect(gratuit(false, false)).toBe(false);
   });
 
   it('arrêt minute accolé au parking du même nom : deux parkings', () => {

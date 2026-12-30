@@ -1,7 +1,7 @@
 // Verdict d'accès à un parking, entrée par entrée : la plus basse des hauteurs entre le parking et
 // l'entrée l'emporte, sauf correction de l'utilisateur, qui l'emporte sur tout. Fonctions pures,
 // partagées par la carte, la liste, le filtre, les favoris et la fiche.
-import { evaluer, type Statut, type Verdict } from './compatibilite.ts';
+import { evaluer, passePeutEtre, REFERENCE_PARTIELLE_MM, type Statut, type Verdict } from './compatibilite.ts';
 import { destinationsDe, orientation, type Destination } from './itineraire.ts';
 import { distance, type Point } from './geo.ts';
 import { formatHauteur, hauteurReference } from './hauteur.ts';
@@ -68,7 +68,7 @@ function verdictEntree(
     if (hauteurInconnue && autrePlusBasse && v.statut === 'vert') return { ...v, ...base, hauteurInconnue, statut: 'orange', plafonnee: true };
     return { ...v, ...base, hauteurInconnue };
   }
-  const entree: Hauteur = { std: eMm / 1000, max: null, source: h?.source ?? 'osm' };
+  const entree: Hauteur = { std: eMm / 1000, max: null, source: h?.source ?? 'osm', peutEtrePartielle: h?.peutEtrePartielle };
   // Intérieur inconnu : une entrée trop basse suffit à dire « ça ne passe pas », pas l'inverse
   if (refMm == null) {
     const v = evaluer(entree, vehiculeMm);
@@ -82,8 +82,18 @@ function libelleSortie(p: Parking, s: Entree): string {
   return distance(p.lat, p.lon, s.lat, s.lon) >= 20 ? `Sortie ${orientation(p, s)}` : 'Sortie';
 }
 
-function notesDe(p: Parking, r: VerdictEntree | null, vehiculeMm: number | null, corrige: boolean): Note[] {
+export const NOTE_PARTIELLE = 'Cette hauteur ne vaut peut-être que pour une partie du parking, vérifie le panneau';
+/** Sous « Ça passe peut-être », qui dit déjà que la hauteur est peut-être partielle */
+export const NOTE_PANNEAU = 'Vérifie le panneau à l’entrée du parking';
+
+/** Sous « Ça passe peut-être » : jamais la marge, trop rassurante quand une partie du parking est peut-être plus basse */
+export const phrasePartielle = (v: Pick<Verdict, 'limiteMm'>) => `${m(v.limiteMm!)} connus, peut-être moins dans une partie du parking`;
+
+function notesDe(p: Parking, r: VerdictEntree | null, v: Verdict, vehiculeMm: number | null, corrige: boolean): Note[] {
   const notes: Note[] = [];
+  // Sans véhicule, la note prévient aussi ; un véhicule jusqu'à 1,80 m n'est pas concerné
+  const partielle = v.partielle || (vehiculeMm == null && !!p.hauteur?.peutEtrePartielle && (v.limiteMm ?? 0) > REFERENCE_PARTIELLE_MM);
+  if (partielle) notes.push({ ton: 'attention', texte: passePeutEtre(v) ? NOTE_PANNEAU : NOTE_PARTIELLE });
   const refMm = referenceMm(p.hauteur);
   const d = r?.destination;
   const eMm = d?.hauteur != null ? Math.round(d.hauteur * 1000) : null;
@@ -98,7 +108,7 @@ function notesDe(p: Parking, r: VerdictEntree | null, vehiculeMm: number | null,
       });
   } else if (eMm != null && refMm != null && refMm !== Infinity && eMm > refMm) {
     notes.push({ ton: 'info', texte: `${m(eMm)} à l’entrée selon OpenStreetMap, mais ${m(refMm)} à l’intérieur` });
-  } else if (r?.hauteurInconnue) {
+  } else if (r?.hauteurInconnue && !partielle) {
     notes.push({
       ton: 'attention',
       texte: r.plafonnee
@@ -151,12 +161,13 @@ export function evaluerAcces(
     limiteMm: v.limiteMm,
     margeMm: v.margeMm,
     zoneHaute: v.zoneHaute,
+    ...(v.partielle ? { partielle: true as const } : {}),
     entree,
     entrees,
     alternative,
     selonEntree: new Set(entrees.map((e) => e.statut)).size > 1,
     corrige,
-    notes: notesDe(p, entree, vehiculeMm, corrige),
+    notes: notesDe(p, entree, v, vehiculeMm, corrige),
   };
 }
 

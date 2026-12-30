@@ -20,9 +20,11 @@ export function favorisEnTete(liste: Parking[], favoris: Set<string>): Parking[]
 /** Deux favoris qui désignent désormais le même parking : on garde le plus ancien */
 export const fusionnerFavoris = (a: Favori, b: Favori): Favori => (a.ajouteLe <= b.ajouteLe ? a : b);
 
-export type StatutFavori = 'visible' | 'masque' | 'disparu';
+/** « non-charge » : le carreau du parking n'est pas chargé (hors ligne), il n'a pas disparu pour autant */
+export type StatutFavori = 'visible' | 'masque' | 'disparu' | 'non-charge';
 
-export function statutFavori(f: Favori, connus: Set<string>, masques: Set<string>): StatutFavori {
-  if (!connus.has(f.id)) return 'disparu';
+/** @param charge les parkings autour du favori sont chargés */
+export function statutFavori(f: Favori, connus: Set<string>, masques: Set<string>, charge = true): StatutFavori {
+  if (!connus.has(f.id)) return charge ? 'disparu' : 'non-charge';
   return masques.has(f.id) ? 'masque' : 'visible';
 }

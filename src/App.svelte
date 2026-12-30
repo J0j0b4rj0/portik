@@ -26,6 +26,10 @@
   import type { Version } from './lib/changelog.ts';
   import { marquerVu, nouveautesAuDemarrage } from './lib/nouveautes.ts';
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
+  import { aBordeaux, carreauxDeVue, carreauxSuivis, endroitCharge, idCarreau, lireDepart, parkingsAutour, ZOOM_CARREAUX, type Depart, type Vue } from './lib/carreaux.ts';
+  import { chargerIndexFrance, demanderCarreaux, france } from './lib/france.svelte.ts';
+  import type { Point } from './lib/geo.ts';
+  import { ecrireReglage, lireReglage } from './lib/stockage.ts';
   import { chargerEtats, chargerZone, etatsFrais, ZONES } from './lib/parkings.ts';
   import { LIBELLES_TYPE } from './lib/format.ts';
   import { chargerGarage, garage, hauteurActiveMm, vehiculeActif } from './lib/garage.svelte.ts';
@@ -38,12 +42,20 @@
 
   const zone = ZONES[0];
   const RAFRAICHISSEMENT_MS = 60_000;
+  const CLE_DERNIERE_VUE = 'derniereVue';
 
   const vue = $derived(onglet());
   /** Écran affiché dans l'onglet Paramètres : « parametres/garage/modifier/<id> » → [garage, modifier, id] */
   const sousRoute = $derived(vue === 'parametres' ? route.segments.slice(1) : []);
   let dataset = $state<ParkingDataset | null>(null);
   let erreur = $state<string | null>(null);
+  /** Vue à l'ouverture : la dernière zone vue, Bordeaux la première fois ; null le temps de la lire */
+  let depart = $state.raw<Depart | null>(null);
+  let vueCarte = $state.raw<Vue | null>(null);
+  /** Dernière vue assez proche pour montrer des parkings : c'est elle que suivent la Liste et les compteurs */
+  let vueProche = $state.raw<Vue | null>(null);
+  /** Vue de loin : des bulles par carreau, sans verdict */
+  const deLoin = $derived(!!vueCarte && vueCarte.zoom < ZOOM_CARREAUX);
   let etats = $state<Record<string, EtatDirect>>({});
   /**
    * Places libres affichées et triées : seulement les comptages encore en direct (recalculé
@@ -64,15 +76,40 @@
   let nouveautes = $state<Version[]>(nouveautesAuDemarrage());
 
   /** Parkings affichés : données ouvertes, corrigées par l'utilisateur (hauteurs, masqués) */
-  const corriges = $derived(appliquerCorrections(dataset?.parkings ?? [], corrections.liste));
+  /** Bordeaux, toujours chargé, et les carreaux de France chargés */
+  const bruts = $derived([...(dataset?.parkings ?? []), ...[...france.carreaux.values()].flat()]);
+  const corriges = $derived(appliquerCorrections(bruts, corrections.liste));
   const parkings = $derived(corriges.visibles);
   const idsMasques = $derived(new Set(corriges.masques.map((p) => p.id)));
   /** Tous les parkings, masqués compris, avec les corrections : les favoris en ont besoin */
   const tousCorriges = $derived([...corriges.visibles, ...corriges.masques]);
   const idsFavoris = $derived(new Set(favoris.liste.map((f) => f.id)));
-  /** Favori disparu des données, signalé sur la carte à sa dernière position connue */
-  let repere = $state<{ nom: string; lat: number; lon: number } | null>(null);
-  const idsConnus = $derived(new Set((dataset?.parkings ?? []).map((p) => p.id)));
+  /** Favori disparu des données ou pas encore chargé, signalé sur la carte à sa dernière position connue */
+  let repere = $state<{ id: string; texte: string; lat: number; lon: number } | null>(null);
+  const idsConnus = $derived(new Set(bruts.map((p) => p.id)));
+  const carreauxCharges = $derived(new Set(france.carreaux.keys()));
+  /** Les parkings autour de ce point sont chargés : un favori introuvable y a vraiment disparu */
+  const estCharge = (p: Point) => endroitCharge(p, france.index, carreauxCharges);
+  /** Carreaux des favoris et des corrections : toujours chargés, où que soit la carte */
+  const suivis = $derived(
+    france.index
+      ? carreauxSuivis(france.index, [...favoris.liste, ...corrections.liste].flatMap((x) => (x.empreinte ? [{ lat: x.empreinte.lat, lon: x.empreinte.lon }] : [])))
+      : [],
+  );
+  /** Bulles de la vue de loin : une par carreau, et Bordeaux */
+  const bulles = $derived.by(() => {
+    const parCarreau = new Map<string, number>();
+    let aBx = 0;
+    for (const { empreinte: e } of favoris.liste) {
+      if (aBordeaux(e)) aBx++;
+      else parCarreau.set(idCarreau(e.lat, e.lon), (parCarreau.get(idCarreau(e.lat, e.lon)) ?? 0) + 1);
+    }
+    const [lon, lat] = zone.centre;
+    return [
+      ...(dataset ? [{ lon, lat, nb: dataset.parkings.length, favoris: aBx }] : []),
+      ...(france.index?.carreaux ?? []).map((c) => ({ lon: c.centre[0], lat: c.centre[1], nb: c.nb, favoris: parCarreau.get(c.id) ?? 0 })),
+    ];
+  });
   const vehiculeMm = $derived(hauteurActiveMm());
   const vehiculeNom = $derived(vehiculeActif()?.nom ?? null);
   const choisi = $derived(parkings.find((p) => p.id === selection) ?? null);
@@ -84,14 +121,20 @@
   );
   /** Parkings de la carte : sans ceux réservés aux autocars, sauf en favori */
   const parkingsCarte = $derived(parkings.filter((p) => !masqueParDefaut(p, idsFavoris)));
-  /** Filtre « Où je passe » de la carte, sur toute la zone */
-  const resultatFiltre = $derived(filtrerOuJePasse(parkingsCarte, vehiculeMm, filtre));
+  /** Carte hors de Bordeaux : la Liste et les compteurs portent sur les parkings autour de son centre */
+  const autour = $derived(!!vueProche && !aBordeaux(vueProche));
+  const idsBordeaux = $derived(new Set((dataset?.parkings ?? []).map((p) => p.id)));
+  const parkingsListe = $derived(autour ? parkingsAutour(parkings, vueProche!) : parkings.filter((p) => idsBordeaux.has(p.id)));
+  /** Filtre « Où je passe » : le compte du bouton, le même que celui de la Liste */
+  const resultatFiltre = $derived(filtrerOuJePasse(parkingsListe.filter((p) => !masqueParDefaut(p, idsFavoris)), vehiculeMm, filtre));
+  /** Le même filtre sur tous les parkings chargés, pour les dessiner */
+  const filtreCarte = $derived(filtrerOuJePasse(parkingsCarte, vehiculeMm, filtre));
   /**
    * Parkings dessinés sur la carte, null : tous. Un parking masqué dont la fiche est ouverte (depuis la
    * recherche de la liste, un lien) est dessiné seul, comme un parking écarté par le filtre.
    */
   const idsAffiches = $derived(
-    resultatFiltre.actif || parkingsCarte.length < parkings.length ? new Set(resultatFiltre.affiches.map((p) => p.id)) : null,
+    filtreCarte.actif || parkingsCarte.length < parkings.length ? new Set(filtreCarte.affiches.map((p) => p.id)) : null,
   );
 
   /** Ouvre la fiche d'un parking (ou ferme la fiche) : depuis la carte, la liste, les favoris, un lien */
@@ -142,6 +185,42 @@
     } catch (e) {
       erreur = (e as Error).message;
     }
+    chargerFrance();
+  }
+
+  /** Index de la France (une fois lu, il n'est plus redemandé), puis les carreaux qui servent */
+  async function chargerFrance() {
+    await chargerIndexFrance(dataset?.parkings ?? []);
+    essai++;
+  }
+  /** Change pour redemander les carreaux qui manquent (retour du réseau) */
+  let essai = $state(0);
+  $effect(() => {
+    void essai;
+    if (!france.index) return;
+    const ids = [...new Set([...(vueCarte ? carreauxDeVue(france.index, vueCarte) : []), ...suivis])];
+    untrack(() => demanderCarreaux(ids));
+  });
+
+  let minuterieVue: ReturnType<typeof setTimeout> | undefined;
+  function vueChangee(v: Vue) {
+    vueCarte = v;
+    if (v.zoom >= ZOOM_CARREAUX) vueProche = v;
+    // Retenue sur le téléphone pour la prochaine ouverture, une fois la carte posée
+    clearTimeout(minuterieVue);
+    minuterieVue = setTimeout(() => {
+      const d: Depart = { centre: [v.lon, v.lat], zoom: v.zoom };
+      ecrireReglage(CLE_DERNIERE_VUE, d).catch(() => {});
+    }, 500);
+  }
+
+  async function lireDerniereVue() {
+    const lue = lireDepart(await lireReglage(CLE_DERNIERE_VUE).catch(() => null));
+    depart = lue ?? { centre: zone.centre, zoom: zone.zoom };
+    // Sans attendre que la carte soit dessinée : les carreaux se chargent, et la Liste montre la bonne zone
+    const [lon, lat] = depart.centre;
+    vueCarte ??= { boite: [lat, lon, lat, lon], lat, lon, zoom: depart.zoom };
+    if (vueCarte.zoom >= ZOOM_CARREAUX) vueProche = vueCarte;
   }
 
   async function rafraichirEtats() {
@@ -164,20 +243,26 @@
     setTimeout(() => ecran.remove(), 1000);
   }
 
-  // Données chargées : favoris et corrections rattachés aux parkings actuels, même si
-  // un parking a changé d'identifiant (une fois par jeu de données)
-  let reconcilie: ParkingDataset | null = null;
+  // Données chargées : favoris et corrections rattachés aux parkings actuels, même si un parking a changé
+  // d'identifiant (une fois par jeu de données : Bordeaux, puis à chaque carreau). Ceux dont l'endroit n'est
+  // pas chargé ne sont pas touchés.
   $effect(() => {
-    if (!dataset || !corrections.charge || !favoris.charge || reconcilie === dataset) return;
-    reconcilie = dataset;
-    const tous = dataset.parkings;
+    if (!dataset || !corrections.charge || !favoris.charge) return;
+    void france.carreaux;
+    void france.index;
     untrack(() => {
-      reconcilierFavoris(tous);
-      reconcilierCorrections(tous);
+      reconcilierFavoris(bruts, estCharge);
+      reconcilierCorrections(bruts, estCharge);
     });
   });
 
+  // Favori qui n'était pas encore chargé : sa fiche s'ouvre dès que son carreau arrive
+  $effect(() => {
+    if (repere && parkings.some((p) => p.id === repere!.id)) selectionner(repere.id);
+  });
+
   onMount(() => {
+    lireDerniereVue();
     chargerGarage();
     chargerFiltre();
     chargerCorrections();
@@ -190,9 +275,11 @@
     const minuterie = setInterval(rafraichirEtats, RAFRAICHISSEMENT_MS);
     const visibilite = () => !document.hidden && rafraichirEtats();
     document.addEventListener('visibilitychange', visibilite);
+    addEventListener('online', chargerFrance);
     return () => {
       clearInterval(minuterie);
       document.removeEventListener('visibilitychange', visibilite);
+      removeEventListener('online', chargerFrance);
     };
   });
 
@@ -203,31 +290,35 @@
   }
 </script>
 
-<BarreVehicule zone={zone.nom} />
+<BarreVehicule zone={autour || deLoin ? 'France' : zone.nom} />
 
 <main>
-  <Carte
-    bind:this={carte}
-    {parkings}
-    affiches={idsAffiches}
-    {zone}
-    {selection}
-    favoris={idsFavoris}
-    {repere}
-    {vehiculeMm}
-    margeBas={hauteurFeuille}
-    onselect={selectionner}
-    onchoix={proposerChoix}
-    {choix}
-    ondeplacement={carteDeplacee}
-  />
+  {#if depart}
+    <Carte
+      bind:this={carte}
+      {parkings}
+      affiches={idsAffiches}
+      {depart}
+      {bulles}
+      onvue={vueChangee}
+      {selection}
+      favoris={idsFavoris}
+      {repere}
+      {vehiculeMm}
+      margeBas={hauteurFeuille}
+      onselect={selectionner}
+      onchoix={proposerChoix}
+      {choix}
+      ondeplacement={carteDeplacee}
+    />
+  {/if}
 
   {#if vue === 'carte' && garage.charge}
     <FiltreCarte resultat={resultatFiltre} {vehiculeMm} />
   {/if}
 
   {#if vue === 'liste'}
-    <div class="panneau"><ListeParkings {parkings} etats={etatsEnDirect} {vehiculeMm} favoris={idsFavoris} onselect={choisirDepuisListe} /></div>
+    <div class="panneau"><ListeParkings parkings={parkingsListe} {autour} etats={etatsEnDirect} {vehiculeMm} favoris={idsFavoris} onselect={choisirDepuisListe} /></div>
   {:else if vue === 'parametres'}
     <div class="panneau">
       {#if sousRoute[0] === 'garage' && sousRoute[1] === 'ajouter'}
@@ -240,6 +331,7 @@
         <EcranFavoris
           tous={tousCorriges}
           masques={idsMasques}
+          charge={estCharge}
           {vehiculeMm}
           onvoir={choisirDepuisListe}
           onreafficher={async (id) => {
@@ -250,32 +342,38 @@
           onrepere={(f) => {
             naviguer('carte');
             selectionner(null);
-            repere = { nom: f.nom, lat: f.empreinte.lat, lon: f.empreinte.lon };
+            const { lat, lon } = f.empreinte;
+            repere = { id: f.id, texte: `${f.nom} · ${estCharge({ lat, lon }) ? 'disparu des données' : 'pas encore chargé'}`, lat, lon };
             requestAnimationFrame(() => carte?.redimensionner());
           }}
         />
       {:else if sousRoute[0] === 'sauvegarde'}
-        <EcranSauvegarde tous={dataset?.parkings ?? []} />
+        <EcranSauvegarde tous={bruts} charge={estCharge} />
       {:else if sousRoute[0] === 'corrections'}
         <EcranCorrections
           connus={idsConnus}
+          charge={estCharge}
           onvoir={(id) => {
             naviguer('carte');
             selectionner(id);
           }}
         />
       {:else if sousRoute[0] === 'apropos'}
-        <APropos sources={dataset?.sources} />
+        <APropos sources={[...(dataset?.sources ?? []), ...(france.index?.sources.map((s) => ({ ...s, nom: `France hors Bordeaux : ${s.nom}` })) ?? [])]} />
       {:else}
         <Parametres />
       {/if}
     </div>
   {/if}
 
-  {#if vue === 'carte' && vehiculeMm != null && !choisi && !parkingsChoix.length}
+  {#if vue === 'carte' && !choisi && !parkingsChoix.length && (deLoin || france.echec)}
+    <p class="legende" role="status">
+      {deLoin ? 'Zoome pour voir les hauteurs' : 'Certains parkings ne sont pas chargés : vérifie ta connexion'}
+    </p>
+  {:else if vue === 'carte' && vehiculeMm != null && !choisi && !parkingsChoix.length}
     <ul class="legende" aria-label="Légende">
       <li><span style:background={COULEURS.vert}></span>ça passe</li>
-      <li><span style:background={COULEURS.orange}></span>moins de 10 cm</li>
+      <li><span style:background={COULEURS.orange}></span>juste ou à vérifier</li>
       <!-- Filtre actif : seulement les couleurs encore présentes sur la carte -->
       {#if !resultatFiltre.actif}<li><span style:background={COULEURS.rouge}></span>trop bas</li>{/if}
       {#if !resultatFiltre.actif || filtre.afficherInconnus}<li><span style:background={COULEURS.gris}></span>inconnu</li>{/if}
