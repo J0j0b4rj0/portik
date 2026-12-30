@@ -30,10 +30,15 @@ export interface Verdict {
   zoneHaute: boolean;
   /** Orange au mieux : la hauteur connue ne vaut peut-être que pour une partie du parking */
   partielle?: true;
+  /** Orange au mieux : hauteur connue à l'entrée seulement (src/lib/acces.ts) */
+  interieurInconnu?: true;
+  /** Une sortie est trop basse : « impossible » de ressortir (rouge), ou un « doute » (orange au mieux) */
+  ressortir?: 'impossible' | 'doute';
 }
 
-/** Orange par prudence seulement : la marge sous la hauteur connue est large */
-export const passePeutEtre = (v: Pick<Verdict, 'partielle' | 'margeMm'>) => !!v.partielle && v.margeMm != null && v.margeMm >= MARGE_ORANGE_MM;
+/** Orange par prudence seulement : la marge sous la hauteur connue est large, ou il n'y a pas de limite */
+export const passePeutEtre = (v: Pick<Verdict, 'statut' | 'partielle' | 'interieurInconnu' | 'ressortir' | 'margeMm'>) =>
+  v.statut === 'orange' && (!!v.partielle || !!v.interieurInconnu || !!v.ressortir) && (v.margeMm == null || v.margeMm >= MARGE_ORANGE_MM);
 
 const enMm = (m: number) => Math.round(m * 1000);
 

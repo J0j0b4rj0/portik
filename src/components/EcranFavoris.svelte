@@ -59,6 +59,8 @@
                     <span class="verdict {v.statut}">
                       {v.statut === 'vert'
                         ? '✓ ça passe'
+                        : v.ressortir === 'impossible'
+                          ? '✕ trop bas à la sortie'
                         : passePeutEtre(v)
                           ? '! passe peut-être (hauteur à vérifier)'
                           : v.statut === 'orange'

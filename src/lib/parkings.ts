@@ -11,8 +11,10 @@ export interface Zone {
 
 export const ZONES: Zone[] = [{ id: 'bordeaux', nom: 'Bordeaux Métropole', centre: [-0.5792, 44.8378], zoom: 12.5 }];
 
+export const fichierZone = (id: string) => `./data/parkings-${id}.json`;
+
 export async function chargerZone(id: string): Promise<ParkingDataset> {
-  const rep = await fetch(`./data/parkings-${id}.json`);
+  const rep = await fetch(fichierZone(id));
   if (!rep.ok) throw new Error(`Impossible de charger les parkings (HTTP ${rep.status})`);
   return rep.json();
 }

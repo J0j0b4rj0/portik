@@ -103,8 +103,14 @@ describe('repartirEntrees', () => {
 
   it('retire les sorties des entrées et les garde à part, sans les indices de tri', () => {
     const p = repartirEntrees(parking([point('node/1', 'entree', 1.8), point('node/2', 'sortie', 1.7)]));
-    expect(p.entrees).toEqual([{ lat: 44.84, lon: -0.58, ref: 'node/1', hauteur: 1.8 }]);
+    expect(p.entrees).toEqual([{ lat: 44.84, lon: -0.58, ref: 'node/1', hauteur: 1.8, sensUnique: true }]);
     expect(p.sorties).toEqual([{ lat: 44.84, lon: -0.58, ref: 'node/2', hauteur: 1.7 }]);
+  });
+
+  it('« sens unique » : seulement une entrée sûre, et si une sortie a une hauteur', () => {
+    const p = repartirEntrees(parking([point('node/1', 'entree'), point('node/2', 'inconnu'), point('node/3', 'doute'), point('node/4', 'sortie', 1.8)]));
+    expect(p.entrees.map((e) => !!e.sensUnique)).toEqual([true, false, false]);
+    expect(repartirEntrees(parking([point('node/1', 'entree'), point('node/4', 'sortie')])).entrees[0]).not.toHaveProperty('sensUnique');
   });
 
   it('garde un sens douteux comme entrée à vérifier', () => {

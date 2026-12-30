@@ -86,6 +86,11 @@ export interface Entree {
    * sorties (gardées par prudence). Affichée « Entrée à vérifier (peut-être une sortie) ».
    */
   aVerifier?: boolean;
+  /**
+   * Voie à sens unique vers l'intérieur : on ne ressort pas par là. Publié seulement si une sortie du parking a
+   * une hauteur. Absent : on pourrait peut-être ressortir par cette entrée (double sens, sens inconnu ou douteux).
+   */
+  sensUnique?: true;
 }
 
 /**

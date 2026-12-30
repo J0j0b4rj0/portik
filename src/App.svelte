@@ -28,10 +28,10 @@
   import { marquerVu, nouveautesAuDemarrage } from './lib/nouveautes.ts';
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
   import { aBordeaux, carreauxDeVue, carreauxDuLieu, carreauxSuivis, endroitCharge, idCarreau, lireDepart, parkingsAutour, ZOOM_CARREAUX, type Depart, type Vue } from './lib/carreaux.ts';
-  import { chargerIndexFrance, demanderCarreaux, france } from './lib/france.svelte.ts';
+  import { chargerIndexFrance, demanderCarreaux, france, garderCarreaux } from './lib/france.svelte.ts';
   import type { Point } from './lib/geo.ts';
   import type { Commune } from './lib/communes.ts';
-  import { chargerVilles } from './lib/villes.svelte.ts';
+  import { chargerVilles, villes } from './lib/villes.svelte.ts';
   import { autourDuLieu, lieuQuitte, nomDuLieu, type Lieu } from './lib/lieu.ts';
   import { changerLieu, chargerLieu, lieu, lieuDeCommune } from './lib/lieu.svelte.ts';
   import { ecrireReglage, lireReglage } from './lib/stockage.ts';
@@ -217,6 +217,15 @@
     if (!france.index) return;
     const ids = [...new Set([...(lieu.actuel ? carreauxDuLieu(france.index, lieu.actuel) : []), ...(vueCarte ? carreauxDeVue(france.index, vueCarte) : []), ...suivis])];
     untrack(() => demanderCarreaux(ids));
+  });
+
+  /** Villes enregistrées (étoile, sauvegarde importée) : leurs parkings restent sur le téléphone, pour servir hors ligne */
+  $effect(() => {
+    void essai;
+    const { index } = france;
+    if (!index || !villes.liste.length) return;
+    const ids = [...new Set(villes.liste.flatMap((v) => carreauxDuLieu(index, v)))];
+    untrack(() => garderCarreaux(ids));
   });
 
   let minuterieVue: ReturnType<typeof setTimeout> | undefined;

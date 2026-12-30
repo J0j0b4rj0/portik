@@ -3,9 +3,11 @@
   import EnTeteEcran from './EnTeteEcran.svelte';
   import EtoileVille from './EtoileVille.svelte';
   import type { Lieu } from '../lib/lieu.ts';
+  import { carreauxDuLieu } from '../lib/carreaux.ts';
+  import { france } from '../lib/france.svelte.ts';
   import { naviguer } from '../lib/route.svelte.ts';
   import { lieuDeVille, type Ville } from '../lib/villes.ts';
-  import { villes } from '../lib/villes.svelte.ts';
+  import { estEnregistree, villes } from '../lib/villes.svelte.ts';
 
   let { onville }: { onville: (l: Lieu) => void } = $props();
 
@@ -15,18 +17,20 @@
     const nouvelles = villes.liste.filter((v) => !vues.some((x) => x.id === v.id));
     if (nouvelles.length) vues = [...vues, ...nouvelles];
   });
+  /** Parkings autour de la ville présents sur le téléphone, dans leur version actuelle */
+  const horsLigne = (v: Ville) => !!france.index && carreauxDuLieu(france.index, v).every((id) => france.gardes.has(id));
   const liste = $derived([...vues].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')));
 </script>
 
 <div class="ecran">
   <div class="ecran-contenu">
     <EnTeteEcran titre="Mes villes" parent="parametres" />
-    <p class="aide intro">Villes que tu as étoilées, à retrouver dans le menu en haut de la carte. Elles restent sur ce téléphone.</p>
+    <p class="aide intro">Villes que tu as étoilées, à retrouver dans le menu en haut de la carte. Leurs parkings sont gardés sur ce téléphone, pour servir sans connexion. Le fond de carte, lui, se limite aux endroits déjà vus.</p>
     {#if liste.length}
       <ul>
         {#each liste as v (v.id)}
           <li>
-            <button class="ville" onclick={() => onville(lieuDeVille(v))}><strong>{v.nom}</strong><span>{v.detail}</span></button>
+            <button class="ville" onclick={() => onville(lieuDeVille(v))}><strong>{v.nom}</strong><span>{v.detail}{estEnregistree(v) ? (horsLigne(v) ? ' · ✓ sans connexion' : ' · parkings pas encore téléchargés') : ''}</span></button>
             <EtoileVille lieu={lieuDeVille(v)} />
           </li>
         {/each}

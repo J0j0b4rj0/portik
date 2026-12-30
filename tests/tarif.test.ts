@@ -218,6 +218,13 @@ describe('moins cher parmi les parkings visibles', () => {
     expect(peutEtreMoinsCher({}, gratuit, null)).toBe(true);
   });
 
+  it('arrêt minute ou moins d’une heure : jamais le moins cher', () => {
+    const gratuit = resumeTarif({ tarifs: [], gratuit: true });
+    expect(peutEtreMoinsCher({ nom: 'Gare Saint Jean Arret Minute P1 Nord' }, gratuit, true)).toBe(false);
+    expect(peutEtreMoinsCher({ nom: 'Parking', dureeMax: '30 minutes' }, gratuit, true)).toBe(false);
+    expect(peutEtreMoinsCher({ nom: 'Parking', dureeMax: '2 hours' }, gratuit, true)).toBe(true);
+  });
+
   it('accès réservé, fermé, réouverture à vérifier ou accès douteux : jamais le moins cher', () => {
     const prix = resumeTarif(genere([{ libelle: '1 h', prix: 1.5 }]));
     const r = (type: Restriction['type'], o: Partial<Restriction> = {}): Restriction => ({ type, source: 'bordeaux-metropole', texte: '', ...o });

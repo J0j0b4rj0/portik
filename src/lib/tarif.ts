@@ -2,6 +2,7 @@
 // tarif d'une heure pour la bulle de la carte et la liste, et recherche du moins cher à l'écran.
 import type { Parking, Tarif, TarifsAVerifier } from './model.ts';
 import { aujourdhuiLocal, exclusDuMoinsCher } from './restriction.ts';
+import { dureeLimitee } from './duree.ts';
 import { formatEuros, LIBELLES_SOURCE } from './format.ts';
 
 /** Durée d'un libellé de tarif en minutes (« 15 min », « 2 h ») ; null pour « Nuit » ou un libellé inconnu */
@@ -186,16 +187,16 @@ export const MAX_MOINS_CHERS = 3;
 
 /**
  * Peut être mis en valeur comme le moins cher : tarif 1 h connu et sûr, accès libre (ni réservé, ni
- * fermé, ni à vérifier : src/lib/restriction.ts), et le véhicule y passe (vert ou orange). Sans
+ * fermé, ni à vérifier : src/lib/restriction.ts), ni arrêt minute ni moins d'une heure (src/lib/duree.ts), et le véhicule y passe (vert ou orange). Sans
  * véhicule choisi, tous les parkings.
  */
 export function peutEtreMoinsCher(
-  p: Pick<Parking, 'clientele' | 'restriction' | 'accesAVerifier' | 'accesNonPrecise'>,
+  p: Pick<Parking, 'clientele' | 'restriction' | 'accesAVerifier' | 'accesNonPrecise'> & Partial<Pick<Parking, 'nom' | 'dureeMax'>>,
   resume: ResumeTarif | null,
   passe: boolean | null,
   aujourdhui: string = aujourdhuiLocal(),
 ): boolean {
-  return resume != null && !exclusDuMoinsCher(p, aujourdhui) && passe !== false;
+  return resume != null && !exclusDuMoinsCher(p, aujourdhui) && !dureeLimitee({ nom: p.nom ?? '', dureeMax: p.dureeMax })?.courte && passe !== false;
 }
 
 /**
@@ -239,7 +240,7 @@ export interface ElementTriPrix {
    */
   statut: 'vert' | 'orange' | 'rouge' | 'gris' | 'autocars';
   margeMm: number | null;
-  /** 0 accès libre, 1 accès limité ou à vérifier, 2 fermé, 3 accès non précisé (rangAcces) ; absent : libre */
+  /** 0 accès libre, 1 accès limité ou à vérifier, ou durée courte, 2 fermé, 3 accès non précisé (rangAcces) ; absent : libre */
   acces?: 0 | 1 | 2 | 3;
 }
 
@@ -250,7 +251,7 @@ const groupePassage = (s: ElementTriPrix['statut']) => (s === 'vert' || s === 'o
  * Tri « moins cher (1 h) » : par groupe (où je passe, hauteur inconnue, trop bas, réservés aux autocars où
  * le véhicule passe en hauteur), puis dans chaque
  * groupe par prix d'une heure, tarifs inconnus ou douteux en fin de groupe, puis les parkings à accès
- * limité (abonnés, résidents, clientèle, sur réservation, à vérifier) par prix, puis les fermés, puis les
+ * limité (abonnés, résidents, clientèle, sur réservation, à vérifier) ou à durée courte par prix, puis les fermés, puis les
  * parkings à l'accès non précisé (peut-être privés) ; à prix
  * égal, la plus grande marge de hauteur, puis le nom. Les favoris sont remis en tête par la liste.
  */

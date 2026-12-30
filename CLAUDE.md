@@ -65,6 +65,14 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   ramenée à orange au mieux que si une autre entrée du même parking a une hauteur connue plus basse que le
   parking. Un parking sans hauteur reste gris, sauf si le véhicule dépasse toutes ses entrées, toutes connues
   (rouge). Marge de 0 à 2 cm : orange « Très risqué ».
+- **Hauteur connue à l'entrée seulement** (`interieurInconnu`, `src/lib/acces.ts`) : « 1,90 m à l'entrée, intérieur
+  inconnu », orange au mieux, jamais vert, même avec une grande marge (« Ça passe peut-être ») ; rouge si le véhicule
+  dépasse toutes les entrées, toutes connues ; gris si une autre entrée est sans hauteur (« trop bas par l'entrée
+  connue »). Entrée peut-être une sortie : traitée pareil, avec « (à vérifier) ».
+- **Pouvoir ressortir** (`avecSorties`, même fichier) : toutes les sorties connues et trop basses, rouge « tu ne pourrais
+  pas ressortir » et la hauteur de la sortie en gros ; une autre sortie possible ou un doute, orange au mieux avec
+  l'avertissement. Une entrée compte comme sortie possible sauf si elle est à sens unique (`sensUnique`, publié à la
+  génération seulement quand une sortie a une hauteur). Vaut aussi quand la hauteur du parking est connue.
 - **La correction de l'utilisateur passe avant tout**, parking et entrées ; la fiche rappelle la hauteur
   OpenStreetMap de l'entrée qu'elle remplace.
 - Hauteurs d'entrée et de sortie : écrire « 1,80 m selon OpenStreetMap », jamais « affiché » (rien ne garantit
@@ -168,10 +176,11 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
 - **Villes enregistrées** (`src/lib/villes.ts`, `tests/villes.test.ts`) : étoile dans le menu, la Liste et Paramètres › Mes
   villes ; dans la sauvegarde. Importer une sauvegarde d'avant les villes n'efface jamais celles du téléphone, même en
   remplaçant tout. Menu du haut court : 3 véhicules et 3 villes au plus, dont toujours ceux choisis ; il tient sans
-  défiler sur 360 × 700.
+  défiler sur 360 × 700. Leurs carreaux (30 km autour) sont gardés hors ligne (`garderCarreaux`, `src/lib/france.svelte.ts`),
+  redemandés à chaque ouverture ; Paramètres › Mes villes dit s'ils sont là.
 - **Durée courte** (`src/lib/duree.ts`, `tests/duree.test.ts`) : arrêt minute (`load-unload`, ou nom explicite, sauf « longue
   durée ») ou moins d'une heure : étiquette dans la Liste, encadré dans la fiche, et dans « ça passe d'abord » en bas de son
-  groupe, avant les réservés et les fermés. Nombre sans unité dans OSM (« 48 ») : « durée limitée », on ne devine pas.
+  groupe, avant les réservés et les fermés ; jamais le moins cher. Nombre sans unité dans OSM (« 48 ») : « durée limitée », on ne devine pas.
 - **Noms du fond de carte** (`src/lib/nomsCarte.ts`) : en français s'ils existent, sinon le nom local, jamais l'anglais.
 - **Étiquettes des entrées** (`Carte.svelte`) : jamais sous un point d'entrée, le sien ou celui d'une voisine ; sur une
   ligne si possible, pour ne pas passer sous la fiche.

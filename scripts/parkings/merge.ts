@@ -131,9 +131,11 @@ export function repartirEntrees(p: Parking): Parking {
   const autres = points.filter((e) => e.sens !== 'sortie');
   const { sorties: _anciennes, ...reste } = p;
   if (!autres.length) return { ...reste, entrees: sorties.map((e) => ({ ...publiee(e), aVerifier: true })) };
+  // Pour savoir si l'on peut ressortir (src/lib/acces.ts) : inutile si aucune sortie n'a de hauteur
+  const sortieConnue = sorties.some((e) => e.hauteur != null);
   return {
     ...reste,
-    entrees: autres.map((e) => (e.sens === 'doute' ? { ...publiee(e), aVerifier: true } : publiee(e))),
+    entrees: autres.map((e) => (e.sens === 'doute' ? { ...publiee(e), aVerifier: true } : e.sens === 'entree' && sortieConnue ? { ...publiee(e), sensUnique: true } : publiee(e))),
     ...(sorties.length ? { sorties: sorties.map(publiee) } : {}),
   };
 }

@@ -3,7 +3,7 @@
   // avec ce qu'il faut savoir des entrées et des sorties.
   import type { Parking } from '../lib/model.ts';
   import { formatMarge, passePeutEtre, tresRisque } from '../lib/compatibilite.ts';
-  import { phrasePartielle, type VerdictAcces } from '../lib/acces.ts';
+  import { phraseEntreeTropBasse, phraseInterieurInconnu, phrasePrudence, phraseRessortir, type VerdictAcces } from '../lib/acces.ts';
   import { choisirEntree } from '../lib/entree.svelte.ts';
   import { formatHauteur } from '../lib/hauteur.ts';
   import { naviguer } from '../lib/route.svelte.ts';
@@ -34,7 +34,7 @@
     <span>
       <strong>{PHRASE_PASSE_MAIS_AUTOCARS}</strong>
       <span class="detail">
-        {#if passePeutEtre(v)}{phrasePartielle(v)}{:else if v.margeMm != null}marge de {formatMarge(v.margeMm)}{:else}pas de limite de hauteur{/if}
+        {#if passePeutEtre(v)}{phrasePrudence(v)}{:else if v.margeMm != null}marge de {formatMarge(v.margeMm)}{:else}pas de limite de hauteur{/if}
       </span>
       <span class="vehicule">{vehiculeNom} · {formatMetres(vehiculeMm)}</span>
     </span>
@@ -53,27 +53,29 @@
         <span class="detail">marge de {formatMarge(v.margeMm!)} d’après la hauteur du parking</span>
       {:else if passePeutEtre(v)}
         <strong>Ça passe peut-être</strong>
-        <span class="detail">{phrasePartielle(v)}</span>
+        <span class="detail">{phrasePrudence(v)}</span>
       {:else if tresRisque(v)}
         <strong>Très risqué</strong>
+        {#if v.interieurInconnu}<span class="detail">{phraseInterieurInconnu(v)}</span>{/if}
         <span class="detail">marge de {formatMarge(v.margeMm!)}, vérifie la hauteur réelle de ta voiture</span>
       {:else if v.statut === 'orange'}
-        <strong>Ça passe de justesse</strong>
+        <strong>{v.interieurInconnu ? 'De justesse à l’entrée' : 'Ça passe de justesse'}</strong>
+        {#if v.interieurInconnu}<span class="detail">{phraseInterieurInconnu(v)}</span>{/if}
         <span class="detail">marge de {formatMarge(v.margeMm!)} seulement : roule doucement à l’entrée</span>
       {:else if v.statut === 'rouge'}
         <!-- « par cette entrée » seulement si une autre entrée passe : sinon, ce serait laisser espérer -->
         <strong>Ça ne passe pas{v.alternative ? ' par cette entrée' : ''}</strong>
-        <span class="detail">il manque {formatMarge(v.margeMm!)}</span>
+        <span class="detail">{v.ressortir === 'impossible' ? phraseRessortir(v) : `il manque ${formatMarge(v.margeMm!)}`}</span>
       {:else}
         <strong>Hauteur limite inconnue</strong>
-        <span class="detail">vérifie le panneau à l’entrée du parking</span>
+        <span class="detail">{v.entreeConnueTropBasse != null ? `${phraseEntreeTropBasse(v.entreeConnueTropBasse)} : ` : ''}vérifie le panneau à l’entrée du parking</span>
       {/if}
       <span class="vehicule">{vehiculeNom} · {formatMetres(vehiculeMm)}</span>
     </span>
   </div>
   {#if v.alternative}
     <button class="alternative" onclick={() => choisirEntree(parking.id, v.alternative!.destination.libelle)}>
-      Par <strong>{v.alternative.destination.libelle}</strong>, ça passe : prendre cette entrée
+      Par <strong>{v.alternative.destination.libelle}</strong>, ça passe{v.alternative.interieurInconnu || v.alternative.ressortir ? ' peut-être' : ''} : prendre cette entrée
     </button>
   {/if}
   {#if v.zoneHaute}

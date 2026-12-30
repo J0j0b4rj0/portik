@@ -12,7 +12,7 @@
   import PropositionsVilles from './PropositionsVilles.svelte';
   import { comparerMoinsCher, resumeTarif, type ElementTriPrix, type ResumeTarif } from '../lib/tarif.ts';
   import { formatMarge, passePeutEtre, tresRisque } from '../lib/compatibilite.ts';
-  import { evaluerAcces, hauteurAffichee, type VerdictAcces } from '../lib/acces.ts';
+  import { evaluerAcces, hauteurAffichee, phraseEntreeTropBasse, phraseInterieurInconnu, phraseRessortir, type VerdictAcces } from '../lib/acces.ts';
   import { COULEURS_PASTILLE } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import IconeQuestion from './IconeQuestion.svelte';
@@ -110,6 +110,8 @@
     let l = resultatFiltre.affiches;
     /** Accès non précisé (peut-être privé) : après les autres parkings à hauteur inconnue */
     const nonPrecis = (p: Parking) => (p.accesNonPrecise && !restrictionAffichee(p, jour) ? 1 : 0);
+    /** Hauteur du parking inconnue : après les autres, ceux dont l'entrée est connue d'abord */
+    const sansHauteur = (p: Parking) => -1 - nonPrecis(p) + (verdicts.get(p.id)!.limiteMm ?? 0) / 1e5;
     if (tri === 'passe' || tri === 'proches') {
       const element = (p: Parking): ElementTri => {
         const v = verdicts.get(p.id)!;
@@ -122,12 +124,12 @@
       // Moins cher (1 h) : où je passe, hauteur inconnue, trop bas ; chaque groupe par prix
       const element = (p: Parking): ElementTriPrix => {
         const v = verdicts.get(p.id)!;
-        return { nom: p.nom, tarif: tarifs.get(p.id) ?? null, statut: apparence(p, v.statut, jour), margeMm: v.margeMm, acces: rangAcces(p, jour) };
+        return { nom: p.nom, tarif: tarifs.get(p.id) ?? null, statut: apparence(p, v.statut, jour), margeMm: v.margeMm, acces: rangAcces(p, jour) || (dureeLimitee(p)?.courte ? 1 : 0) };
       };
       l = [...l].sort((a, b) => comparerMoinsCher(element(a), element(b)));
     } else if (tri === 'libres') l = [...l].sort((a, b) => (etats[b.id]?.libres ?? -1) - (etats[a.id]?.libres ?? -1));
     else if (tri === 'hauteur')
-      l = [...l].sort((a, b) => (hauteurReference(b.hauteur) ?? (-1 - nonPrecis(b))) - (hauteurReference(a.hauteur) ?? (-1 - nonPrecis(a))));
+      l = [...l].sort((a, b) => (hauteurReference(b.hauteur) ?? sansHauteur(b)) - (hauteurReference(a.hauteur) ?? sansHauteur(a)));
     // Les favoris en tête, dans l'ordre du tri choisi
     return favorisEnTete(l, favoris);
   });
@@ -228,13 +230,17 @@
             {:else if avecVehicule && v.statut !== 'gris'}
               <div class="verdict {v.statut}">
                 {#if v.statut === 'vert'}✓ ça passe{v.margeMm != null ? ` · marge ${formatMarge(v.margeMm)}` : ''}
+                {:else if v.ressortir === 'impossible'}✕ {phraseRessortir(v)}
+                {:else if v.interieurInconnu && v.statut === 'orange'}! {passePeutEtre(v) ? 'passe peut-être' : tresRisque(v) ? 'très risqué' : 'de justesse'} · {phraseInterieurInconnu(v)}
+                {:else if passePeutEtre(v) && !v.partielle}! passe peut-être
                 {:else if passePeutEtre(v)}! passe peut-être · hauteur à vérifier
                 {:else if v.statut === 'orange'}! {tresRisque(v) ? 'très risqué' : 'de justesse'} · marge {formatMarge(v.margeMm!)}
-                {:else}✕ trop bas · il manque {formatMarge(v.margeMm!)}{v.zoneHaute ? ' (zone haute possible)' : ''}{/if}{#if v.selonEntree}
+                {:else}✕ trop bas · il manque {formatMarge(v.margeMm!)}{v.zoneHaute ? ' (zone haute possible)' : ''}{/if}{#if v.ressortir === 'doute'}
+                  · sortie trop basse{/if}{#if v.selonEntree}
                   · selon l’entrée{/if}
               </div>
             {:else if avecVehicule}
-              <div class="verdict gris">hauteur inconnue : vérifie le panneau</div>
+              <div class="verdict gris">{v.entreeConnueTropBasse != null ? phraseEntreeTropBasse(v.entreeConnueTropBasse) : 'hauteur inconnue : vérifie le panneau'}</div>
             {/if}
             <div class="details">
               {#if a}

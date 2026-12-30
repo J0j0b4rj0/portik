@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { evaluerAcces, hauteurAffichee, hauteurFiche } from '../src/lib/acces.ts';
-import { tresRisque, evaluer } from '../src/lib/compatibilite.ts';
+import { evaluerAcces, hauteurAffichee, hauteurFiche, phraseInterieurInconnu, phrasePrudence, phraseRessortir } from '../src/lib/acces.ts';
+import { passePeutEtre, tresRisque, evaluer } from '../src/lib/compatibilite.ts';
 import { appliquerCorrections } from '../src/lib/corrections.ts';
 import type { Entree, Hauteur, Parking } from '../src/lib/model.ts';
 
@@ -96,12 +96,16 @@ describe('evaluerAcces : entrée sans hauteur connue', () => {
 describe('evaluerAcces : hauteur du parking inconnue (Bourse-Jaurès)', () => {
   const bourse = parking(null, [entree('Bourse-Jaurès', 2.65)]);
 
-  it('reste gris, avec l’explication', () => {
+  it('orange au mieux, jamais vert, même avec beaucoup de marge à l’entrée', () => {
     const v = evaluerAcces(bourse, TRAVELLER);
-    expect(v.statut).toBe('gris');
-    expect(v.limiteMm).toBeNull();
+    expect(v.statut).toBe('orange');
+    expect(passePeutEtre(v)).toBe(true);
+    expect(phrasePrudence(v)).toBe('2,65 m à l’entrée, intérieur inconnu');
+    expect(hauteurAffichee(bourse, v)).toBe('2,65 m');
+    expect(evaluerAcces(bourse, 1000).statut).toBe('orange');
+    // Sans véhicule : la hauteur de l'entrée, sans couleur
+    expect(evaluerAcces(bourse, null)).toMatchObject({ statut: 'gris', limiteMm: 2650 });
     expect(v.notes).toEqual([]);
-    // En gros, la hauteur de l'entrée, mais le verdict reste gris
     expect(hauteurFiche(bourse, v)).toEqual({
       valeur: '2,65 m à l’entrée',
       inconnue: false,
@@ -127,15 +131,37 @@ describe('evaluerAcces : hauteur du parking inconnue (Bourse-Jaurès)', () => {
     const v3 = evaluerAcces(deux, 2200, 'Sud');
     expect(hauteurAffichee(deux, v3)).toBe('1,80 m');
     expect(hauteurFiche(deux, v3).valeur).toBe('1,80 m à l’entrée');
-    // Plus bas que l'entrée : le verdict reste « inconnu »
-    expect(evaluerAcces(p2, 1500).statut).toBe('gris');
+    expect(evaluerAcces(p2, 1500).statut).toBe('orange');
     expect(hauteurFiche(p2, evaluerAcces(p2, 1500)).valeur).toBe('1,80 m à l’entrée');
   });
 
   it('rouge si le véhicule dépasse toutes les entrées, toutes connues', () => {
     expect(evaluerAcces(bourse, 2700).statut).toBe('rouge');
     const deux = parking(null, [entree('A', 2.65), entree('B', null)]);
-    expect(evaluerAcces(deux, 2700).statut).toBe('gris');
+    // Une autre entrée sans hauteur : pas de rouge, mais on dit ce qu'on sait
+    expect(evaluerAcces(deux, 2700)).toMatchObject({ statut: 'gris', entreeConnueTropBasse: 2650 });
+    expect(evaluerAcces(parking(null, [entree('B', null)]), 2700).entreeConnueTropBasse).toBeNull();
+  });
+
+  it('Montaigne et Francheville (Périgueux), 1,90 m à l’entrée : très risqué pour le Traveller', () => {
+    const montaigne = evaluerAcces(parking(null, [entree('', 1.9)]), TRAVELLER);
+    expect(montaigne).toMatchObject({ statut: 'orange', margeMm: 10 });
+    expect(tresRisque(montaigne)).toBe(true);
+    expect(phraseInterieurInconnu(montaigne)).toBe('1,90 m à l’entrée, intérieur inconnu');
+    const francheville = evaluerAcces(parking(null, [entree('', 1.9, { aVerifier: true })]), TRAVELLER);
+    expect(phraseInterieurInconnu(francheville)).toBe('1,90 m à l’entrée (à vérifier), intérieur inconnu');
+    expect(francheville.notes.map((n) => n.texte)).toEqual(['Entrée à vérifier (peut-être une sortie)']);
+  });
+
+  it('retient l’entrée la plus large avant une entrée de justesse', () => {
+    expect(evaluerAcces(parking(null, [entree('Basse', 1.9), entree('Haute', 3.5)]), TRAVELLER).entree!.destination.libelle).toBe('Haute');
+  });
+
+  it('une correction de l’utilisateur l’emporte : vert possible', () => {
+    const corrige = appliquerCorrections([bourse], [{ id: 'bm:1', nom: 'B', hauteurMm: 2100, modifieLe: '2026-12-30' }]).visibles[0];
+    const v = evaluerAcces(corrige, TRAVELLER);
+    expect(v.statut).toBe('vert');
+    expect(v.interieurInconnu).toBeUndefined();
   });
 });
 
@@ -167,6 +193,8 @@ describe('evaluerAcces : sorties', () => {
   // Sortie à plus de 20 m au nord-ouest du marqueur
   const sortie = (hauteur: number): Entree => ({ lat: 44.8403, lon: -0.5804, hauteur, ref: 'node/s' });
 
+  const seule = (nom: string, h: number | null) => entree(nom, h, { sensUnique: true });
+
   it('signale une sortie plus basse que le parking', () => {
     const v = evaluerAcces(parking(hauteur(2.2), [], { sorties: [sortie(2)] }), TRAVELLER);
     expect(v.statut).toBe('vert');
@@ -176,6 +204,55 @@ describe('evaluerAcces : sorties', () => {
   it('plus fermement si le véhicule la dépasse', () => {
     const v = evaluerAcces(parking(hauteur(2.2), [], { sorties: [sortie(1.8)] }), TRAVELLER);
     expect(v.notes[0].texte).toBe('Sortie nord-ouest : 1,80 m selon OpenStreetMap, moins que ta voiture (1,89 m). Il faut aussi pouvoir ressortir.');
+  });
+
+  // Près de Lyon (way/1593038881) : entrées à sens unique de 3,80 et 1,80 m, seule sortie à 1,80 m
+  const lyon = parking(null, [seule('Haute', 3.8), seule('Basse', 1.8)], { sorties: [sortie(1.8)] });
+
+  it('toutes les sorties connues et trop basses : rouge, on ne pourrait pas ressortir', () => {
+    const v = evaluerAcces(lyon, TRAVELLER);
+    expect(v).toMatchObject({ statut: 'rouge', limiteMm: 1800, margeMm: -90, ressortir: 'impossible', alternative: null });
+    expect(phraseRessortir(v)).toBe('tu ne pourrais pas ressortir : 1,80 m à la sortie, il manque 9 cm');
+    expect(v.notes.map((n) => n.texte)).toEqual(['Sortie nord-ouest : 1,80 m selon OpenStreetMap, moins que ta voiture (1,89 m).']);
+    expect(hauteurAffichee(lyon, v)).toBe('1,80 m');
+    expect(hauteurFiche(lyon, v)).toEqual({
+      valeur: '1,80 m à la sortie',
+      inconnue: false,
+      detail: ['Parking : non renseignée', 'Entrée Haute : 3,80 m selon OpenStreetMap', 'Sortie : 1,80 m selon OpenStreetMap'],
+    });
+    // La sortie est la vraie limite : la marge aussi
+    expect(evaluerAcces(lyon, 1750)).toMatchObject({ statut: 'orange', limiteMm: 1800, margeMm: 50 });
+    expect(evaluerAcces(lyon, null)).toMatchObject({ statut: 'gris', limiteMm: 1800 });
+  });
+
+  it('même règle si la hauteur du parking est connue, sauf correction de l’utilisateur', () => {
+    const p = parking(hauteur(2.2), [seule('E', 2.2)], { sorties: [sortie(1.8)] });
+    expect(evaluerAcces(p, TRAVELLER)).toMatchObject({ statut: 'rouge', ressortir: 'impossible' });
+    const corrige = appliquerCorrections([p], [{ id: 'bm:1', nom: 'P', hauteurMm: 2200, modifieLe: '2026-12-30' }]).visibles[0];
+    expect(evaluerAcces(corrige, TRAVELLER).statut).toBe('vert');
+  });
+
+  it('une autre sortie possible ou un doute : orange, avec l’avertissement', () => {
+    const cas: [string, Entree[], Entree[]][] = [
+      ['autre sortie assez haute', [seule('E', 2.2)], [sortie(1.8), sortie(2.2)]],
+      ['autre sortie sans hauteur', [seule('E', 2.2)], [sortie(1.8), { ...sortie(0), hauteur: null }]],
+      // Saint-Brieuc (way/78118091) : une « entrée à vérifier » est peut-être une sortie
+      ['entrée à vérifier', [seule('E', 1.85), entree('AV', 1.9, { aVerifier: true })], [sortie(1.85)]],
+      ['entrée à double sens ou sens inconnu', [entree('E', 2.2)], [sortie(1.8)]],
+    ];
+    for (const [nom, entrees, sorties] of cas) {
+      const v = evaluerAcces(parking(null, entrees, { sorties }), TRAVELLER);
+      expect(v, nom).toMatchObject({ statut: 'orange', ressortir: 'doute' });
+      expect(v.notes.at(-1)!.texte, nom).toContain('Il faut aussi pouvoir ressortir.');
+    }
+    // Hauteur du parking connue : plus de vert, et la raison est dite
+    const v = evaluerAcces(parking(hauteur(2.2), [entree('E', 2.2)], { sorties: [sortie(1.8)] }), TRAVELLER);
+    expect(v.statut).toBe('orange');
+    expect(phrasePrudence(v)).toBe('une sortie est trop basse, tu ne pourrais peut-être pas ressortir');
+  });
+
+  it('entrée possible trop basse elle aussi : ce n’est pas une autre sortie', () => {
+    expect(evaluerAcces(parking(null, [seule('Haute', 2.2), entree('Basse', 1.8)], { sorties: [sortie(1.8)] }), TRAVELLER).statut).toBe('rouge');
   });
 
   it('ne dit rien d’une sortie aussi haute que le parking', () => {

@@ -1,6 +1,7 @@
 // Carreaux de la France chargés sur le téléphone : ceux qu'on regarde, et ceux des favoris et des corrections.
 import { preparerCarreau, type IndexFrance } from './carreaux.ts';
 import type { Parking } from './model.ts';
+import { fichierZone, ZONES } from './parkings.ts';
 
 const DOSSIER = './data/france';
 /** Carreaux gardés en mémoire au-delà de ceux qui servent : revenir sur ses pas est immédiat */
@@ -12,6 +13,8 @@ class France {
   carreaux = $state.raw<ReadonlyMap<string, Parking[]>>(new Map());
   /** Un carreau affiché n'a pas pu être chargé */
   echec = $state(false);
+  /** Carreaux des villes enregistrées, vérifiés présents sur le téléphone dans leur version actuelle */
+  gardes = $state.raw<ReadonlySet<string>>(new Set());
 }
 export const france = new France();
 
@@ -42,10 +45,13 @@ async function dejaVu(url: string): Promise<Response | null> {
   }
 }
 
+const urlCarreau = (id: string) => `${DOSSIER}/${id}.json`;
+/** L'empreinte dans l'adresse : un carreau gardé hors ligne n'est retéléchargé que s'il a changé */
+const urlVersion = (id: string, empreinte: string) => `${urlCarreau(id)}?v=${empreinte}`;
+
 async function charger(id: string, empreinte: string): Promise<void> {
-  const url = `${DOSSIER}/${id}.json`;
-  // L'empreinte dans l'adresse : un carreau gardé hors ligne n'est retéléchargé que s'il a changé
-  const reseau = await fetch(`${url}?v=${empreinte}`).catch(() => null);
+  const url = urlCarreau(id);
+  const reseau = await fetch(urlVersion(id, empreinte)).catch(() => null);
   const rep = reseau?.ok ? reseau : await dejaVu(url);
   if (!rep) throw new Error(`Carreau ${id} indisponible`);
   const { parkings } = (await rep.json()) as { parkings: Parking[] };
@@ -75,4 +81,40 @@ export async function demanderCarreaux(ids: string[]): Promise<void> {
   );
   // Une demande plus récente donnera son propre résultat
   if (utiles === ids) france.echec = resultats.some((r) => r.status === 'rejected');
+}
+
+/**
+ * Garde sur le téléphone les carreaux des villes enregistrées, sans les afficher : le service worker les met en
+ * cache (vite.config.ts). Redemandés à chaque ouverture : déjà gardés, ils ne sont pas retéléchargés, mais comptent
+ * comme vus récemment et ne laissent pas leur place ; changés depuis, la nouvelle version arrive.
+ */
+export async function garderCarreaux(ids: string[]): Promise<void> {
+  const { index } = france;
+  // En développement, pas de service worker : rien ne servirait hors ligne
+  if (!index || !import.meta.env.PROD || !('caches' in globalThis)) return;
+  const cache = await caches.open('portik-carreaux');
+  // Sans l'index, les carreaux gardés ne serviraient à rien ; Bordeaux a son propre fichier
+  const donnees = await caches.open('portik-donnees');
+  try {
+    for (const url of [`${DOSSIER}/index.json`, ...ZONES.map((z) => fichierZone(z.id))]) {
+      if (await donnees.match(url)) continue;
+      const rep = await fetch(url);
+      if (rep.ok && !(await donnees.match(url))) await donnees.put(url, rep);
+    }
+  } catch {
+    return;
+  }
+  for (const id of ids) {
+    const url = urlVersion(id, index.carreaux.find((c) => c.id === id)!.empreinte);
+    try {
+      const rep = await fetch(url);
+      if (!rep.ok) continue;
+      // Toute première ouverture : le service worker ne contrôle pas encore la page, il n'a rien gardé
+      if (!(await cache.match(url))) await cache.put(url, rep);
+      france.gardes = new Set([...france.gardes, id]);
+    } catch {
+      // Hors ligne ou plus de place : nouvel essai au retour du réseau ou à la prochaine ouverture
+      return;
+    }
+  }
 }

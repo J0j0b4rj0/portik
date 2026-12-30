@@ -21,10 +21,15 @@ n'apparaît que sur GitHub.
   « Saint ». La liste des villes se télécharge à la première recherche, puis marche sans connexion.
 - « Autour de moi », dans le même menu, et le tri « les plus proches ».
 - Villes enregistrées : touche l'étoile à côté d'une ville (menu du haut ou Liste) pour la retrouver dans ce menu. Toutes
-  sont dans Paramètres › Mes villes, et dans la sauvegarde. Le menu reste court : trois véhicules et trois villes au plus.
+  sont dans Paramètres › Mes villes, et dans la sauvegarde. Leurs parkings sont gardés sur le téléphone, pour servir sans
+  connexion (le fond de carte se limite aux endroits déjà vus). Le menu reste court : trois véhicules et trois villes au plus.
 - Arrêts minute et durées de moins d'une heure bien visibles : « ⏱️ 30 min max » dans la Liste, encadré dans la fiche.
 - Portik se rouvre sur la dernière zone vue (Bordeaux la première fois).
 - Noms de la carte en français quand ils existent (Belgique, Pays-Bas, « 9e Arrondissement »…), sinon le nom local.
+- Parkings dont la hauteur n'est connue qu'à l'entrée : « 1,90 m à l'entrée, intérieur inconnu », en orange au mieux, au
+  lieu de « hauteur inconnue ».
+- Sorties trop basses : « Tu ne pourrais pas ressortir », en rouge, si toutes les sorties sont connues et trop basses pour
+  ta voiture ; en orange avec un avertissement s'il y a peut-être une autre sortie.
 - Hors de Bordeaux, un parking couvert dont la seule hauteur connue dépasse 2 m peut être plus bas ailleurs à
   l'intérieur. Au-dessus de 1,80 m, ton véhicule y est en orange au mieux : « Ça passe peut-être », avec la hauteur
   connue, sans la marge. Ta correction reste prioritaire.
@@ -33,6 +38,7 @@ n'apparaît que sur GitHub.
 
 - Tri « ça passe d'abord » : les parkings réservés ou fermés, les arrêts minute et les durées de moins d'une heure passent
   en bas de leur groupe.
+- Un arrêt minute ou une durée de moins d'une heure n'est plus jamais « le moins cher ».
 - Durées maximales écrites en français (« max 2 h » au lieu de « max 2 hours »).
 
 ### Corrigé
@@ -54,6 +60,8 @@ n'apparaît que sur GitHub.
   Le déploiement échoue si la branche `donnees-france` existe mais ne peut pas être lue.
 - Pastilles de hauteur qui se gênent, à verdict égal : celle qui a le moins de voisines est placée d'abord. L'ordre ne
   dépend plus des parkings chargés ailleurs.
+- Entrées à sens unique publiées (`sensUnique`) quand une sortie du parking a une hauteur : pour savoir si l'on peut
+  ressortir ailleurs. Sans cette information, le doute l'emporte (orange, pas rouge).
 - Liste des 34 746 communes de métropole (étape 4c), INSEE et IGN, Licence Ouverte 2.0 : `npm run data:communes`, une
   fois par an.
 
