@@ -23,6 +23,7 @@
   import { RANG_APPARENCE } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee } from '../lib/acces.ts';
   import { destinationsDe } from '../lib/itineraire.ts';
+  import { nomsEnFrancais } from '../lib/nomsCarte.ts';
   import { ordrePlacement } from '../lib/placement.ts';
   import { formatHauteur } from '../lib/hauteur.ts';
   import { position } from '../lib/position.svelte.ts';
@@ -384,7 +385,6 @@
   onMount(() => {
     const c = new CarteML({
       container: conteneur,
-      style: STYLE,
       center: depart.centre,
       zoom: depart.zoom,
       attributionControl: false,
@@ -392,6 +392,7 @@
       dragRotate: false,
     });
     carte = c;
+    c.setStyle(STYLE, { transformStyle: (_, style) => nomsEnFrancais(style) });
     // Carte accessible au script des captures du README (scripts/captures.ts), en développement seulement :
     // absente du build de production
     if (import.meta.env.DEV) (window as unknown as { __carte?: CarteML }).__carte = c;
@@ -742,14 +743,37 @@
             'text-field': ['get', 'libelle'],
             'text-font': ['Noto Sans Bold'],
             'text-size': 11,
+            // Sur une ligne le plus souvent (« Entrée nord-est · 1,90 m ») : plus bas, il passerait sous la fiche
+            'text-max-width': 16,
             // Plusieurs positions essayées autour du point avant de masquer le libellé
             'text-variable-anchor': ['top', 'bottom', 'right', 'left', 'top-right', 'top-left', 'bottom-right', 'bottom-left'],
-            'text-radial-offset': 0.8,
+            // Assez loin pour que le point ne cache pas le texte, même sur deux lignes : rayon et contour du
+            // point (12 px pour l'entrée choisie, 8,5 px sinon), 3 px d'écart, et 3 px que MapLibre retire en haut et en bas
+            'text-radial-offset': ['case', choisie, 18 / 11, 14.5 / 11],
             'text-optional': true,
             // Le libellé de l'entrée choisie est placé en premier, il est donc toujours affiché
             'symbol-sort-key': ['case', choisie, 0, 1],
           },
           paint: { 'text-color': ['case', choisie, BLEU_ENTREE, '#1c2433'], 'text-halo-color': '#fff', 'text-halo-width': 1.6 },
+        },
+        'noms',
+      );
+      // Emprise invisible des points d'entrée, placée juste avant leurs libellés : celui d'une entrée évite le
+      // point de sa voisine. Carré un peu plus petit que le point, pour ne pas écarter son propre libellé.
+      c.addLayer(
+        {
+          id: 'entrees-emprise',
+          type: 'symbol',
+          source: 'entrees',
+          minzoom: ZOOM_ENTREES,
+          layout: {
+            'icon-image': 'parking-gris',
+            'icon-size': ['case', choisie, 20 / 30, 16 / 30],
+            'icon-padding': 0,
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': false,
+          },
+          paint: { 'icon-opacity': 0 },
         },
         'noms',
       );

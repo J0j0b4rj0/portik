@@ -10,8 +10,10 @@
     resultat: ResultatFiltre;
     /** Hauteur totale du véhicule actif (mm), null sans véhicule */
     vehiculeMm: number | null;
+    /** Vue de loin : les bulles comptent tous les parkings, le résultat seulement ceux déjà chargés */
+    sansNombres?: boolean;
   }
-  let { resultat, vehiculeMm }: Props = $props();
+  let { resultat, vehiculeMm, sansNombres = false }: Props = $props();
 
   /** Sans véhicule, le bouton propose d'en choisir un */
   function sansVehicule() {
@@ -30,10 +32,10 @@
       aria-pressed={resultat.actif}
       onclick={() => changerFiltre('seulementPasse', !filtre.seulementPasse)}
     >
-      <span class="coche" aria-hidden="true">{resultat.actif ? '✓' : ''}</span>Où je passe{#if resultat.actif}
+      <span class="coche" aria-hidden="true">{resultat.actif ? '✓' : ''}</span>Où je passe{#if resultat.actif && !sansNombres}
         <span class="nombre" aria-label="{resultat.nbPasse} parkings"> · {resultat.nbPasse}</span>{/if}
     </button>
-    {#if resultat.actif && resultat.nbInconnus > 0}
+    {#if resultat.actif && !sansNombres && resultat.nbInconnus > 0}
       <button
         class="inconnus"
         aria-pressed={filtre.afficherInconnus}

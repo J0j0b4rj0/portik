@@ -314,7 +314,7 @@
   {/if}
 
   {#if vue === 'carte' && garage.charge}
-    <FiltreCarte resultat={resultatFiltre} {vehiculeMm} />
+    <FiltreCarte resultat={resultatFiltre} {vehiculeMm} sansNombres={deLoin} />
   {/if}
 
   {#if vue === 'liste'}
@@ -368,7 +368,7 @@
 
   {#if vue === 'carte' && !choisi && !parkingsChoix.length && (deLoin || france.echec)}
     <p class="legende" role="status">
-      {deLoin ? 'Zoome pour voir les hauteurs' : 'Certains parkings ne sont pas chargés : vérifie ta connexion'}
+      {deLoin ? 'Tous les parkings · zoome pour voir les hauteurs' : 'Certains parkings ne sont pas chargés : vérifie ta connexion'}
     </p>
   {:else if vue === 'carte' && vehiculeMm != null && !choisi && !parkingsChoix.length}
     <ul class="legende" aria-label="Légende">

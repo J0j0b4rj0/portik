@@ -152,9 +152,13 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   mais « 2,90 m connus, peut-être moins dans une partie du parking » (`phrasePartielle`), puis « Vérifie le panneau » ;
   à moins de 10 cm de la hauteur connue ou sans véhicule, l'avertissement complet (`NOTE_PARTIELLE`). Même verdict partout ; une correction de l'utilisateur l'efface.
 - **Carreaux de France** (`src/lib/carreaux.ts`, `src/lib/france.svelte.ts`) : chargés à partir du zoom 8, avec ceux des
-  favoris et des corrections, toujours chargés ; de plus loin, bulles neutres (jamais une couleur de verdict). Un
+  favoris et des corrections, toujours chargés ; de plus loin, bulles neutres (jamais une couleur de verdict) qui
+  comptent tous les parkings, donc sans les nombres de « Où je passe » ni des inconnus. Un
   favori ou une correction dont l'endroit n'est pas chargé n'est ni « disparu », ni rattaché, ni modifié. Hors de
   Bordeaux, la Liste et le compte de « Où je passe » portent sur 30 km autour du centre de la carte (300 au plus).
+- **Noms du fond de carte** (`src/lib/nomsCarte.ts`) : en français s'ils existent, sinon le nom local, jamais l'anglais.
+- **Étiquettes des entrées** (`Carte.svelte`) : jamais sous un point d'entrée, le sien ou celui d'une voisine ; sur une
+  ligne si possible, pour ne pas passer sous la fiche.
 - **Pastilles de hauteur qui se gênent** (`src/lib/placement.ts`, `tests/placement.test.ts`) : le verdict d'abord, puis
   celle qui a le moins de voisines, puis l'ordre des données ; jamais l'ordre interne de MapLibre, qui change avec les
   carreaux chargés.

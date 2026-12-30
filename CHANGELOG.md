@@ -17,9 +17,15 @@ n'apparaît que sur GitHub.
   nombre ; en zoomant, les hauteurs apparaissent. Les parkings des endroits déjà vus restent disponibles sans
   connexion. La Liste montre ceux qui entourent le centre de la carte.
 - Portik se rouvre sur la dernière zone vue (Bordeaux la première fois).
+- Noms de la carte en français quand ils existent (Belgique, Pays-Bas, « 9e Arrondissement »…), sinon le nom local.
 - Hors de Bordeaux, un parking couvert dont la seule hauteur connue dépasse 2 m peut être plus bas ailleurs à
   l'intérieur. Au-dessus de 1,80 m, ton véhicule y est en orange au mieux : « Ça passe peut-être », avec la hauteur
   connue, sans la marge. Ta correction reste prioritaire.
+
+### Corrigé
+
+- Le point d'une entrée ne cache plus un bout de son étiquette ni de celle d'une entrée voisine (on lisait
+  « 1 90 m » au lieu de « 1,90 m »).
 
 ### Technique
 
