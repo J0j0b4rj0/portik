@@ -4,6 +4,9 @@
   import { formatMetres, hauteurTotaleMm } from '../lib/vehicule.ts';
   import { naviguer } from '../lib/route.svelte.ts';
   import type { Lieu } from '../lib/lieu.ts';
+  import { idVille, lieuDeVille, premiers } from '../lib/villes.ts';
+  import { villes } from '../lib/villes.svelte.ts';
+  import EtoileVille from './EtoileVille.svelte';
 
   interface Props {
     /** Endroit affiché : ville choisie, « Bordeaux Métropole », « France » */
@@ -15,17 +18,26 @@
   }
   let { zone, ville = null, onmoi, onville }: Props = $props();
 
-  /** Au-delà, le menu ne montre que les premiers véhicules (et le choisi) : il doit rester court */
-  const MAX_VEHICULES = 4;
+  /** Au-delà, le menu ne montre que les premiers véhicules et villes (et les choisis) : il doit rester court */
+  const MAX_VEHICULES = 3;
+  const MAX_VILLES = 3;
 
   let ouvert = $state(false);
   const actif = $derived(vehiculeActif());
-  const montres = $derived.by(() => {
-    const l = garage.vehicules;
-    if (l.length <= MAX_VEHICULES) return l;
-    const premiers = l.slice(0, MAX_VEHICULES - 1);
-    return !actif || premiers.includes(actif) ? premiers : [...premiers.slice(0, -1), actif];
-  });
+  const montres = $derived(premiers(garage.vehicules, actif, MAX_VEHICULES));
+
+  /**
+   * Villes du menu : les enregistrées, et la ville choisie même sans étoile. Fixées à l'ouverture : une ville
+   * retirée reste là, étoile vide, tant que le menu est ouvert, de quoi se raviser.
+   */
+  let villesMenu = $state.raw<Lieu[]>([]);
+  function basculerMenu() {
+    ouvert = !ouvert;
+    if (!ouvert) return;
+    const toutes = villes.liste.map(lieuDeVille);
+    const choisie = ville && toutes.find((v) => idVille(v) === idVille(ville));
+    villesMenu = ville && !choisie ? [ville, ...toutes].slice(0, MAX_VILLES) : premiers(toutes, choisie, MAX_VILLES);
+  }
 
   async function choisir(id: string) {
     await choisirActif(id);
@@ -47,7 +59,7 @@
 
 <!-- data-bandeau-carte : la carte cadre le parking choisi sous ce bandeau -->
 <header class="barre" data-bandeau-carte>
-  <button class="vehicule" onclick={() => (ouvert = !ouvert)} aria-expanded={ouvert} aria-haspopup="true">
+  <button class="vehicule" onclick={basculerMenu} aria-expanded={ouvert} aria-haspopup="true">
     <img src="./icons/icon-192.png" alt="Portik" width="32" height="32" />
     <span class="textes">
       {#if actif}
@@ -86,12 +98,19 @@
       <div class="titre" role="presentation">Où</div>
       <button role="menuitem" onclick={() => fermerPuis(onmoi)}><span class="icone" aria-hidden="true">📍</span>Autour de moi</button>
       <button role="menuitem" onclick={() => aller('liste/chercher')}><span class="icone" aria-hidden="true">🔍</span>Chercher une ville…</button>
-      {#if ville}
-        <button role="menuitem" onclick={() => fermerPuis(() => onville(ville))}>
-          <span class="icone" aria-hidden="true">🏙️</span>
-          <span class="nom">{ville.nom}</span>
-          <span class="detail">{ville.detail}</span>
-        </button>
+      {#each villesMenu as v (idVille(v))}
+        {@const choisie = !!ville && idVille(v) === idVille(ville)}
+        <div class="ville" role="presentation">
+          <button role="menuitemradio" aria-checked={choisie} onclick={() => fermerPuis(() => onville(v))}>
+            <span class="coche" aria-hidden="true">{choisie ? '●' : '○'}</span>
+            <span class="nom">{v.nom}</span>
+            <span class="detail">{v.detail?.match(/\((.+)\)/)?.[1] ?? ''}</span>
+          </button>
+          <EtoileVille lieu={v} />
+        </div>
+      {/each}
+      {#if villes.liste.length > MAX_VILLES}
+        <button role="menuitem" class="lien" onclick={() => aller('parametres/villes')}>Toutes mes villes ({villes.liste.length})</button>
       {/if}
     </div>
   {/if}
@@ -169,7 +188,7 @@
     background: var(--fond);
     box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
   }
-  .selecteur button {
+  .selecteur button:not(:global(.etoile-ville)) {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -192,10 +211,17 @@
     font-weight: 700;
     color: var(--texte-doux);
   }
+  .ville {
+    display: flex;
+    align-items: center;
+  }
+  .selecteur .ville button {
+    min-width: 0;
+  }
   .liens {
     display: flex;
   }
-  .liens button {
+  .selecteur .liens button {
     width: auto;
     white-space: nowrap;
   }

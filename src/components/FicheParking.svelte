@@ -14,6 +14,7 @@
   import { evaluerAcces, hauteurFiche } from '../lib/acces.ts';
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
+  import { dureeLimitee } from '../lib/duree.ts';
   import { sourceDesTarifs } from '../lib/tarif.ts';
   import {
     CONSEIL_NON_PRECISE,
@@ -56,6 +57,7 @@
   const sourceTarifs = $derived(sourceDesTarifs(p));
   /** Qui peut entrer (abonnés, fermé…), d'après la date du jour */
   const restriction = $derived(restrictionAffichee(p));
+  const duree = $derived(dureeLimitee(p));
 </script>
 
 {#snippet blocRestriction(restriction: NonNullable<ReturnType<typeof restrictionAffichee>>)}
@@ -79,6 +81,17 @@
   <VerdictParking parking={p} {acces} {vehiculeMm} {vehiculeNom} />
 
   {#if restriction && !restrictionAvantVerdict(restriction)}{@render blocRestriction(restriction)}{/if}
+
+  {#if duree?.courte}
+    <!-- Arrêt minute ou moins d'une heure : à savoir avant d'y aller, même si l'on passe -->
+    <div class="bloc restriction" role="note">
+      <span class="icone" aria-hidden="true">⏱️</span>
+      <div>
+        <strong>{duree.minutes != null ? `${duree.texte} maximum` : 'Arrêt minute'}</strong>
+        <div class="detail">{duree.minutes != null ? 'Durée de stationnement limitée, selon OpenStreetMap' : 'Pour déposer ou prendre quelqu’un, pas pour se garer'}</div>
+      </div>
+    </div>
+  {/if}
 
   {#if !restriction && p.accesNonPrecise}
     <!-- Parking connu d'OpenStreetMap seul, sans rien qui dise qu'il est public -->
@@ -142,7 +155,7 @@
       {/if}
     </dd>
     <dt>Durée max</dt>
-    <dd>{p.dureeMax ?? 'non renseignée'}</dd>
+    <dd>{duree?.texte ?? (/^(no|none|unlimited|unrestricted)$/i.test(p.dureeMax ?? '') ? 'sans limite' : 'non renseignée')}</dd>
     {#if p.horaires}
       <dt>Horaires</dt>
       <!-- Traduits en français ; texte brut d'OpenStreetMap si le format est trop complexe -->

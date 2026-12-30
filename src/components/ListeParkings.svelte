@@ -7,6 +7,8 @@
   import { formatDistance } from '../lib/itineraire.ts';
   import type { Commune } from '../lib/communes.ts';
   import type { Lieu } from '../lib/lieu.ts';
+  import { dureeLimitee } from '../lib/duree.ts';
+  import EtoileVille from './EtoileVille.svelte';
   import PropositionsVilles from './PropositionsVilles.svelte';
   import { comparerMoinsCher, resumeTarif, type ElementTriPrix, type ResumeTarif } from '../lib/tarif.ts';
   import { formatMarge, passePeutEtre, tresRisque } from '../lib/compatibilite.ts';
@@ -111,7 +113,7 @@
     if (tri === 'passe' || tri === 'proches') {
       const element = (p: Parking): ElementTri => {
         const v = verdicts.get(p.id)!;
-        return { nom: p.nom, statut: apparence(p, v.statut, jour), margeMm: v.margeMm, acces: rangAcces({ ...p, accesAVerifier: undefined }, jour), distance: distances.get(p.id) ?? null };
+        return { nom: p.nom, statut: apparence(p, v.statut, jour), margeMm: v.margeMm, acces: rangAcces({ ...p, accesAVerifier: undefined }, jour), dureeCourte: dureeLimitee(p)?.courte, distance: distances.get(p.id) ?? null };
       };
       const elements = new Map(l.map((p) => [p, element(p)]));
       const comparer = tri === 'passe' ? comparerPassage : comparerProches;
@@ -174,7 +176,8 @@
     {#if lieu}
       <div class="lieu">
         <span>{lieu.type === 'moi' ? '📍' : '🏙️'} {lieu.type === 'moi' ? lieu.nom : `Autour de ${lieu.nom}`} · {rayon / 1000} km</span>
-        <button onclick={onquitterlieu} aria-label="Revenir aux parkings autour de la carte">✕</button>
+        {#if lieu.type === 'ville'}<EtoileVille {lieu} />{/if}
+        <button class="quitter" onclick={onquitterlieu} aria-label="Revenir aux parkings autour de la carte">✕</button>
       </div>
       {#if etatLieu === 'chargement'}<div class="compte" role="status">Chargement des parkings…</div>
       {:else if etatLieu === 'echec'}<div class="compte" role="status">Certains parkings ne sont pas chargés : vérifie ta connexion</div>{/if}
@@ -205,6 +208,7 @@
       {@const t = tarifs.get(p.id)}
       {@const v = verdicts.get(p.id)!}
       {@const a = restrictionAffichee(p, jour)}
+      {@const d = dureeLimitee(p)}
       <li>
         <button onclick={() => onselect(p.id)}>
           <!-- À droite : la hauteur, et le tarif d'une heure juste en dessous, comme sur la carte -->
@@ -243,13 +247,14 @@
                 <!-- Rien ne dit qu'il est public : peut-être privé -->
                 <span class="acces"><IconeQuestion taille={13} /> {ETIQUETTE_NON_PRECISE}</span>
               {/if}
+              {#if d?.courte}<span class="acces duree"><span aria-hidden="true">⏱️</span> {d.minutes != null ? `${d.texte} max` : d.texte}</span>{/if}
               {#if distances.has(p.id)}<span class="distance">{formatDistance(distances.get(p.id)!)}</span>{/if}
               <span>{LIBELLES_TYPE[p.type]}</span>
               <!-- « Fermé » du direct en doublon de l'étiquette « fermé » : la capacité à la place -->
               {#if e && !fermeDirectEnDoublon(a, e.etat)}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
               {#if !t && p.tarifsAVerifier}<span class="doux">tarif à vérifier</span>{/if}
 
-              {#if p.dureeMax}<span>max {p.dureeMax}</span>{/if}
+              {#if d && !d.courte}<span>{d.minutes != null ? `max ${d.texte}` : d.texte}</span>{/if}
             </div>
             <div class="source">
               {resumeSources(p.sources)} · {formatDate(dateDonnee(p))}
@@ -325,7 +330,11 @@
     font-size: 14px;
     font-weight: 600;
   }
-  .lieu button {
+  .lieu > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .quitter {
     flex: none;
     width: 44px;
     height: 40px;

@@ -3,6 +3,7 @@ import * as stockage from './stockage.ts';
 import { creerSauvegarde, importer, nomFichier, type Bilan, type Extension, type ModeImport, type Sauvegarde } from './sauvegarde.ts';
 import { chargerGarage } from './garage.svelte.ts';
 import { chargerFavoris, reconcilierFavoris } from './favoris.svelte.ts';
+import { chargerVilles } from './villes.svelte.ts';
 import { chargerCorrections, reconcilierCorrections } from './corrections.svelte.ts';
 import { VERSION } from './version.ts';
 import type { Empreinte } from './empreinte.ts';
@@ -34,7 +35,7 @@ export async function noterExport(): Promise<void> {
 export async function importerSauvegarde(s: Sauvegarde, mode: ModeImport, parkings: Parking[], charge?: (e: Empreinte) => boolean): Promise<Bilan> {
   const { donnees, bilan } = importer(await stockage.lireTout(), s, mode);
   await stockage.ecrireTout(donnees);
-  await Promise.all([chargerGarage(), chargerFavoris(), chargerCorrections()]);
+  await Promise.all([chargerGarage(), chargerFavoris(), chargerCorrections(), chargerVilles()]);
   if (parkings.length) await Promise.all([reconcilierFavoris(parkings, charge), reconcilierCorrections(parkings, charge)]);
   return bilan;
 }

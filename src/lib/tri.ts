@@ -11,6 +11,8 @@ export interface ElementTri {
    * étiquette dans la Liste, compte comme libre : sa place en bas ne s'expliquerait pas
    */
   acces: 0 | 1 | 2 | 3;
+  /** Arrêt minute, ou moins d'une heure */
+  dureeCourte?: boolean;
   /** Distance au lieu choisi (m), null sans lieu */
   distance: number | null;
 }
@@ -18,13 +20,15 @@ export interface ElementTri {
 const parNom = (a: ElementTri, b: ElementTri) => a.nom.localeCompare(b.nom, 'fr');
 
 /**
- * « Ça passe d'abord » : par verdict, puis les accès limités, fermés et non précisés en bas de leur groupe ;
+ * « Ça passe d'abord » : par verdict, puis en bas de leur groupe les arrêts minute et durées de
+ * moins d'une heure, puis les accès limités, fermés et non précisés ;
  * dans chacun, le plus proche du lieu choisi d'abord, ou sans lieu la plus grande marge.
  */
 export function comparerPassage(a: ElementTri, b: ElementTri): number {
+  const bas = (e: ElementTri) => (e.acces === 0 && e.dureeCourte ? 0.5 : e.acces);
   return (
     RANG_APPARENCE[a.statut] - RANG_APPARENCE[b.statut] ||
-    a.acces - b.acces ||
+    bas(a) - bas(b) ||
     (a.distance ?? 0) - (b.distance ?? 0) ||
     (b.margeMm ?? 0) - (a.margeMm ?? 0) ||
     parNom(a, b)

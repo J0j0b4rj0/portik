@@ -165,6 +165,13 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   est oublié. Tri « ça passe d'abord » : verdict, puis réservés, fermés et non précisés en bas de leur groupe (pas ceux
   seulement « à vérifier », sans étiquette), puis distance, ou marge sans lieu. La position n'est demandée que sur appui
   et n'est jamais enregistrée.
+- **Villes enregistrées** (`src/lib/villes.ts`, `tests/villes.test.ts`) : étoile dans le menu, la Liste et Paramètres › Mes
+  villes ; dans la sauvegarde. Importer une sauvegarde d'avant les villes n'efface jamais celles du téléphone, même en
+  remplaçant tout. Menu du haut court : 3 véhicules et 3 villes au plus, dont toujours ceux choisis ; il tient sans
+  défiler sur 360 × 700.
+- **Durée courte** (`src/lib/duree.ts`, `tests/duree.test.ts`) : arrêt minute (`load-unload`, ou nom explicite, sauf « longue
+  durée ») ou moins d'une heure : étiquette dans la Liste, encadré dans la fiche, et dans « ça passe d'abord » en bas de son
+  groupe, avant les réservés et les fermés. Nombre sans unité dans OSM (« 48 ») : « durée limitée », on ne devine pas.
 - **Noms du fond de carte** (`src/lib/nomsCarte.ts`) : en français s'ils existent, sinon le nom local, jamais l'anglais.
 - **Étiquettes des entrées** (`Carte.svelte`) : jamais sous un point d'entrée, le sien ou celui d'une voisine ; sur une
   ligne si possible, pour ne pas passer sous la fiche.

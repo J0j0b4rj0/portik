@@ -1,9 +1,10 @@
 // Sauvegarde des données personnelles dans un fichier JSON : véhicules, véhicule
-// actif, favoris et corrections. Lecture tolérante (éléments abîmés ignorés),
+// actif, favoris, corrections et villes enregistrées. Lecture tolérante (éléments abîmés ignorés),
 // fusion ou remplacement à l'import. Fonctions pures.
 import { estVide, fusionnerCorrections, type Correction } from './corrections.ts';
 import type { Empreinte } from './empreinte.ts';
 import { fusionnerFavoris, type Favori } from './favoris.ts';
+import { fusionnerVilles, lireVille, type Ville } from './villes.ts';
 import { ACCESSOIRES_MAX_CM, HAUTEUR_MAX_CM, HAUTEUR_MIN_CM, type Vehicule } from './vehicule.ts';
 
 export const FORMAT = 'portik-sauvegarde';
@@ -16,9 +17,12 @@ export interface Donnees {
   vehiculeActif: string | null;
   favoris: Favori[];
   corrections: Correction[];
+  villes: Ville[];
 }
 
-export interface Sauvegarde extends Donnees {
+export interface Sauvegarde extends Omit<Donnees, 'villes'> {
+  /** Absent d'une sauvegarde faite avant les villes enregistrées */
+  villes?: Ville[];
   format: typeof FORMAT;
   version: number;
   exporteLe: string;
@@ -113,6 +117,7 @@ export function lireSauvegarde(contenu: string): Lecture {
   const vehicules = lireListe(brut.vehicules, lireVehicule);
   const favoris = lireListe(brut.favoris, lireFavori);
   const corrections = lireListe(brut.corrections, lireCorrection);
+  const villes = lireListe(brut.villes, lireVille);
   const actif = texte(brut.vehiculeActif) && vehicules.elements.some((v) => v.id === brut.vehiculeActif) ? brut.vehiculeActif : null;
   return {
     ok: true,
@@ -125,8 +130,9 @@ export function lireSauvegarde(contenu: string): Lecture {
       vehiculeActif: actif,
       favoris: favoris.elements,
       corrections: corrections.elements,
+      ...(brut.villes == null ? {} : { villes: villes.elements }),
     },
-    ignores: vehicules.ignores + favoris.ignores + corrections.ignores,
+    ignores: vehicules.ignores + favoris.ignores + corrections.ignores + villes.ignores,
   };
 }
 
@@ -142,6 +148,8 @@ export interface Bilan {
   correctionsAjoutees: number;
   correctionsRemplacees: number;
   correctionsGardees: number;
+  villesAjoutees: number;
+  villesDeja: number;
 }
 
 /** Réunit deux listes par identifiant ; `choisir` départage un élément présent des deux côtés */
@@ -164,12 +172,13 @@ function reunir<T extends { id: string }>(actuels: T[], importes: T[], choisir: 
 /**
  * Fusion : ajoute ce qui manque ; un véhicule déjà présent est gardé tel quel, un favori
  * déjà présent garde sa date d'ajout la plus ancienne, la correction la plus récente l'emporte.
- * Remplacement : les données importées remplacent tout.
+ * Remplacement : les données importées remplacent tout, sauf les villes si la sauvegarde date d'avant elles : elle
+ * n'en dit rien, les effacer serait une perte.
  */
 export function importer(actuel: Donnees, s: Sauvegarde, mode: ModeImport): { donnees: Donnees; bilan: Bilan } {
   if (mode === 'remplacement') {
     return {
-      donnees: { vehicules: s.vehicules, vehiculeActif: s.vehiculeActif ?? s.vehicules[0]?.id ?? null, favoris: s.favoris, corrections: s.corrections },
+      donnees: { vehicules: s.vehicules, vehiculeActif: s.vehiculeActif ?? s.vehicules[0]?.id ?? null, favoris: s.favoris, corrections: s.corrections, villes: s.villes ?? actuel.villes },
       bilan: {
         vehiculesAjoutes: s.vehicules.length,
         vehiculesGardes: 0,
@@ -178,12 +187,15 @@ export function importer(actuel: Donnees, s: Sauvegarde, mode: ModeImport): { do
         correctionsAjoutees: s.corrections.length,
         correctionsRemplacees: 0,
         correctionsGardees: 0,
+        villesAjoutees: s.villes?.length ?? 0,
+        villesDeja: 0,
       },
     };
   }
   const v = reunir(actuel.vehicules, s.vehicules, (a) => a);
   const f = reunir(actuel.favoris, s.favoris, fusionnerFavoris);
   const c = reunir(actuel.corrections, s.corrections, fusionnerCorrections);
+  const w = reunir(actuel.villes, s.villes ?? [], fusionnerVilles);
   const actifValide = (id: string | null) => (id && v.elements.some((x) => x.id === id) ? id : null);
   return {
     donnees: {
@@ -191,6 +203,7 @@ export function importer(actuel: Donnees, s: Sauvegarde, mode: ModeImport): { do
       vehiculeActif: actifValide(actuel.vehiculeActif) ?? actifValide(s.vehiculeActif) ?? v.elements[0]?.id ?? null,
       favoris: f.elements,
       corrections: c.elements,
+      villes: w.elements,
     },
     bilan: {
       vehiculesAjoutes: v.ajoutes,
@@ -201,6 +214,8 @@ export function importer(actuel: Donnees, s: Sauvegarde, mode: ModeImport): { do
       correctionsAjoutees: c.ajoutes,
       correctionsRemplacees: c.remplaces,
       correctionsGardees: c.gardes,
+      villesAjoutees: w.ajoutes,
+      villesDeja: w.remplaces + w.gardes,
     },
   };
 }
@@ -209,12 +224,13 @@ export function importer(actuel: Donnees, s: Sauvegarde, mode: ModeImport): { do
 
 const compter = (n: number, un: string, plusieurs: string, aucun: string) => (n === 0 ? aucun : `${n} ${n > 1 ? plusieurs : un}`);
 
-/** « 2 véhicules, 12 favoris, aucune correction » */
-export function resumeContenu(d: Pick<Donnees, 'vehicules' | 'favoris' | 'corrections'>): string {
+/** « 2 véhicules, 12 favoris, aucune correction, 3 villes » (les villes seulement s'il y en a) */
+export function resumeContenu(d: Pick<Sauvegarde, 'vehicules' | 'favoris' | 'corrections' | 'villes'>): string {
   return [
     compter(d.vehicules.length, 'véhicule', 'véhicules', 'aucun véhicule'),
     compter(d.favoris.length, 'favori', 'favoris', 'aucun favori'),
     compter(d.corrections.length, 'correction', 'corrections', 'aucune correction'),
+    ...(d.villes?.length ? [compter(d.villes.length, 'ville', 'villes', '')] : []),
   ].join(', ');
 }
 
@@ -229,5 +245,7 @@ export function resumeBilan(b: Bilan): string[] {
   ajout(b.correctionsAjoutees, 'correction ajoutée', 'corrections ajoutées');
   ajout(b.correctionsRemplacees, 'correction remplacée par une plus récente', 'corrections remplacées par des plus récentes');
   ajout(b.correctionsGardees, 'correction gardée (celle du téléphone est plus récente ou identique)', 'corrections gardées (celles du téléphone sont plus récentes ou identiques)');
+  ajout(b.villesAjoutees, 'ville ajoutée', 'villes ajoutées');
+  ajout(b.villesDeja, 'ville déjà présente', 'villes déjà présentes');
   return l.length ? l : ['Rien à importer : la sauvegarde est vide.'];
 }

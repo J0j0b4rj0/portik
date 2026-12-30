@@ -13,6 +13,7 @@ import {
 import type { Vehicule } from '../src/lib/vehicule.ts';
 import type { Favori } from '../src/lib/favoris.ts';
 import type { Correction } from '../src/lib/corrections.ts';
+import type { Ville } from '../src/lib/villes.ts';
 import { plateforme } from '../src/lib/platform.ts';
 
 const vehicule = (id: string, nom = 'Kangoo'): Vehicule => ({
@@ -28,7 +29,9 @@ const empreinte = { nom: 'Victoire', lat: 44.83, lon: -0.57, refs: ['bordeaux-me
 const favori = (id: string, ajouteLe = '2026-12-01T10:00:00.000Z'): Favori => ({ id, type: 'parking', nom: 'Victoire', empreinte, ajouteLe });
 const correction = (id: string, modifieLe: string, hauteurMm = 1900): Correction => ({ id, nom: 'Victoire', hauteurMm, modifieLe, empreinte });
 
-const vide: Donnees = { vehicules: [], vehiculeActif: null, favoris: [], corrections: [] };
+const ville = (nom: string, ajouteLe = '2026-12-01T10:00:00.000Z'): Ville => ({ id: `${nom}, Vienne (86)`, nom, detail: 'Vienne (86)', lat: 46.58, lon: 0.341, ajouteLe });
+
+const vide: Donnees = { vehicules: [], vehiculeActif: null, favoris: [], corrections: [], villes: [] };
 const sauvegarde = (d: Partial<Donnees>): Sauvegarde => creerSauvegarde({ ...vide, ...d }, new Date('2026-12-21T18:00:00Z'), '0.4.0');
 
 describe('fichier', () => {
@@ -38,7 +41,7 @@ describe('fichier', () => {
   });
 
   it('aller-retour : ce qui est exporté se relit à l’identique', () => {
-    const s = sauvegarde({ vehicules: [vehicule('v1')], vehiculeActif: 'v1', favoris: [favori('bm:216')], corrections: [correction('bm:216', '2026-12-20T10:00:00.000Z')] });
+    const s = sauvegarde({ vehicules: [vehicule('v1')], vehiculeActif: 'v1', favoris: [favori('bm:216')], corrections: [correction('bm:216', '2026-12-20T10:00:00.000Z')], villes: [ville('Poitiers')] });
     const l = lireSauvegarde(JSON.stringify(s));
     expect(l).toEqual({ ok: true, sauvegarde: s, ignores: 0 });
   });
@@ -85,6 +88,7 @@ describe('importer', () => {
     vehiculeActif: 'v1',
     favoris: [favori('bm:216', '2026-12-10T00:00:00Z')],
     corrections: [correction('bm:216', '2026-12-15T00:00:00Z', 1900), correction('bm:217', '2026-12-15T00:00:00Z', 2000)],
+    villes: [],
   };
   const s = sauvegarde({
     vehicules: [vehicule('v1', 'Kangoo de la sauvegarde'), vehicule('v2', 'Clio')],
@@ -109,6 +113,8 @@ describe('importer', () => {
       correctionsAjoutees: 1,
       correctionsRemplacees: 1,
       correctionsGardees: 1,
+      villesAjoutees: 0,
+      villesDeja: 0,
     });
   });
 
@@ -140,5 +146,44 @@ describe('plateforme', () => {
     ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36', 0, 'autre'],
   ])('%s → %s', (userAgent, maxTouchPoints, attendu) => {
     expect(plateforme({ userAgent, maxTouchPoints })).toBe(attendu);
+  });
+});
+
+describe('villes enregistrées', () => {
+  const lue = (x: unknown) => {
+    const l = lireSauvegarde(JSON.stringify(x));
+    if (!l.ok) throw new Error(l.erreur);
+    return l;
+  };
+  /** Sauvegarde faite avant les villes : le champ n'existe pas */
+  const ancienne = () => {
+    const { villes: _, ...s } = sauvegarde({ vehicules: [vehicule('v1')] });
+    return lue(s).sauvegarde;
+  };
+
+  it('fusion : ajoute celles qui manquent, sans doublon, avec la date la plus ancienne', () => {
+    const actuel = { ...vide, villes: [ville('Poitiers', '2026-12-20T10:00:00.000Z'), ville('Buxerolles')] };
+    const s = lue(sauvegarde({ villes: [ville('Poitiers', '2026-12-02T10:00:00.000Z'), ville('Vouillé')] })).sauvegarde;
+    const { donnees, bilan } = importer(actuel, s, 'fusion');
+    expect(donnees.villes.map((v) => v.nom)).toEqual(['Poitiers', 'Buxerolles', 'Vouillé']);
+    expect(donnees.villes[0].ajouteLe).toBe('2026-12-02T10:00:00.000Z');
+    expect(resumeBilan(bilan)).toEqual(['1 ville ajoutée', '1 ville déjà présente']);
+  });
+
+  it('remplacement : celles de la sauvegarde, même s’il n’y en a aucune', () => {
+    const actuel = { ...vide, villes: [ville('Buxerolles')] };
+    expect(importer(actuel, lue(sauvegarde({ villes: [ville('Poitiers')] })).sauvegarde, 'remplacement').donnees.villes.map((v) => v.nom)).toEqual(['Poitiers']);
+    expect(importer(actuel, lue(sauvegarde({})).sauvegarde, 'remplacement').donnees.villes).toEqual([]);
+  });
+
+  it('une sauvegarde d’avant les villes n’efface pas celles du téléphone', () => {
+    const actuel = { ...vide, villes: [ville('Poitiers')] };
+    for (const mode of ['fusion', 'remplacement'] as const) expect(importer(actuel, ancienne(), mode).donnees.villes).toEqual(actuel.villes);
+  });
+
+  it('ignore une ville abîmée, et les compte dans le résumé', () => {
+    const l = lue({ ...sauvegarde({}), villes: [ville('Poitiers'), { nom: 'Sans position' }, null] });
+    expect(l.ignores).toBe(2);
+    expect(resumeContenu(l.sauvegarde)).toBe('aucun véhicule, aucun favori, aucune correction, 1 ville');
   });
 });

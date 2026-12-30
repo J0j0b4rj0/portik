@@ -20,6 +20,9 @@ n'apparaît que sur GitHub.
   parkings autour avec leur distance, à 5 km ou plus loin s'il y en a peu. Accents et tirets facultatifs, « St » pour
   « Saint ». La liste des villes se télécharge à la première recherche, puis marche sans connexion.
 - « Autour de moi », dans le même menu, et le tri « les plus proches ».
+- Villes enregistrées : touche l'étoile à côté d'une ville (menu du haut ou Liste) pour la retrouver dans ce menu. Toutes
+  sont dans Paramètres › Mes villes, et dans la sauvegarde. Le menu reste court : trois véhicules et trois villes au plus.
+- Arrêts minute et durées de moins d'une heure bien visibles : « ⏱️ 30 min max » dans la Liste, encadré dans la fiche.
 - Portik se rouvre sur la dernière zone vue (Bordeaux la première fois).
 - Noms de la carte en français quand ils existent (Belgique, Pays-Bas, « 9e Arrondissement »…), sinon le nom local.
 - Hors de Bordeaux, un parking couvert dont la seule hauteur connue dépasse 2 m peut être plus bas ailleurs à
@@ -28,7 +31,9 @@ n'apparaît que sur GitHub.
 
 ### Modifié
 
-- Tri « ça passe d'abord » : les parkings réservés ou fermés passent en bas de leur groupe.
+- Tri « ça passe d'abord » : les parkings réservés ou fermés, les arrêts minute et les durées de moins d'une heure passent
+  en bas de leur groupe.
+- Durées maximales écrites en français (« max 2 h » au lieu de « max 2 hours »).
 
 ### Corrigé
 

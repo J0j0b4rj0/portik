@@ -10,6 +10,7 @@
   import FormulaireVehicule from './components/FormulaireVehicule.svelte';
   import EcranCorrections from './components/EcranCorrections.svelte';
   import EcranFavoris from './components/EcranFavoris.svelte';
+  import EcranVilles from './components/EcranVilles.svelte';
   import EcranSauvegarde from './components/EcranSauvegarde.svelte';
   import ChoixSuperposes from './components/ChoixSuperposes.svelte';
   import { chargerDernierExport } from './lib/sauvegarde.svelte.ts';
@@ -30,6 +31,7 @@
   import { chargerIndexFrance, demanderCarreaux, france } from './lib/france.svelte.ts';
   import type { Point } from './lib/geo.ts';
   import type { Commune } from './lib/communes.ts';
+  import { chargerVilles } from './lib/villes.svelte.ts';
   import { autourDuLieu, lieuQuitte, nomDuLieu, type Lieu } from './lib/lieu.ts';
   import { changerLieu, chargerLieu, lieu, lieuDeCommune } from './lib/lieu.svelte.ts';
   import { ecrireReglage, lireReglage } from './lib/stockage.ts';
@@ -285,6 +287,7 @@
     chargerFiltre();
     chargerCorrections();
     chargerFavoris();
+    chargerVilles();
     chargerDernierExport();
     charger().finally(() => {
       // Écran de chargement visible au moins 600 ms depuis l'ouverture, pour éviter un flash
@@ -307,6 +310,11 @@
     repere = null;
     changerLieu(l);
     carte?.allerA(l, ZOOM_VILLE);
+  }
+
+  function voirVille(l: Lieu) {
+    naviguer('carte');
+    allerAuLieu(l);
   }
 
   function choisirVille(c: Commune) {
@@ -343,10 +351,7 @@
   zone={zoneAffichee}
   ville={lieu.actuel?.type === 'ville' ? lieu.actuel : null}
   onmoi={autourDeMoi}
-  onville={(l) => {
-    naviguer('carte');
-    allerAuLieu(l);
-  }}
+  onville={voirVille}
 />
 
 <main>
@@ -414,6 +419,8 @@
             requestAnimationFrame(() => carte?.redimensionner());
           }}
         />
+      {:else if sousRoute[0] === 'villes'}
+        <EcranVilles onville={voirVille} />
       {:else if sousRoute[0] === 'sauvegarde'}
         <EcranSauvegarde tous={bruts} charge={estCharge} />
       {:else if sousRoute[0] === 'corrections'}

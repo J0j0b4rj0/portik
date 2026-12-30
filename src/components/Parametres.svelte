@@ -6,6 +6,7 @@
   import { naviguer } from '../lib/route.svelte.ts';
   import { corrections } from '../lib/corrections.svelte.ts';
   import { favoris } from '../lib/favoris.svelte.ts';
+  import { villes } from '../lib/villes.svelte.ts';
   import { sauvegarde } from '../lib/sauvegarde.svelte.ts';
   import { formatDate } from '../lib/format.ts';
   import { VERSION } from '../lib/version.ts';
@@ -35,6 +36,12 @@
   const entrees = $derived([
     { chemin: 'parametres/garage', icone: '🚗', titre: 'Mon garage', detail: resumeGarage },
     { chemin: 'parametres/favoris', icone: '⭐', titre: 'Mes favoris', detail: resumeFavoris },
+    {
+      chemin: 'parametres/villes',
+      icone: '🏙️',
+      titre: 'Mes villes',
+      detail: villes.liste.length ? villes.liste.map((v) => v.nom).join(', ') : 'Les villes que tu as étoilées',
+    },
     { chemin: 'parametres/corrections', icone: '✏️', titre: 'Mes corrections', detail: resumeCorrections },
     {
       chemin: 'parametres/sauvegarde',

@@ -4,6 +4,7 @@
   import { garage } from '../lib/garage.svelte.ts';
   import { favoris } from '../lib/favoris.svelte.ts';
   import { corrections } from '../lib/corrections.svelte.ts';
+  import { villes } from '../lib/villes.svelte.ts';
   import { fichierSauvegarde, importerSauvegarde, noterExport, sauvegarde } from '../lib/sauvegarde.svelte.ts';
   import { lireSauvegarde, resumeBilan, resumeContenu, TAILLE_MAX, type Lecture, type ModeImport } from '../lib/sauvegarde.ts';
   import { estMobile, partagerFichier, peutPartagerFichier, telechargerFichier } from '../lib/platform.ts';
@@ -13,8 +14,9 @@
 
   let { tous, charge }: { tous: Parking[]; charge: (p: Point) => boolean } = $props();
 
-  const contenuActuel = $derived(resumeContenu({ vehicules: garage.vehicules, favoris: favoris.liste, corrections: corrections.liste }));
-  const vide = $derived(!garage.vehicules.length && !favoris.liste.length && !corrections.liste.length);
+  const actuel = $derived({ vehicules: garage.vehicules, favoris: favoris.liste, corrections: corrections.liste, villes: villes.liste });
+  const contenuActuel = $derived(resumeContenu(actuel));
+  const vide = $derived(!garage.vehicules.length && !favoris.liste.length && !corrections.liste.length && !villes.liste.length);
   const mobile = estMobile();
 
   let messageExport = $state<{ ok: boolean; texte: string } | null>(null);
@@ -53,6 +55,8 @@
   // ——— Import ———
   let champFichier = $state<HTMLInputElement>();
   let lecture = $state<Lecture | null>(null);
+  /** Une sauvegarde d'avant les villes n'efface pas celles du téléphone */
+  const contenuEfface = $derived(lecture?.ok && !lecture.sauvegarde.villes ? resumeContenu({ ...actuel, villes: [] }) : contenuActuel);
   let nomLu = $state('');
   let mode = $state<ModeImport>('fusion');
   let bilan = $state<string[] | null>(null);
@@ -107,7 +111,7 @@
     <EnTeteEcran titre="Sauvegarde" parent="parametres" />
 
     <p class="aide intro">
-      Tes véhicules, favoris et corrections ne sont enregistrés que sur ce téléphone. Exporte-les dans un fichier
+      Tes véhicules, favoris, corrections et villes ne sont enregistrés que sur ce téléphone. Exporte-les dans un fichier
       pour les garder en lieu sûr ou les retrouver sur un autre appareil.
     </p>
 
@@ -175,7 +179,7 @@
             <input type="radio" bind:group={mode} value="remplacement" />
             <span>
               <strong>Tout remplacer</strong><br />
-              <span class="aide">Efface d’abord ce qui est sur ce téléphone : {contenuActuel}.</span>
+              <span class="aide">Efface d’abord ce qui est sur ce téléphone : {contenuEfface}.</span>
             </span>
           </label>
         </fieldset>
@@ -183,7 +187,7 @@
         {#if erreurImport}<p class="encart encart-attention" role="alert">{erreurImport}</p>{/if}
         {#if mode === 'remplacement' && aConfirmer}
           <div class="boutons confirmation" role="alertdialog" aria-label="Confirmer le remplacement">
-            <span class="question">Effacer {contenuActuel} de ce téléphone et les remplacer par la sauvegarde ?</span>
+            <span class="question">Effacer {contenuEfface} de ce téléphone et les remplacer par la sauvegarde ?</span>
             <button class="bouton" disabled={enCours} onclick={() => (aConfirmer = false)}>Non</button>
             <button class="bouton bouton-danger" disabled={enCours} onclick={confirmerImport}>Oui, remplacer</button>
           </div>
