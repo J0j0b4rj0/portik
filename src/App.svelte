@@ -26,9 +26,12 @@
   import type { Version } from './lib/changelog.ts';
   import { marquerVu, nouveautesAuDemarrage } from './lib/nouveautes.ts';
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
-  import { aBordeaux, carreauxDeVue, carreauxSuivis, endroitCharge, idCarreau, lireDepart, parkingsAutour, ZOOM_CARREAUX, type Depart, type Vue } from './lib/carreaux.ts';
+  import { aBordeaux, carreauxDeVue, carreauxDuLieu, carreauxSuivis, endroitCharge, idCarreau, lireDepart, parkingsAutour, ZOOM_CARREAUX, type Depart, type Vue } from './lib/carreaux.ts';
   import { chargerIndexFrance, demanderCarreaux, france } from './lib/france.svelte.ts';
   import type { Point } from './lib/geo.ts';
+  import type { Commune } from './lib/communes.ts';
+  import { autourDuLieu, lieuQuitte, nomDuLieu, type Lieu } from './lib/lieu.ts';
+  import { changerLieu, chargerLieu, lieu, lieuDeCommune } from './lib/lieu.svelte.ts';
   import { ecrireReglage, lireReglage } from './lib/stockage.ts';
   import { chargerEtats, chargerZone, etatsFrais, ZONES } from './lib/parkings.ts';
   import { LIBELLES_TYPE } from './lib/format.ts';
@@ -43,10 +46,14 @@
   const zone = ZONES[0];
   const RAFRAICHISSEMENT_MS = 60_000;
   const CLE_DERNIERE_VUE = 'derniereVue';
+  /** Zoom d'une ville choisie : son centre, et déjà des parkings séparés */
+  const ZOOM_VILLE = 13;
 
   const vue = $derived(onglet());
   /** Écran affiché dans l'onglet Paramètres : « parametres/garage/modifier/<id> » → [garage, modifier, id] */
   const sousRoute = $derived(vue === 'parametres' ? route.segments.slice(1) : []);
+  /** « Chercher une ville… », depuis le menu du haut */
+  const chercherVille = $derived(vue === 'liste' && route.segments[1] === 'chercher');
   let dataset = $state<ParkingDataset | null>(null);
   let erreur = $state<string | null>(null);
   /** Vue à l'ouverture : la dernière zone vue, Bordeaux la première fois ; null le temps de la lire */
@@ -124,7 +131,15 @@
   /** Carte hors de Bordeaux : la Liste et les compteurs portent sur les parkings autour de son centre */
   const autour = $derived(!!vueProche && !aBordeaux(vueProche));
   const idsBordeaux = $derived(new Set((dataset?.parkings ?? []).map((p) => p.id)));
-  const parkingsListe = $derived(autour ? parkingsAutour(parkings, vueProche!) : parkings.filter((p) => idsBordeaux.has(p.id)));
+  /** Lieu choisi : ses parkings, plutôt que ceux du centre de la carte */
+  const duLieu = $derived(lieu.actuel ? autourDuLieu(parkings, lieu.actuel, (p) => !masqueParDefaut(p, idsFavoris)) : null);
+  const etatLieu = $derived.by(() => {
+    if (!lieu.actuel) return 'charge';
+    if (france.index && carreauxDuLieu(france.index, lieu.actuel).every((id) => carreauxCharges.has(id))) return 'charge';
+    return france.echec || (!france.index && essai > 0) ? 'echec' : 'chargement';
+  });
+  const zoneAffichee = $derived((!deLoin && nomDuLieu(lieu.actuel, vueCarte)) || (autour || deLoin ? 'France' : zone.nom));
+  const parkingsListe = $derived(duLieu ? duLieu.parkings : autour ? parkingsAutour(parkings, vueProche!) : parkings.filter((p) => idsBordeaux.has(p.id)));
   /** Filtre « Où je passe » : le compte du bouton, le même que celui de la Liste */
   const resultatFiltre = $derived(filtrerOuJePasse(parkingsListe.filter((p) => !masqueParDefaut(p, idsFavoris)), vehiculeMm, filtre));
   /** Le même filtre sur tous les parkings chargés, pour les dessiner */
@@ -198,7 +213,7 @@
   $effect(() => {
     void essai;
     if (!france.index) return;
-    const ids = [...new Set([...(vueCarte ? carreauxDeVue(france.index, vueCarte) : []), ...suivis])];
+    const ids = [...new Set([...(lieu.actuel ? carreauxDuLieu(france.index, lieu.actuel) : []), ...(vueCarte ? carreauxDeVue(france.index, vueCarte) : []), ...suivis])];
     untrack(() => demanderCarreaux(ids));
   });
 
@@ -206,6 +221,8 @@
   function vueChangee(v: Vue) {
     vueCarte = v;
     if (v.zoom >= ZOOM_CARREAUX) vueProche = v;
+    // Carte partie loin du lieu choisi : la Liste la suit de nouveau. Pas en ouvrant un de ses parkings
+    if (lieu.actuel && !selection && lieuQuitte(lieu.actuel, v, duLieu!.rayon)) changerLieu(null);
     // Retenue sur le téléphone pour la prochaine ouverture, une fois la carte posée
     clearTimeout(minuterieVue);
     minuterieVue = setTimeout(() => {
@@ -215,6 +232,7 @@
   }
 
   async function lireDerniereVue() {
+    await chargerLieu();
     const lue = lireDepart(await lireReglage(CLE_DERNIERE_VUE).catch(() => null));
     depart = lue ?? { centre: zone.centre, zoom: zone.zoom };
     // Sans attendre que la carte soit dessinée : les carreaux se chargent, et la Liste montre la bonne zone
@@ -283,6 +301,37 @@
     };
   });
 
+  /** La carte se place sur la ville et la Liste montre les parkings autour */
+  function allerAuLieu(l: Lieu) {
+    fermerFiche();
+    repere = null;
+    changerLieu(l);
+    carte?.allerA(l, ZOOM_VILLE);
+  }
+
+  function choisirVille(c: Commune) {
+    // Venu du menu de la carte : on y retourne ; depuis la Liste, on y reste
+    if (chercherVille) naviguer('carte', true);
+    allerAuLieu(lieuDeCommune(c));
+  }
+
+  /** Position introuvable ou refusée, dite sur la carte quelques secondes */
+  let avisPosition = $state<string | null>(null);
+  async function autourDeMoi() {
+    naviguer('carte');
+    fermerFiche();
+    repere = null;
+    avisPosition = 'Recherche de ta position…';
+    try {
+      const p = await carte!.localiser();
+      changerLieu({ type: 'moi', nom: 'Autour de moi', ...p });
+      avisPosition = null;
+    } catch {
+      avisPosition = 'Position introuvable : autorise la localisation pour Portik';
+      setTimeout(() => (avisPosition = null), 6000);
+    }
+  }
+
   function choisirDepuisListe(id: string) {
     naviguer('carte');
     selectionner(id);
@@ -290,7 +339,15 @@
   }
 </script>
 
-<BarreVehicule zone={autour || deLoin ? 'France' : zone.nom} />
+<BarreVehicule
+  zone={zoneAffichee}
+  ville={lieu.actuel?.type === 'ville' ? lieu.actuel : null}
+  onmoi={autourDeMoi}
+  onville={(l) => {
+    naviguer('carte');
+    allerAuLieu(l);
+  }}
+/>
 
 <main>
   {#if depart}
@@ -318,7 +375,17 @@
   {/if}
 
   {#if vue === 'liste'}
-    <div class="panneau"><ListeParkings parkings={parkingsListe} {autour} etats={etatsEnDirect} {vehiculeMm} favoris={idsFavoris} onselect={choisirDepuisListe} /></div>
+    <div class="panneau">{#key chercherVille}<ListeParkings
+        parkings={parkingsListe}
+        {autour}
+        lieu={lieu.actuel}
+        rayon={duLieu?.rayon}
+        {etatLieu}
+        {chercherVille}
+        onville={choisirVille}
+        onquitterlieu={() => changerLieu(null)}
+        etats={etatsEnDirect} {vehiculeMm} favoris={idsFavoris} onselect={choisirDepuisListe}
+      />{/key}</div>
   {:else if vue === 'parametres'}
     <div class="panneau">
       {#if sousRoute[0] === 'garage' && sousRoute[1] === 'ajouter'}
@@ -366,9 +433,9 @@
     </div>
   {/if}
 
-  {#if vue === 'carte' && !choisi && !parkingsChoix.length && (deLoin || france.echec)}
+  {#if vue === 'carte' && !choisi && !parkingsChoix.length && (avisPosition || deLoin || france.echec)}
     <p class="legende" role="status">
-      {deLoin ? 'Tous les parkings · zoome pour voir les hauteurs' : 'Certains parkings ne sont pas chargés : vérifie ta connexion'}
+      {avisPosition ? avisPosition : deLoin ? 'Tous les parkings · zoome pour voir les hauteurs' : 'Certains parkings ne sont pas chargés : vérifie ta connexion'}
     </p>
   {:else if vue === 'carte' && vehiculeMm != null && !choisi && !parkingsChoix.length}
     <ul class="legende" aria-label="Légende">

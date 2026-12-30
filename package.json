@@ -17,6 +17,7 @@
     "data:parkings": "node scripts/parkings/index.ts",
     "data:france": "node scripts/parkings/index-france.ts",
     "release:notes": "node scripts/release-notes.ts",
+    "data:communes": "node scripts/communes/index.ts",
     "data:voitures": "node scripts/fetch-cars.ts"
   },
   "dependencies": {

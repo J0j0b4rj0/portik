@@ -16,11 +16,19 @@ n'apparaît que sur GitHub.
 - Carte : les parkings de toute la France métropolitaine, d'après OpenStreetMap. De loin, des bulles donnent leur
   nombre ; en zoomant, les hauteurs apparaissent. Les parkings des endroits déjà vus restent disponibles sans
   connexion. La Liste montre ceux qui entourent le centre de la carte.
+- Chercher une ville : dans le menu du haut (« Où ») ou dans la Liste. La carte s'y place, et la Liste montre les
+  parkings autour avec leur distance, à 5 km ou plus loin s'il y en a peu. Accents et tirets facultatifs, « St » pour
+  « Saint ». La liste des villes se télécharge à la première recherche, puis marche sans connexion.
+- « Autour de moi », dans le même menu, et le tri « les plus proches ».
 - Portik se rouvre sur la dernière zone vue (Bordeaux la première fois).
 - Noms de la carte en français quand ils existent (Belgique, Pays-Bas, « 9e Arrondissement »…), sinon le nom local.
 - Hors de Bordeaux, un parking couvert dont la seule hauteur connue dépasse 2 m peut être plus bas ailleurs à
   l'intérieur. Au-dessus de 1,80 m, ton véhicule y est en orange au mieux : « Ça passe peut-être », avec la hauteur
   connue, sans la marge. Ta correction reste prioritaire.
+
+### Modifié
+
+- Tri « ça passe d'abord » : les parkings réservés ou fermés passent en bas de leur groupe.
 
 ### Corrigé
 
@@ -41,6 +49,8 @@ n'apparaît que sur GitHub.
   Le déploiement échoue si la branche `donnees-france` existe mais ne peut pas être lue.
 - Pastilles de hauteur qui se gênent, à verdict égal : celle qui a le moins de voisines est placée d'abord. L'ordre ne
   dépend plus des parkings chargés ailleurs.
+- Liste des 34 746 communes de métropole (étape 4c), INSEE et IGN, Licence Ouverte 2.0 : `npm run data:communes`, une
+  fois par an.
 
 ## [0.7.1] - 2026-12-25
 

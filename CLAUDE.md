@@ -26,6 +26,7 @@ npm run icons   # régénère public/icons/* et public/favicon.ico
 npm run captures   # refait les captures du README (docs/captures/), Chrome requis
 npm run data:parkings          # parkings Bordeaux (Bordeaux Métropole + Overpass)
 npm run data:france            # parkings de France (Overpass), rapport dans .cache/france/rapport.md
+npm run data:communes          # communes de métropole (recherche d'une ville), une fois par an
 npm run data:voitures -- --hors-ligne   # refusionne le CSV de compléments, sans réseau
 ```
 
@@ -40,6 +41,8 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
   (`scripts/parkings/index-france.ts`). **Jamais dans `main`** (ignoré par git) : régénéré le lundi ou à la main dans
   la branche `donnees-france`, toujours réduite à un commit. Source en panne ou données en forte baisse (`refus`) :
   les dernières valides restent. Avant d'intégrer une source : vérifier licence et mention, compatibles ODbL.
+- `data/communes.json` : communes de métropole, à la position de leur mairie (INSEE, IGN, Licence Ouverte 2.0 ;
+  `scripts/communes/`). Le téléphone ne la télécharge qu'à la première recherche.
 - `data/voitures-wikidata.json` : export brut Wikidata (`scripts/fetch-cars.ts`, PR mensuelle par
   `.github/workflows/voitures.yml`).
 - `data/voitures-complements.csv` : hauteurs ajoutées à la main pour les modèles sans hauteur sur Wikidata.
@@ -156,6 +159,12 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   comptent tous les parkings, donc sans les nombres de « Où je passe » ni des inconnus. Un
   favori ou une correction dont l'endroit n'est pas chargé n'est ni « disparu », ni rattaché, ni modifié. Hors de
   Bordeaux, la Liste et le compte de « Où je passe » portent sur 30 km autour du centre de la carte (300 au plus).
+- **Lieu choisi** (`src/lib/lieu.ts`, `src/lib/tri.ts`, `src/lib/communes.ts`, avec leurs tests) : une ville, ou « Autour
+  de moi ». La Liste et « Où je passe » portent sur 5 km autour, élargis à 10, 20 puis 30 km sous 5 parkings. Le bandeau
+  ne montre le nom qu'à moins de 5 km du lieu ; la carte partie plus loin (10 km au plus, sauf fiche ouverte), le lieu
+  est oublié. Tri « ça passe d'abord » : verdict, puis réservés, fermés et non précisés en bas de leur groupe (pas ceux
+  seulement « à vérifier », sans étiquette), puis distance, ou marge sans lieu. La position n'est demandée que sur appui
+  et n'est jamais enregistrée.
 - **Noms du fond de carte** (`src/lib/nomsCarte.ts`) : en français s'ils existent, sinon le nom local, jamais l'anglais.
 - **Étiquettes des entrées** (`Carte.svelte`) : jamais sous un point d'entrée, le sien ou celui d'une voisine ; sur une
   ligne si possible, pour ne pas passer sous la fiche.

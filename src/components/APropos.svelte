@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { DatasetSource } from '../lib/model.ts';
   import { formatDate } from '../lib/format.ts';
-  import { COMMIT, DATE_BUILD, DEPOT, VERSION } from '../lib/version.ts';
+  import { COMMIT, DATE_BUILD, DATE_COMMUNES, DEPOT, VERSION } from '../lib/version.ts';
   import { historique } from '../lib/nouveautes.ts';
   import ListeNouveautes from './ListeNouveautes.svelte';
   import EnTeteEcran from './EnTeteEcran.svelte';
@@ -43,6 +43,10 @@
         <small>{s.licence} · récupéré le {formatDate(s.recupere)}</small>
       </li>
     {/each}
+    <li>
+      <a href="https://geo.api.gouv.fr/decoupage-administratif" target="_blank" rel="noopener">Villes : API Découpage administratif</a><br />
+      <small>Noms : INSEE ; positions : IGN (ADMIN EXPRESS) · Licence Ouverte 2.0 · récupéré le {formatDate(DATE_COMMUNES)}</small>
+    </li>
     <li>
       Fond de carte : <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>,
       <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a>,

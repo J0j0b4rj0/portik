@@ -27,6 +27,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_COMMIT__: JSON.stringify(commit),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
+    __COMMUNES_DATE__: JSON.stringify(JSON.parse(readFileSync('./data/communes.json', 'utf8')).recupere),
   },
   plugins: [
     svelte(),
@@ -75,6 +76,12 @@ export default defineConfig({
               expiration: { maxEntries: 120, purgeOnQuotaError: true },
               cacheableResponse: { statuses: [200] },
             },
+          },
+          {
+            // Communes, pour chercher une ville : téléchargées à la première recherche, l'adresse change avec le contenu
+            urlPattern: ({ url }) => /\/assets\/communes-[^/]+\.json$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'portik-communes', expiration: { maxEntries: 1 }, cacheableResponse: { statuses: [200] } },
           },
           {
             // Données de parkings : réseau d'abord, cache si hors ligne

@@ -99,6 +99,9 @@
 
   let conteneur: HTMLDivElement;
   let carte: CarteML | undefined;
+  let localisation: GeolocateControl;
+  /** La carte suit la position de l'utilisateur : un nouvel appui sur le bouton arrêterait le suivi */
+  let suivi = false;
   let prete = $state(false);
 
   setWorkerUrl(urlWorker);
@@ -399,9 +402,11 @@
     c.touchZoomRotate.disableRotation();
     // Attribution : affichée par notre propre mention en français (voir plus bas),
     // celle du style OpenFreeMap étant en anglais et sur plusieurs lignes.
-    const localisation = new GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true });
+    localisation = new GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true });
     c.addControl(localisation, 'top-right');
     // Position gardée (sur le téléphone) pour proposer l'entrée la plus proche
+    localisation.on('trackuserlocationstart', () => (suivi = true));
+    localisation.on('trackuserlocationend', () => (suivi = false));
     localisation.on('geolocate', (e) => {
       position.derniere = { lat: e.coords.latitude, lon: e.coords.longitude, date: Date.now() };
     });
@@ -1189,6 +1194,35 @@
       zoom: Math.min(zoomCadre, Math.max(carte.getZoom(), 17)),
       padding: cadre,
       duration: 500,
+    });
+  }
+
+  /** Va directement à un lieu choisi, sans survoler le pays */
+  export function allerA(p: { lat: number; lon: number }, zoom: number) {
+    carte?.jumpTo({ center: [p.lon, p.lat], zoom, padding: { top: 0, right: 0, bottom: 0, left: 0 } });
+  }
+
+  /**
+   * Centre la carte sur l'utilisateur, comme le bouton de localisation, et donne sa position. Appelée
+   * seulement quand il choisit « Autour de moi » ; rejetée s'il refuse ou si la position ne vient pas.
+   */
+  export function localiser(): Promise<{ lat: number; lon: number }> {
+    return new Promise((ok, ko) => {
+      const connue = position.derniere && Date.now() - position.derniere.date < 60_000 ? position.derniere : null;
+      const lancee = suivi || localisation.trigger();
+      if (!lancee) return ko(new Error('localisation indisponible'));
+      if (connue) return ok({ lat: connue.lat, lon: connue.lon });
+      const fini = (action: () => void) => {
+        clearTimeout(minuterie);
+        localisation.off('geolocate', trouvee);
+        localisation.off('error', ratee);
+        action();
+      };
+      const trouvee = (e: { coords: { latitude: number; longitude: number } }) => fini(() => ok({ lat: e.coords.latitude, lon: e.coords.longitude }));
+      const ratee = () => fini(() => ko(new Error('position refusée ou introuvable')));
+      const minuterie = setTimeout(ratee, 20_000);
+      localisation.on('geolocate', trouvee);
+      localisation.on('error', ratee);
     });
   }
 

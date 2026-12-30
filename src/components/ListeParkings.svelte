@@ -2,8 +2,14 @@
   import type { EtatDirect, Parking } from '../lib/model.ts';
   import { hauteurReference } from '../lib/hauteur.ts';
   import { formatDate, LIBELLES_TYPE, resumeSources } from '../lib/format.ts';
+  import { comparerPassage, comparerProches, type ElementTri } from '../lib/tri.ts';
+  import { distance } from '../lib/geo.ts';
+  import { formatDistance } from '../lib/itineraire.ts';
+  import type { Commune } from '../lib/communes.ts';
+  import type { Lieu } from '../lib/lieu.ts';
+  import PropositionsVilles from './PropositionsVilles.svelte';
   import { comparerMoinsCher, resumeTarif, type ElementTriPrix, type ResumeTarif } from '../lib/tarif.ts';
-  import { formatMarge, passePeutEtre, RANG_APPARENCE, tresRisque } from '../lib/compatibilite.ts';
+  import { formatMarge, passePeutEtre, tresRisque } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee, type VerdictAcces } from '../lib/acces.ts';
   import { COULEURS_PASTILLE } from '../lib/marqueurs.ts';
   import PlacesDirect from './PlacesDirect.svelte';
@@ -32,16 +38,42 @@
     vehiculeMm: number | null;
     /** Hors de Bordeaux : seulement les parkings les plus proches du centre de la carte */
     autour?: boolean;
+    /** Lieu choisi : ses parkings, avec leur distance */
+    lieu?: Lieu | null;
+    /** Rayon (m) des parkings autour du lieu */
+    rayon?: number;
+    /** Les parkings autour du lieu : tous lus, en cours, ou pas tous lisibles (hors ligne) */
+    etatLieu?: 'charge' | 'chargement' | 'echec';
+    /** Ouverte par « Chercher une ville… » : le champ ne propose que des villes */
+    chercherVille?: boolean;
+    onville: (c: Commune) => void;
+    /** Retour aux parkings autour de la carte */
+    onquitterlieu: () => void;
     /** Identifiants des parkings favoris : en tête de liste */
     favoris: Set<string>;
     onselect: (id: string) => void;
   }
-  let { parkings, etats, vehiculeMm, favoris, autour = false, onselect }: Props = $props();
+  let { parkings, etats, vehiculeMm, favoris, autour = false, lieu = null, rayon = 0, etatLieu = 'charge', chercherVille = false, onville, onquitterlieu, onselect }: Props = $props();
 
   let recherche = $state('');
-  let triChoisi = $state<'passe' | 'nom' | 'libres' | 'hauteur' | 'prix'>('passe');
-  /** « Ça passe d'abord » n'a de sens qu'avec un véhicule : sinon, tri par nom */
-  const tri = $derived(triChoisi === 'passe' && vehiculeMm == null ? 'nom' : triChoisi);
+  let triChoisi = $state<'passe' | 'proches' | 'nom' | 'libres' | 'hauteur' | 'prix'>('passe');
+  /**
+   * « Ça passe d'abord » n'a de sens qu'avec un véhicule, « les plus proches » qu'avec un lieu : sinon, les plus
+   * proches du lieu, ou par nom
+   */
+  const tri = $derived(
+    (triChoisi === 'passe' && vehiculeMm == null) || (triChoisi === 'proches' && !lieu) ? (lieu ? 'proches' : vehiculeMm != null ? 'passe' : 'nom') : triChoisi,
+  );
+  const distances = $derived(new Map(lieu ? parkings.map((p) => [p.id, distance(p.lat, p.lon, lieu.lat, lieu.lon)]) : []));
+
+  function choisirVille(c: Commune) {
+    recherche = '';
+    onville(c);
+  }
+  /** Ouverte par « Chercher une ville… » : prête à taper */
+  const pretATaper = (champ: HTMLInputElement) => {
+    if (chercherVille) champ.focus();
+  };
   let seulementHauteur = $state(false);
   let seulementFavoris = $state(false);
 
@@ -76,17 +108,14 @@
     let l = resultatFiltre.affiches;
     /** Accès non précisé (peut-être privé) : après les autres parkings à hauteur inconnue */
     const nonPrecis = (p: Parking) => (p.accesNonPrecise && !restrictionAffichee(p, jour) ? 1 : 0);
-    if (tri === 'passe' && avecVehicule) {
-      // Ce qui passe d'abord, puis par marge décroissante ; réservés aux autocars où l'on passe en hauteur à la fin
-      const cle = (p: Parking) => verdicts.get(p.id)!;
-      const rang = (p: Parking) => RANG_APPARENCE[apparence(p, cle(p).statut, jour)];
-      l = [...l].sort(
-        (a, b) =>
-          rang(a) - rang(b) ||
-          nonPrecis(a) - nonPrecis(b) ||
-          (cle(b).margeMm ?? 0) - (cle(a).margeMm ?? 0) ||
-          a.nom.localeCompare(b.nom, 'fr'),
-      );
+    if (tri === 'passe' || tri === 'proches') {
+      const element = (p: Parking): ElementTri => {
+        const v = verdicts.get(p.id)!;
+        return { nom: p.nom, statut: apparence(p, v.statut, jour), margeMm: v.margeMm, acces: rangAcces({ ...p, accesAVerifier: undefined }, jour), distance: distances.get(p.id) ?? null };
+      };
+      const elements = new Map(l.map((p) => [p, element(p)]));
+      const comparer = tri === 'passe' ? comparerPassage : comparerProches;
+      l = [...l].sort((a, b) => comparer(elements.get(a)!, elements.get(b)!));
     } else if (tri === 'prix') {
       // Moins cher (1 h) : où je passe, hauteur inconnue, trop bas ; chaque groupe par prix
       const element = (p: Parking): ElementTriPrix => {
@@ -107,12 +136,22 @@
 
 <div class="liste">
   <div class="filtres">
-    <input type="search" placeholder="Rechercher un parking, une adresse…" bind:value={recherche} aria-label="Rechercher" />
+    <input
+      type="search"
+      placeholder={chercherVille ? 'Chercher une ville…' : 'Rechercher un parking, une ville…'}
+      bind:value={recherche}
+      aria-label={chercherVille ? 'Chercher une ville' : 'Rechercher'}
+      autocomplete="off"
+      use:pretATaper
+    />
+    <PropositionsVilles texte={recherche} max={chercherVille ? 8 : liste.length ? 3 : 6} bavard={chercherVille || !liste.length} onchoix={choisirVille} />
+    {#if !chercherVille}
     <div class="ligne">
       <label>
         Trier par
         <select bind:value={() => tri, (v) => (triChoisi = v)}>
           {#if avecVehicule}<option value="passe">ça passe d’abord</option>{/if}
+          {#if lieu}<option value="proches">les plus proches</option>{/if}
           <option value="nom">nom</option>
           <option value="libres">places libres</option>
           <option value="hauteur">hauteur</option>
@@ -132,7 +171,14 @@
       {/if}
       <label class="case"><input type="checkbox" bind:checked={seulementFavoris} /> Mes favoris</label>
     </div>
-    {#if autour}<div class="compte">Autour du centre de la carte (30 km, {MAX_LISTE} parkings au plus)</div>{/if}
+    {#if lieu}
+      <div class="lieu">
+        <span>{lieu.type === 'moi' ? '📍' : '🏙️'} {lieu.type === 'moi' ? lieu.nom : `Autour de ${lieu.nom}`} · {rayon / 1000} km</span>
+        <button onclick={onquitterlieu} aria-label="Revenir aux parkings autour de la carte">✕</button>
+      </div>
+      {#if etatLieu === 'chargement'}<div class="compte" role="status">Chargement des parkings…</div>
+      {:else if etatLieu === 'echec'}<div class="compte" role="status">Certains parkings ne sont pas chargés : vérifie ta connexion</div>{/if}
+    {:else if autour}<div class="compte">Autour du centre de la carte (30 km, {MAX_LISTE} parkings au plus)</div>{/if}
     <div class="compte">
       {liste.length} parking{liste.length > 1 ? 's' : ''}
       {#if resultatFiltre.actif && resultatFiltre.nbInconnus > 0}
@@ -145,9 +191,14 @@
           <button class="lien" onclick={() => changerFiltre('afficherInconnus', true)}>Afficher</button>
         {/if}
       {/if}
+      {#if lieu && parkings.length >= MAX_LISTE} · les {MAX_LISTE} plus proches{/if}
     </div>
+    {/if}
   </div>
 
+  {#if chercherVille}
+    {#if !recherche.trim()}<p class="aide">Tape le nom d’une ville, par exemple « Poitiers ». La carte s’y placera.</p>{/if}
+  {:else}
   <ul>
     {#each liste as p (p.id)}
       {@const e = etats[p.id]}
@@ -192,6 +243,7 @@
                 <!-- Rien ne dit qu'il est public : peut-être privé -->
                 <span class="acces"><IconeQuestion taille={13} /> {ETIQUETTE_NON_PRECISE}</span>
               {/if}
+              {#if distances.has(p.id)}<span class="distance">{formatDistance(distances.get(p.id)!)}</span>{/if}
               <span>{LIBELLES_TYPE[p.type]}</span>
               <!-- « Fermé » du direct en doublon de l'étiquette « fermé » : la capacité à la place -->
               {#if e && !fermeDirectEnDoublon(a, e.etat)}<PlacesDirect etat={e} capacite={p.capacite} />{:else if p.capacite}<span>{p.capacite} places</span>{/if}
@@ -209,10 +261,15 @@
       <li class="vide">
         {seulementFavoris && !favoris.size
           ? 'Aucun favori pour l’instant : touche ☆ dans la fiche d’un parking pour l’ajouter.'
-          : 'Aucun parking ne correspond.'}
+          : lieu && !parkings.length
+            ? etatLieu === 'charge'
+              ? `Aucun parking connu à moins de ${rayon / 1000} km.`
+              : ''
+            : 'Aucun parking ne correspond.'}
       </li>
     {/each}
   </ul>
+  {/if}
 </div>
 
 <style>
@@ -254,6 +311,37 @@
   .compte {
     margin-top: 6px;
     font-size: 13px;
+    color: var(--texte-doux);
+  }
+  .lieu {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding-left: 12px;
+    border-radius: 10px;
+    background: var(--fond-doux);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .lieu button {
+    flex: none;
+    width: 44px;
+    height: 40px;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--texte-doux);
+    cursor: pointer;
+  }
+  .distance {
+    font-weight: 600;
+    color: var(--texte);
+  }
+  .aide {
+    margin: 0;
+    padding: 16px;
     color: var(--texte-doux);
   }
   .compte .lien {

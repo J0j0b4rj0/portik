@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { autourDuLieu, lieuQuitte, lireLieu, nomDuLieu, type Lieu } from '../src/lib/lieu.ts';
+import type { Parking } from '../src/lib/model.ts';
+import { comparerPassage, comparerProches, type ElementTri } from '../src/lib/tri.ts';
+
+const POITIERS: Lieu = { type: 'ville', nom: 'Poitiers', detail: 'Vienne (86)', lat: 46.58, lon: 0.341 };
+/** Parking à `km` kilomètres au nord du lieu */
+const a = (km: number): Parking => ({
+  id: `p${km}`, nom: `P${km}`, lat: POITIERS.lat + km / 111.2, lon: POITIERS.lon, type: 'surface', hauteur: null, entrees: [], sources: [],
+});
+const point = (km: number) => ({ lat: POITIERS.lat + km / 111.2, lon: POITIERS.lon });
+
+describe('autourDuLieu', () => {
+  it('reste à 5 km s’il y a 5 parkings, le plus proche d’abord', () => {
+    const r = autourDuLieu([a(8), a(4), a(1), a(3), a(2), a(0.5)], POITIERS);
+    expect(r.rayon).toBe(5_000);
+    expect(r.parkings.map((p) => p.id)).toEqual(['p0.5', 'p1', 'p2', 'p3', 'p4']);
+  });
+
+  it('s’élargit s’il y en a moins de 5, jusqu’à 30 km', () => {
+    expect(autourDuLieu([a(1), a(2), a(6), a(7), a(8), a(15)], POITIERS)).toMatchObject({ rayon: 10_000, parkings: { length: 5 } });
+    expect(autourDuLieu([a(1), a(25), a(40)], POITIERS)).toMatchObject({ rayon: 30_000, parkings: { length: 2 } });
+  });
+
+  it('un parking masqué par défaut ne compte pas pour le rayon', () => {
+    const ps = [a(1), a(2), a(3), a(4), a(4.5), a(7)];
+    expect(autourDuLieu(ps, POITIERS, (p) => p.id !== 'p1').rayon).toBe(10_000);
+  });
+});
+
+describe('nom et abandon du lieu', () => {
+  it('le bandeau ne garde pas un nom devenu faux', () => {
+    expect(nomDuLieu(POITIERS, null)).toBe('Poitiers');
+    expect(nomDuLieu(POITIERS, point(3))).toBe('Poitiers');
+    expect(nomDuLieu(POITIERS, point(6))).toBeNull();
+    expect(nomDuLieu(null, point(0))).toBeNull();
+  });
+
+  it('le lieu est quitté hors du rayon de ses parkings, et au plus tard à 10 km', () => {
+    expect(lieuQuitte(POITIERS, point(4), 5_000)).toBe(false);
+    expect(lieuQuitte(POITIERS, point(6), 5_000)).toBe(true);
+    expect(lieuQuitte(POITIERS, point(9), 30_000)).toBe(false);
+    expect(lieuQuitte(POITIERS, point(11), 30_000)).toBe(true);
+  });
+
+  it('relit une ville, jamais une position ni un enregistrement abîmé', () => {
+    expect(lireLieu({ ...POITIERS })).toEqual(POITIERS);
+    expect(lireLieu({ ...POITIERS, type: 'moi' })).toBeNull();
+    expect(lireLieu({ ...POITIERS, lat: 'x' })).toBeNull();
+    expect(lireLieu(null)).toBeNull();
+  });
+});
+
+describe('tris autour d’un lieu', () => {
+  const e = (nom: string, statut: ElementTri['statut'], distance: number | null, acces: ElementTri['acces'] = 0, margeMm: number | null = null): ElementTri => ({ nom, statut, distance, acces, margeMm });
+  const noms = (l: ElementTri[], c: typeof comparerPassage) => [...l].sort(c).map((x) => x.nom);
+
+  it('« ça passe d’abord » : le verdict, puis la distance ; réservés et fermés en bas de leur groupe', () => {
+    const l = [
+      e('inconnu proche', 'gris', 50),
+      e('vert loin', 'vert', 3000),
+      e('orange proche', 'orange', 100),
+      e('vert fermé tout proche', 'vert', 10, 2),
+      e('vert abonnés tout proche', 'vert', 20, 1),
+      e('vert proche', 'vert', 400),
+    ];
+    expect(noms(l, comparerPassage)).toEqual(['vert proche', 'vert loin', 'vert abonnés tout proche', 'vert fermé tout proche', 'orange proche', 'inconnu proche']);
+  });
+
+  it('« ça passe d’abord » sans lieu : la plus grande marge, comme avant', () => {
+    expect(noms([e('serré', 'vert', null, 0, 110), e('large', 'vert', null, 0, 900)], comparerPassage)).toEqual(['large', 'serré']);
+  });
+
+  it('« les plus proches » : la distance, réservés et fermés en bas', () => {
+    expect(noms([e('loin', 'vert', 900), e('réservé', 'vert', 10, 1), e('proche', 'rouge', 100)], comparerProches)).toEqual(['proche', 'loin', 'réservé']);
+  });
+});

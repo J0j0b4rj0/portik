@@ -86,6 +86,9 @@ export function carreauxDeVue(index: IndexFrance, vue: Vue): string[] {
   return [...ids].sort((a, b) => ecart(a) - ecart(b));
 }
 
+/** Carreaux des parkings autour d'un lieu choisi, même si la carte n'y est pas encore */
+export const carreauxDuLieu = (index: IndexFrance, lieu: Point): string[] => carreauxDe(index, boiteAutour(lieu, RAYON_LISTE));
+
 /** Distance (m) à laquelle un favori ou une correction peut retrouver son parking (RAYON_REF d'empreinte.ts) */
 const RAYON_SUIVI = 300;
 
@@ -138,13 +141,13 @@ export function preparerCarreau(parkings: Parking[], refsBordeaux: ReadonlySet<s
     .map((p) => (hauteurPeutEtrePartielle(p) ? { ...p, hauteur: { ...p.hauteur!, peutEtrePartielle: true as const } } : p));
 }
 
-/** Parkings de la Liste hors de Bordeaux : les plus proches du centre de la carte */
-export function parkingsAutour(parkings: Parking[], centre: Point): Parking[] {
-  const [sud, ouest, nord, est] = boiteAutour(centre, RAYON_LISTE);
+/** Parkings autour du centre de la carte ou du lieu choisi, le plus proche d'abord, MAX_LISTE au plus */
+export function parkingsAutour(parkings: Parking[], centre: Point, rayon = RAYON_LISTE): Parking[] {
+  const [sud, ouest, nord, est] = boiteAutour(centre, rayon);
   return parkings
     .filter((p) => dansBoite(p, [sud, ouest, nord, est]))
     .map((p) => ({ p, d: distance(p.lat, p.lon, centre.lat, centre.lon) }))
-    .filter(({ d }) => d <= RAYON_LISTE)
+    .filter(({ d }) => d <= rayon)
     .sort((a, b) => a.d - b.d)
     .slice(0, MAX_LISTE)
     .map(({ p }) => p);
