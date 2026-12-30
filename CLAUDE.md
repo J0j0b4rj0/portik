@@ -169,10 +169,12 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   Bordeaux, la Liste et le compte de « Où je passe » portent sur 30 km autour du centre de la carte (300 au plus).
 - **Lieu choisi** (`src/lib/lieu.ts`, `src/lib/tri.ts`, `src/lib/communes.ts`, avec leurs tests) : une ville, ou « Autour
   de moi ». La Liste et « Où je passe » portent sur 5 km autour, élargis à 10, 20 puis 30 km sous 5 parkings. Le bandeau
-  ne montre le nom qu'à moins de 5 km du lieu ; la carte partie plus loin (10 km au plus, sauf fiche ouverte), le lieu
-  est oublié. Tri « ça passe d'abord » : verdict, puis réservés, fermés et non précisés en bas de leur groupe (pas ceux
-  seulement « à vérifier », sans étiquette), puis distance, ou marge sans lieu. La position n'est demandée que sur appui
-  et n'est jamais enregistrée.
+  et la Liste montrent toujours le même lieu (`lieuDeVue`) : son nom à moins de 5 km, « autour de Poitiers » jusqu'à 10 km si
+  la Liste va jusque-là (ou fiche ouverte dans le rayon) ; ailleurs ou vu de loin, le lieu est oublié. La carte ramenée à
+  moins de 5 km de la dernière ville choisie ou d'une ville enregistrée la reprend, sauf après ✕, tant que la carte reste
+  là. Le bouton rond de la carte vaut « Autour de moi », qui suit la position. Tri « ça passe d'abord » : verdict,
+  puis réservés, fermés et non précisés en bas de leur groupe (pas ceux seulement « à vérifier », sans étiquette), puis
+  distance, ou marge sans lieu. La position n'est demandée que sur appui et n'est jamais enregistrée.
 - **Villes enregistrées** (`src/lib/villes.ts`, `tests/villes.test.ts`) : étoile dans le menu, la Liste et Paramètres › Mes
   villes ; dans la sauvegarde. Importer une sauvegarde d'avant les villes n'efface jamais celles du téléphone, même en
   remplaçant tout. Menu du haut court : 3 véhicules et 3 villes au plus, dont toujours ceux choisis ; il tient sans

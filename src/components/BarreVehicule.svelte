@@ -159,6 +159,8 @@
     white-space: nowrap;
   }
   .textes span {
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 12px;
     color: var(--texte-doux);
     white-space: nowrap;

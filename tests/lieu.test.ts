@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autourDuLieu, lieuQuitte, lireLieu, nomDuLieu, type Lieu } from '../src/lib/lieu.ts';
+import { autourDuLieu, deVille, lieuDeVue, lieuQuitte, lireLieu, loinDe, nomDuLieu, type Lieu, type VueDuLieu } from '../src/lib/lieu.ts';
 import type { Parking } from '../src/lib/model.ts';
 import { comparerPassage, comparerProches, type ElementTri } from '../src/lib/tri.ts';
 
@@ -32,8 +32,49 @@ describe('nom et abandon du lieu', () => {
   it('le bandeau ne garde pas un nom devenu faux', () => {
     expect(nomDuLieu(POITIERS, null)).toBe('Poitiers');
     expect(nomDuLieu(POITIERS, point(3))).toBe('Poitiers');
-    expect(nomDuLieu(POITIERS, point(6))).toBeNull();
-    expect(nomDuLieu(null, point(0))).toBeNull();
+    // À côté de la ville, mais encore dans le rayon de la Liste : le même titre qu'elle
+    expect(nomDuLieu(POITIERS, point(6))).toBe('autour de Poitiers');
+    expect(nomDuLieu({ ...POITIERS, type: 'moi', nom: 'Autour de moi' }, point(6))).toBe('Autour de moi');
+  });
+
+  it('« de », « d’ », « du », « des » selon le nom', () => {
+    expect(['Poitiers', 'Angers', 'Évreux', 'Le Havre', 'Les Sables-d’Olonne', 'La Rochelle', 'Lesparre-Médoc'].map(deVille)).toEqual([
+      'de Poitiers', 'd’Angers', 'd’Évreux', 'du Havre', 'des Sables-d’Olonne', 'de La Rochelle', 'de Lesparre-Médoc',
+    ]);
+  });
+
+  describe('lieuDeVue : le même lieu pour le bandeau et la Liste', () => {
+    const vue = (km: number, x: Partial<VueDuLieu> = {}): VueDuLieu => ({ centre: point(km), deLoin: false, fiche: false, rayon: 5_000, ...x });
+    /** Ville enregistrée, 8 km au nord de Poitiers */
+    const VOISINE: Lieu = { type: 'ville', nom: 'Voisine', lat: point(8).lat, lon: POITIERS.lon };
+
+    it('oublié vu de loin ou ailleurs, repris quand la carte revient dessus', () => {
+      expect(lieuDeVue(POITIERS, [POITIERS], vue(0, { deLoin: true }))).toBeNull();
+      expect(lieuDeVue(POITIERS, [POITIERS], vue(50))).toBeNull();
+      expect(lieuDeVue(null, [POITIERS], vue(6))).toBeNull();
+      expect(lieuDeVue(null, [POITIERS], vue(4))).toBe(POITIERS);
+    });
+
+    it('une ville ni choisie en dernier ni enregistrée ne revient pas', () => {
+      expect(lieuDeVue(null, [VOISINE], vue(0))).toBeNull();
+    });
+
+    it('garde le lieu tant qu’on est dessus, puis prend la ville connue la plus proche', () => {
+      expect(lieuDeVue(POITIERS, [VOISINE], vue(4.5))).toBe(POITIERS);
+      expect(lieuDeVue(POITIERS, [POITIERS, VOISINE], vue(6))).toBe(VOISINE);
+      expect(lieuDeVue(null, [POITIERS, VOISINE], vue(4.8))).toBe(VOISINE);
+    });
+
+    it('fiche ouverte depuis la Liste, au bord du rayon : le lieu reste ; ailleurs (favori), non', () => {
+      expect(lieuDeVue(POITIERS, [], vue(25, { fiche: true, rayon: 30_000 }))).toBe(POITIERS);
+      expect(lieuDeVue(POITIERS, [], vue(300, { fiche: true, rayon: 30_000 }))).toBeNull();
+    });
+
+    it('fermé par ✕ : pas repris tant que la carte reste là', () => {
+      expect(lieuDeVue(null, [POITIERS], vue(1), point(0))).toBeNull();
+      expect(loinDe(point(0), point(9))).toBe(false);
+      expect(loinDe(point(0), point(11))).toBe(true);
+    });
   });
 
   it('le lieu est quitté hors du rayon de ses parkings, et au plus tard à 10 km', () => {

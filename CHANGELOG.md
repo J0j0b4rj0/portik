@@ -18,8 +18,8 @@ n'apparaît que sur GitHub.
   connexion. La Liste montre ceux qui entourent le centre de la carte.
 - Chercher une ville : dans le menu du haut (« Où ») ou dans la Liste. La carte s'y place, et la Liste montre les
   parkings autour avec leur distance, à 5 km ou plus loin s'il y en a peu. Accents et tirets facultatifs, « St » pour
-  « Saint ». La liste des villes se télécharge à la première recherche, puis marche sans connexion.
-- « Autour de moi », dans le même menu, et le tri « les plus proches ».
+  « Saint ». Ramener la carte sur la dernière ville choisie, ou sur une ville enregistrée, y revient. La liste des villes se télécharge à la première recherche, puis marche sans connexion.
+- « Autour de moi », dans le même menu ou par le bouton rond de la carte, et le tri « les plus proches ».
 - Villes enregistrées : touche l'étoile à côté d'une ville (menu du haut ou Liste) pour la retrouver dans ce menu. Toutes
   sont dans Paramètres › Mes villes, et dans la sauvegarde. Leurs parkings sont gardés sur le téléphone, pour servir sans
   connexion (le fond de carte se limite aux endroits déjà vus). Le menu reste court : trois véhicules et trois villes au plus.

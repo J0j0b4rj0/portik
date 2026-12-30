@@ -1,5 +1,5 @@
 // Lieu choisi (une ville, ou « autour de moi ») : les parkings autour, du plus proche au plus loin, tant que la
-// carte n'est pas partie ailleurs. Fonctions pures ; état : lieu.svelte.ts.
+// carte n'est pas partie ailleurs. Il revient quand la carte y est ramenée. Fonctions pures ; état : lieu.svelte.ts.
 import { parkingsAutour } from './carreaux.ts';
 import { distance, type Point } from './geo.ts';
 import type { Parking } from './model.ts';
@@ -16,7 +16,7 @@ export interface Lieu extends Point {
 export const RAYONS_LIEU = [5_000, 10_000, 20_000, 30_000];
 /** Nombre de parkings en dessous duquel on cherche plus loin */
 export const MIN_PARKINGS = 5;
-/** Le nom du lieu reste dans le bandeau tant que le centre de la carte est à moins de cette distance (m) */
+/** La carte est sur le lieu quand son centre est à moins de cette distance (m) */
 export const PORTEE_NOM = 5_000;
 
 export interface AutourDuLieu {
@@ -45,9 +45,49 @@ const PORTEE_MAX = 10_000;
 export const lieuQuitte = (lieu: Point, centre: Point, rayon: number) =>
   ecart(lieu, centre) > Math.min(PORTEE_MAX, Math.max(rayon, PORTEE_NOM));
 
-/** Nom à montrer dans le bandeau : null dès que la carte montre un autre endroit que le lieu */
-export const nomDuLieu = (lieu: Lieu | null, centre: Point | null) =>
-  lieu && (!centre || ecart(lieu, centre) <= PORTEE_NOM) ? lieu.nom : null;
+/** Un parking de la Liste, au bord du rayon, n'est pas exactement au centre de la carte quand sa fiche est ouverte (m) */
+const MARGE_FICHE = 2_000;
+
+export interface VueDuLieu {
+  centre: Point;
+  /** Vue de loin : des bulles, sans les parkings */
+  deLoin: boolean;
+  /** Fiche d'un parking ouverte */
+  fiche: boolean;
+  /** Rayon des parkings montrés autour du lieu (m) */
+  rayon: number;
+}
+
+/**
+ * Lieu qui vaut pour la vue de la carte : c'est lui que montrent le bandeau et la Liste, toujours ensemble.
+ * @param connus dernière ville choisie et villes enregistrées : ramener la carte sur l'une d'elles la reprend
+ * @param quitte endroit où l'utilisateur a demandé les parkings autour de la carte (✕) : rien n'y est repris
+ */
+export function lieuDeVue(actuel: Lieu | null, connus: Lieu[], v: VueDuLieu, quitte: Point | null = null): Lieu | null {
+  if (v.deLoin) return null;
+  if (actuel && ecart(actuel, v.centre) <= PORTEE_NOM) return actuel;
+  // Fiche ouverte depuis la Liste : on y revient ensuite, la Liste ne change pas
+  if (actuel && v.fiche && ecart(actuel, v.centre) <= v.rayon + MARGE_FICHE) return actuel;
+  const proches = quitte
+    ? []
+    : connus.map((l) => ({ l, d: ecart(l, v.centre) })).filter(({ d }) => d <= PORTEE_NOM).sort((a, b) => a.d - b.d);
+  if (proches.length) return proches[0].l;
+  return actuel && !lieuQuitte(actuel, v.centre, v.rayon) ? actuel : null;
+}
+
+/** L'endroit quitté par ✕ est loin : les villes connues peuvent de nouveau être reprises */
+export const loinDe = (endroit: Point, centre: Point) => ecart(endroit, centre) > PORTEE_MAX;
+
+/** « de Poitiers », « d'Angers », « du Havre », « des Sables-d'Olonne » */
+export function deVille(nom: string): string {
+  if (/^le /i.test(nom)) return `du ${nom.slice(3)}`;
+  if (/^les /i.test(nom)) return `des ${nom.slice(4)}`;
+  return /^[aeiouyàâäéèêëîïôöùûüœæ]/i.test(nom) ? `d’${nom}` : `de ${nom}`;
+}
+
+/** Nom dans le bandeau : « Poitiers » ; « autour de Poitiers » quand la carte est à côté, comme le titre de la Liste */
+export const nomDuLieu = (lieu: Lieu, centre: Point | null) =>
+  lieu.type === 'moi' || !centre || ecart(lieu, centre) <= PORTEE_NOM ? lieu.nom : `autour ${deVille(lieu.nom)}`;
 
 /** Lieu relu du téléphone ; null s'il est absent ou abîmé */
 export function lireLieu(x: unknown): Lieu | null {

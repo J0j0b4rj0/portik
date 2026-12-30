@@ -6,7 +6,7 @@
   import { distance } from '../lib/geo.ts';
   import { formatDistance } from '../lib/itineraire.ts';
   import type { Commune } from '../lib/communes.ts';
-  import type { Lieu } from '../lib/lieu.ts';
+  import { deVille, type Lieu } from '../lib/lieu.ts';
   import { dureeLimitee } from '../lib/duree.ts';
   import EtoileVille from './EtoileVille.svelte';
   import PropositionsVilles from './PropositionsVilles.svelte';
@@ -177,7 +177,7 @@
     </div>
     {#if lieu}
       <div class="lieu">
-        <span>{lieu.type === 'moi' ? '📍' : '🏙️'} {lieu.type === 'moi' ? lieu.nom : `Autour de ${lieu.nom}`} · {rayon / 1000} km</span>
+        <span>{lieu.type === 'moi' ? '📍' : '🏙️'} {lieu.type === 'moi' ? lieu.nom : `Autour ${deVille(lieu.nom)}`} · {rayon / 1000} km</span>
         {#if lieu.type === 'ville'}<EtoileVille {lieu} />{/if}
         <button class="quitter" onclick={onquitterlieu} aria-label="Revenir aux parkings autour de la carte">✕</button>
       </div>

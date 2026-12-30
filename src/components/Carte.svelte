@@ -63,6 +63,8 @@
     bulles: Bulle[];
     /** La carte s'est arrêtée sur une nouvelle vue */
     onvue?: (vue: Vue) => void;
+    /** La carte suit la position de l'utilisateur : bouton rond, puis chaque déplacement tant qu'elle la suit */
+    onposition?: (p: { lat: number; lon: number }) => void;
     selection: string | null;
     /** Identifiants des parkings favoris (petite étoile sur le marqueur) */
     favoris: Set<string>;
@@ -86,6 +88,7 @@
     depart,
     bulles,
     onvue,
+    onposition,
     selection,
     favoris,
     repere = null,
@@ -409,7 +412,10 @@
     localisation.on('trackuserlocationend', () => (suivi = false));
     localisation.on('geolocate', (e) => {
       position.derniere = { lat: e.coords.latitude, lon: e.coords.longitude, date: Date.now() };
+      if (suivi) onposition?.(position.derniere);
     });
+    // Bouton rond quand la carte s'était éloignée : elle revient sur la position déjà connue
+    localisation.on('userlocationfocus', () => position.derniere && onposition?.(position.derniere));
 
     c.on('load', () => {
       for (const s of Object.keys(COULEURS) as Statut[]) {

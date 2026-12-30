@@ -29,11 +29,13 @@
   import type { EtatDirect, ParkingDataset } from './lib/model.ts';
   import { aBordeaux, carreauxDeVue, carreauxDuLieu, carreauxSuivis, endroitCharge, idCarreau, lireDepart, parkingsAutour, ZOOM_CARREAUX, type Depart, type Vue } from './lib/carreaux.ts';
   import { chargerIndexFrance, demanderCarreaux, france, garderCarreaux } from './lib/france.svelte.ts';
-  import type { Point } from './lib/geo.ts';
+  import { distance, type Point } from './lib/geo.ts';
+  import { positionRecente } from './lib/position.svelte.ts';
+  import { lieuDeVille } from './lib/villes.ts';
   import type { Commune } from './lib/communes.ts';
   import { chargerVilles, villes } from './lib/villes.svelte.ts';
-  import { autourDuLieu, lieuQuitte, nomDuLieu, type Lieu } from './lib/lieu.ts';
-  import { changerLieu, chargerLieu, lieu, lieuDeCommune } from './lib/lieu.svelte.ts';
+  import { autourDuLieu, lieuDeVue, loinDe, nomDuLieu, type Lieu } from './lib/lieu.ts';
+  import { changerLieu, chargerLieu, choisirVilleActuelle, lieu, lieuDeCommune } from './lib/lieu.svelte.ts';
   import { ecrireReglage, lireReglage } from './lib/stockage.ts';
   import { chargerEtats, chargerZone, etatsFrais, ZONES } from './lib/parkings.ts';
   import { LIBELLES_TYPE } from './lib/format.ts';
@@ -140,7 +142,8 @@
     if (france.index && carreauxDuLieu(france.index, lieu.actuel).every((id) => carreauxCharges.has(id))) return 'charge';
     return france.echec || (!france.index && essai > 0) ? 'echec' : 'chargement';
   });
-  const zoneAffichee = $derived((!deLoin && nomDuLieu(lieu.actuel, vueCarte)) || (autour || deLoin ? 'France' : zone.nom));
+  /** Bandeau : le même lieu que la Liste (accorderLieu) */
+  const zoneAffichee = $derived(lieu.actuel ? nomDuLieu(lieu.actuel, vueCarte) : autour || deLoin ? 'France' : zone.nom);
   const parkingsListe = $derived(duLieu ? duLieu.parkings : autour ? parkingsAutour(parkings, vueProche!) : parkings.filter((p) => idsBordeaux.has(p.id)));
   /** Filtre « Où je passe » : le compte du bouton, le même que celui de la Liste */
   const resultatFiltre = $derived(filtrerOuJePasse(parkingsListe.filter((p) => !masqueParDefaut(p, idsFavoris)), vehiculeMm, filtre));
@@ -228,12 +231,33 @@
     untrack(() => garderCarreaux(ids));
   });
 
+  /** Endroit où l'utilisateur a fermé le lieu (✕) : il n'y revient pas tout seul, tant que la carte y reste */
+  let lieuFerme = $state.raw<Point | null>(null);
+  /** « Autour de moi », si c'est le dernier lieu demandé : repris lui aussi, tant que la position est récente */
+  let moi: Lieu | null = null;
+  /**
+   * Accorde le lieu à la carte : oublié quand elle est ailleurs, repris quand elle revient sur la dernière ville
+   * choisie ou sur une ville enregistrée. Le bandeau et la Liste le suivent tous les deux.
+   */
+  function accorderLieu() {
+    if (!vueCarte) return;
+    if (lieuFerme && (deLoin || loinDe(lieuFerme, vueCarte))) lieuFerme = null;
+    const connus = [...(moi && positionRecente() ? [moi] : []), ...(lieu.derniereVille ? [lieu.derniereVille] : []), ...villes.liste.map(lieuDeVille)];
+    const l = lieuDeVue(lieu.actuel, connus, { centre: vueCarte, deLoin, fiche: !!selection, rayon: duLieu?.rayon ?? 0 }, lieuFerme);
+    if (l !== lieu.actuel) changerLieu(l);
+  }
+  // Villes lues du téléphone ou importées après l'arrivée de la carte
+  $effect(() => {
+    void villes.liste;
+    void lieu.derniereVille;
+    untrack(accorderLieu);
+  });
+
   let minuterieVue: ReturnType<typeof setTimeout> | undefined;
   function vueChangee(v: Vue) {
     vueCarte = v;
     if (v.zoom >= ZOOM_CARREAUX) vueProche = v;
-    // Carte partie loin du lieu choisi : la Liste la suit de nouveau. Pas en ouvrant un de ses parkings
-    if (lieu.actuel && !selection && lieuQuitte(lieu.actuel, v, duLieu!.rayon)) changerLieu(null);
+    accorderLieu();
     // Retenue sur le téléphone pour la prochaine ouverture, une fois la carte posée
     clearTimeout(minuterieVue);
     minuterieVue = setTimeout(() => {
@@ -317,7 +341,9 @@
   function allerAuLieu(l: Lieu) {
     fermerFiche();
     repere = null;
-    changerLieu(l);
+    lieuFerme = null;
+    moi = null;
+    choisirVilleActuelle(l);
     carte?.allerA(l, ZOOM_VILLE);
   }
 
@@ -332,6 +358,14 @@
     allerAuLieu(lieuDeCommune(c));
   }
 
+  /** La carte suit la position (« Autour de moi », ou bouton rond de la carte) : le lieu la suit, par pas de 200 m */
+  function positionSuivie(p: Point) {
+    if (lieu.actuel?.type === 'moi' && distance(lieu.actuel.lat, lieu.actuel.lon, p.lat, p.lon) < 200) return;
+    lieuFerme = null;
+    moi = { type: 'moi', nom: 'Autour de moi', lat: p.lat, lon: p.lon };
+    changerLieu(moi);
+  }
+
   /** Position introuvable ou refusée, dite sur la carte quelques secondes */
   let avisPosition = $state<string | null>(null);
   async function autourDeMoi() {
@@ -340,8 +374,7 @@
     repere = null;
     avisPosition = 'Recherche de ta position…';
     try {
-      const p = await carte!.localiser();
-      changerLieu({ type: 'moi', nom: 'Autour de moi', ...p });
+      positionSuivie(await carte!.localiser());
       avisPosition = null;
     } catch {
       avisPosition = 'Position introuvable : autorise la localisation pour Portik';
@@ -372,6 +405,7 @@
       {depart}
       {bulles}
       onvue={vueChangee}
+      onposition={positionSuivie}
       {selection}
       favoris={idsFavoris}
       {repere}
@@ -397,7 +431,10 @@
         {etatLieu}
         {chercherVille}
         onville={choisirVille}
-        onquitterlieu={() => changerLieu(null)}
+        onquitterlieu={() => {
+          lieuFerme = vueCarte;
+          changerLieu(null);
+        }}
         etats={etatsEnDirect} {vehiculeMm} favoris={idsFavoris} onselect={choisirDepuisListe}
       />{/key}</div>
   {:else if vue === 'parametres'}

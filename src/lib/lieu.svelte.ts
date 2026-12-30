@@ -5,12 +5,14 @@ import { lireLieu, type Lieu } from './lieu.ts';
 import * as stockage from './stockage.ts';
 
 const CLE = 'lieu';
+const CLE_DERNIERE = 'derniereVille';
 
-export const lieu = $state<{ actuel: Lieu | null }>({ actuel: null });
+export const lieu = $state<{ actuel: Lieu | null; derniereVille: Lieu | null }>({ actuel: null, derniereVille: null });
 
 export async function chargerLieu(): Promise<void> {
   const lu = lireLieu(await stockage.lireReglage(CLE).catch(() => null));
   lieu.actuel ??= lu;
+  lieu.derniereVille ??= lireLieu(await stockage.lireReglage(CLE_DERNIERE).catch(() => null)) ?? lu;
 }
 
 export function changerLieu(l: Lieu | null): void {
@@ -18,6 +20,13 @@ export function changerLieu(l: Lieu | null): void {
   stockage.ecrireReglage(CLE, l?.type === 'ville' ? { ...l } : null).catch(() => {
     // Non retenu pour la prochaine ouverture, mais appliqué tout de suite
   });
+}
+
+/** Ville choisie par l'utilisateur (recherche, menu, Mes villes) : retenue pour la reprendre en revenant dessus */
+export function choisirVilleActuelle(l: Lieu): void {
+  changerLieu(l);
+  lieu.derniereVille = l;
+  stockage.ecrireReglage(CLE_DERNIERE, { ...l }).catch(() => {});
 }
 
 export const lieuDeCommune = (c: Commune): Lieu => ({
