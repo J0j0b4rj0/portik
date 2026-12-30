@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    # Chaque lundi à 4 h 17 UTC : rafraîchit les données open data
+    # Chaque lundi à 4 h 17 UTC : rafraîchit les données open data, France comprise
     - cron: '17 4 * * 1'
   workflow_dispatch:
 
@@ -18,7 +18,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Données France : le lundi ou à la main (« Run workflow »), jamais à chaque push. Elles sont gardées dans la
+  # branche donnees-france, qui n'a toujours qu'un seul commit : l'historique Git ne grossit pas.
+  france:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Dernières données valides
+        run: |
+          mkdir -p public/data/france
+          if git fetch --depth=1 origin donnees-france; then
+            git archive FETCH_HEAD | tar -x -C public/data/france
+          fi
+
+      # Source en panne ou réponse incomplète : le script ne touche à rien et affiche un avertissement.
+      # Il n'utilise aucune dépendance npm : pas besoin de npm ci.
+      - name: Génération
+        run: node scripts/parkings/index-france.ts --rapport "$GITHUB_STEP_SUMMARY"
+
+      - name: Publication dans la branche donnees-france
+        run: |
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index-france"
+          git add -f public/data/france
+          ARBRE=$(git write-tree --prefix=public/data/france/)
+          if [ "$ARBRE" = "$(git rev-parse --verify --quiet 'FETCH_HEAD^{tree}')" ]; then
+            echo "Données inchangées."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Commit sans parent : il remplace le précédent
+          COMMIT=$(git commit-tree "$ARBRE" -m "data(donnees): parkings de France du $(date -u +%Y-%m-%d)")
+          git push --force origin "$COMMIT:refs/heads/donnees-france"
+
   build:
+    needs: france
+    # Aussi quand « france » est sautée (push) ou a échoué : on publie avec les dernières données valides
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -34,6 +79,15 @@ jobs:
       # l'instantané commité dans public/data/ et affiche un avertissement.
       - name: Données des parkings
         run: npm run data:parkings
+
+      - name: Données France (dernières valides)
+        run: |
+          if git fetch --depth=1 origin donnees-france; then
+            mkdir -p public/data/france
+            git archive FETCH_HEAD | tar -x -C public/data/france
+          else
+            echo "::warning::Pas encore de données France : lancer ce workflow à la main (Run workflow)."
+          fi
 
       # Fusion des hauteurs de data/voitures-complements.csv, sans réseau.
       # Échoue si une hauteur remplie n'a pas de source.
@@ -57,6 +111,8 @@ jobs:
 
   deploy:
     needs: build
+    # Sans cette condition, « france » sautée ferait sauter aussi le déploiement
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

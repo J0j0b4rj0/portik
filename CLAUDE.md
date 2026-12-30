@@ -25,6 +25,7 @@ npm run build   # build de production dans dist/
 npm run icons   # régénère public/icons/* et public/favicon.ico
 npm run captures   # refait les captures du README (docs/captures/), Chrome requis
 npm run data:parkings          # parkings Bordeaux (Bordeaux Métropole + Overpass)
+npm run data:france            # parkings de France (Overpass), rapport dans .cache/france/rapport.md
 npm run data:voitures -- --hors-ligne   # refusionne le CSV de compléments, sans réseau
 ```
 
@@ -35,6 +36,10 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
 
 - `public/data/parkings-bordeaux.json` : instantané généré par `scripts/parkings/` (fusion Bordeaux Métropole
   + OpenStreetMap), régénéré en CI ; l'instantané commité sert de secours si une source tombe.
+- `public/data/france/` : France hors du rectangle de Bordeaux (`BBOX_BORDEAUX`), en carreaux de 1°, d'après OSM
+  (`scripts/parkings/index-france.ts`). **Jamais dans `main`** (ignoré par git) : régénéré le lundi ou à la main dans
+  la branche `donnees-france`, toujours réduite à un commit. Source en panne ou données en forte baisse (`refus`) :
+  les dernières valides restent. Avant d'intégrer une source : vérifier licence et mention, compatibles ODbL.
 - `data/voitures-wikidata.json` : export brut Wikidata (`scripts/fetch-cars.ts`, PR mensuelle par
   `.github/workflows/voitures.yml`).
 - `data/voitures-complements.csv` : hauteurs ajoutées à la main pour les modèles sans hauteur sur Wikidata.
@@ -129,6 +134,15 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
 - **Entrée nommée** (`rattacherParNom`, `scripts/parkings/merge.ts`) : au parking que son nom désigne, parmi ceux
   à moins de 150 m, avec au moins 2 mots d'avance (hors mots communs à tous les voisins) ; sinon le contour le plus
   proche. Chaque déplacement est écrit dans le journal de génération.
+- **France** (`scripts/parkings/france.ts`, `tests/france.test.ts`) : les règles de Bordeaux ne changent pas ; celles
+  propres à la France passent par des paramètres facultatifs de `merge.ts`. Ce qui touche le rectangle de Bordeaux est à
+  Bordeaux, le reste à la France ; un parking est dans un carreau et un seul, d'après son point. Deux éléments OSM
+  sont réunis s'ils sont accolés, de même nom (150 m, capacités à 10 % près, couverts) ou au même endroit (l'un sans
+  nom dans le contour de l'autre) ; jamais si chaque nom a un mot que l'autre n'a pas, ni un arrêt minute avec son
+  parking. Un nom d'exploitant n'est pas un nom vide (« Parking Tisséo » et « Métro Arènes 1 » restent deux
+  parkings) : dans le doute, on ne réunit pas. La hauteur d'une entrée reste à l'entrée, et une hauteur ne passe
+  jamais d'un parking à l'autre. Chaque fusion est dans le rapport : montrer la liste à l'utilisateur avant
+  d'élargir la règle.
 - **Jamais d'exception en dur pour un parking** : passer par les données (OSM, corrigé sur place par
   l'utilisateur) ou par ses corrections.
 

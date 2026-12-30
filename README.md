@@ -68,7 +68,7 @@ dans un fichier pour les garder ou les passer sur un autre appareil.
 
 La Base nationale des lieux de stationnement (BNLS) n'étant plus mise à jour, elle ne sera utilisée qu'en complément.
 
-**Licence des données dérivées.** Les fichiers `public/data/*.json` combinent des données OpenStreetMap et des
+**Licence des données dérivées.** Les fichiers de `public/data/` combinent des données OpenStreetMap et des
 données sous Licence Ouverte : ce sont des bases de données dérivées d'OpenStreetMap, diffusées sous
 **ODbL** (© contributeurs OpenStreetMap). Le **code** de Portik est sous licence **MIT** (voir [LICENSE](LICENSE)).
 
@@ -95,12 +95,19 @@ npm run build          # build de production dans dist/
 
 ```sh
 npm run data:parkings  # régénère public/data/parkings-bordeaux.json
+npm run data:france    # régénère public/data/france/ (France hors Bordeaux) et .cache/france/rapport.md
 npm run data:voitures  # modèles et hauteurs depuis Wikidata (~10 min)
 ```
 
 Le script interroge Bordeaux Métropole et Overpass, rapproche les deux sources (la donnée de la collectivité
 prime, OSM complète) et écrit un JSON statique. Le téléphone n'interroge jamais Overpass : seul le flux des places
 libres est appelé en direct. Si une source est indisponible, l'instantané existant est conservé.
+
+La France, hors du rectangle de Bordeaux Métropole, vient d'OpenStreetMap (France métropolitaine) et est découpée
+en carreaux de 1° : `public/data/france/index.json` les décrit, `46_0.json` va de 46 à 47° N et de 0 à 1° E. Ces
+fichiers ne sont pas dans `main` : GitHub Actions les régénère le lundi ou à la main, et les garde dans la
+branche `donnees-france`, réduite à un seul commit. Une réponse vide ou incomplète ne remplace jamais les
+dernières données valides.
 
 Les voitures viennent de Wikidata, interrogé par lots de marques (bascule entre query.wikidata.org,
 query-next et QLever en cas d'erreur). Un workflow mensuel ouvre une Pull Request à relire. Environ 28 % des

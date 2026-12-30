@@ -17,6 +17,9 @@ n'apparaît que sur GitHub.
   droit `write_api` seul, sans serveur ni secret), retour dans Portik, déconnexion qui révoque le jeton.
   Visible seulement en mode test (paramètre caché `?osm-test`, bandeau « MODE TEST ») ; jeton rangé dans une
   base à part, jamais dans la sauvegarde. Aucun envoi de données, et le vrai serveur n'est pas branché.
+- Données de la France entière d'après OpenStreetMap (étape 4a), en carreaux de 1°, pas encore utilisées par
+  l'appli. Rafraîchies le lundi ou à la main, dans la branche `donnees-france` (un seul commit) ; les dernières
+  valides sont gardées si la source est en panne. Le fichier de Bordeaux et ses règles ne changent pas.
 
 ## [0.7.1] - 2026-12-25
 

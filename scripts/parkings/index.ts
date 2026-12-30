@@ -9,15 +9,14 @@ import { dirname } from 'node:path';
 import type { DatasetSource, ParkingDataset } from '../../src/lib/model.ts';
 import { fusionner, type DeplacementEntree, type Fusion } from './merge.ts';
 import { verifierTarifs } from '../../src/lib/tarif.ts';
-import { accesNonPrecise, deciderAcces, raisonNonPrecise, type SignauxBordeaux, type SignauxOSM } from '../../src/lib/restriction.ts';
-import { remplacerSectionAcces, type DouteAcces } from './a-verifier.ts';
+import type { SignauxBordeaux } from '../../src/lib/restriction.ts';
+import { poserAcces } from './acces.ts';
+import { remplacerSectionAcces } from './a-verifier.ts';
 import { signauxBordeaux, telechargerBordeaux, versParking } from './sources/bordeaux.ts';
-import { convertirOSM, telechargerOSM, type Bbox } from './sources/osm.ts';
+import { BBOX_BORDEAUX, convertirOSM, telechargerOSM } from './sources/osm.ts';
 
 const SORTIE = 'public/data/parkings-bordeaux.json';
 const A_VERIFIER = 'data/a-verifier-sur-le-terrain.md';
-// Emprise des 28 communes de Bordeaux Métropole (avec une petite marge)
-const BBOX_BORDEAUX: Bbox = [44.7, -0.82, 45.0, -0.39];
 
 const ci = !!process.env.GITHUB_ACTIONS;
 const avertir = (m: string) => console.warn(ci ? `::warning::${m}` : `⚠ ${m}`);
@@ -74,26 +73,7 @@ async function main() {
   // Qui peut entrer : abonnés, résidents, clientèle, sur réservation, fermé (règles prudentes, testées).
   // Le doute ne donne pas d'étiquette : il part dans la liste à vérifier sur le terrain.
   const aujourdhui = maintenant.slice(0, 10);
-  const doutesAcces: DouteAcces[] = [];
-  const notesAcces: string[] = [];
-  for (const p of parkings) {
-    const signauxOSM = p.sources
-      .filter((s) => s.id === 'osm')
-      .map((s) => osm.signauxAcces?.get(s.ref))
-      .filter((s): s is SignauxOSM => !!s);
-    const bm = signauxBM.get(p.id) ?? null;
-    const d = deciderAcces(bm, signauxOSM, aujourdhui);
-    if (d.restriction) p.restriction = d.restriction;
-    if (d.accesAVerifier) p.accesAVerifier = d.accesAVerifier;
-    for (const raison of d.doutes) doutesAcces.push({ nom: p.nom, id: p.id, raison });
-    // Rien ne dit qu'il est public : étiquette « accès non précisé », jamais le moins cher, à vérifier
-    const entreeAvecHauteur = [...p.entrees, ...(p.sorties ?? [])].some((e) => e.hauteur != null);
-    if (!d.restriction && !d.accesAVerifier && accesNonPrecise(bm, signauxOSM, entreeAvecHauteur)) {
-      p.accesNonPrecise = true;
-      doutesAcces.push({ nom: p.nom, id: p.id, raison: raisonNonPrecise(signauxOSM) });
-    }
-    for (const note of d.notes) notesAcces.push(`« ${p.nom} » (${p.id}) : ${note}`);
-  }
+  const { doutes: doutesAcces, notes: notesAcces } = poserAcces(parkings, signauxBM, osm.signauxAcces, aujourdhui);
 
   const dataset: ParkingDataset = { zone: 'Bordeaux Métropole', genere: maintenant, sources, parkings };
 

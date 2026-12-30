@@ -15,6 +15,7 @@
     "icons": "node scripts/icons.mjs",
     "captures": "node scripts/captures.ts",
     "data:parkings": "node scripts/parkings/index.ts",
+    "data:france": "node scripts/parkings/index-france.ts",
     "release:notes": "node scripts/release-notes.ts",
     "data:voitures": "node scripts/fetch-cars.ts"
   },

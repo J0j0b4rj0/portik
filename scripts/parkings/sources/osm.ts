@@ -16,7 +16,16 @@ export const MIROIRS_OVERPASS = [
 
 export type Bbox = [sud: number, ouest: number, nord: number, est: number];
 
-interface ElementOSM {
+/** Emprise des 28 communes de Bordeaux Métropole (avec une petite marge) : ce fichier et la France se partagent ici */
+export const BBOX_BORDEAUX: Bbox = [44.7, -0.82, 45.0, -0.39];
+
+/** Zone à télécharger : un rectangle, ou une aire Overpass (3600000000 + numéro de la relation OSM) */
+export type ZoneOSM = Bbox | { aire: number };
+
+/** France métropolitaine, Corse comprise (relation 1403916) */
+export const AIRE_FRANCE: ZoneOSM = { aire: 3601403916 };
+
+export interface ElementOSM {
   type: 'node' | 'way' | 'relation';
   id: number;
   lat?: number;
@@ -38,6 +47,8 @@ export type EntreeOSM = Entree & {
   souterrain?: boolean;
   /** Sens déduit au rattachement au parking */
   sens?: Sens;
+  /** Sortie d'après son tag entrance=exit (France seulement : aucun à Bordeaux) */
+  sortieTaguee?: true;
 };
 
 export interface DonneesOSM {
@@ -50,9 +61,9 @@ export interface DonneesOSM {
   signauxAcces?: Map<string, SignauxOSM>;
 }
 
-export async function telechargerOSM(bbox: Bbox): Promise<ElementOSM[]> {
-  const b = bbox.join(',');
-  const requete = `[out:json][timeout:180];
+export async function telechargerOSM(zone: ZoneOSM): Promise<ElementOSM[]> {
+  const b = Array.isArray(zone) ? zone.join(',') : 'area.zone';
+  const requete = `[out:json][timeout:180];${Array.isArray(zone) ? '' : `\narea(${zone.aire})->.zone;`}
 (
   nwr["amenity"="parking"]["parking"~"^(underground|multi-storey|rooftop)$"](${b});
   nwr["amenity"="parking"]["maxheight"](${b});
@@ -136,16 +147,19 @@ export function convertirOSM(elements: ElementOSM[]): DonneesOSM {
         ref: `node/${e.id}`,
         voies: voiesParNoeud.get(e.id) ?? [],
         souterrain: t.parking === 'underground',
+        ...(t.entrance === 'exit' ? { sortieTaguee: true as const } : {}),
       });
       continue;
     }
     if (t.amenity !== 'parking' || ['private', 'no'].includes(t.access)) continue;
     // Accès piétons parfois tagués à tort comme parkings (« Accès piéton au parking… »)
     if (/pi[ée]ton|pedestrian/i.test(t.name ?? '')) continue;
-    const contour = contourDe(e);
+    let contour = contourDe(e);
     const lat = e.lat ?? (e.bounds ? (e.bounds.minlat + e.bounds.maxlat) / 2 : undefined);
     const lon = e.lon ?? (e.bounds ? (e.bounds.minlon + e.bounds.maxlon) / 2 : undefined);
     if (lat == null || lon == null) continue;
+    // Relation « site » faite seulement de nœuds (entrées, sorties) : pas de contour, son centre en tient lieu
+    if (!contour.length) contour = [{ lat, lon }];
 
     const h = parseMaxheight(t.maxheight) ?? parseMaxheight(t['maxheight:physical']);
     const adresse = [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city']]

@@ -71,8 +71,14 @@ export interface DeplacementEntree {
  * avec au moins MOTS_NOM_ENTREE d'avance sur chacun des autres. Une entrée restée sans parking est
  * rattachée de la même façon.
  * @param deplacements reçoit chaque entrée déplacée, pour le journal de la génération
+ * @param compatibles condition de plus entre l'entrée et le parking (France : « Sud » ne va pas à « Nord »)
  */
-export function rattacherParNom(parkings: Parking[], libres: EntreeOSM[], deplacements: DeplacementEntree[] = []): void {
+export function rattacherParNom(
+  parkings: Parking[],
+  libres: EntreeOSM[],
+  deplacements: DeplacementEntree[] = [],
+  compatibles?: (entree: { nom: string }, p: Parking) => boolean,
+): void {
   const actuel = new Map<EntreeOSM, Parking>();
   for (const p of parkings) for (const e of p.entrees as EntreeOSM[]) if (e.nom?.trim()) actuel.set(e, p);
   const nommees = [...actuel.keys(), ...libres.filter((e) => e.nom?.trim())];
@@ -93,7 +99,7 @@ export function rattacherParNom(parkings: Parking[], libres: EntreeOSM[], deplac
     const deuxieme = Math.max(0, ...scores.filter((_, j) => j !== i));
     if (max - deuxieme < MOTS_NOM_ENTREE) continue;
     const cible = voisins[i];
-    if (cible === courant) continue;
+    if (cible === courant || (compatibles && !compatibles({ nom: en.nom! }, cible))) continue;
     if (courant) courant.entrees = courant.entrees.filter((e) => e !== en);
     else {
       // Sans contour connu, le sens ne se déduit que de la pente (souterrain) : souvent « inconnu »
@@ -111,7 +117,7 @@ export function rattacherParNom(parkings: Parking[], libres: EntreeOSM[], deplac
 }
 
 /** Ce qui est publié d'une entrée (sans les voies ni les indices de tri) */
-const publiee = ({ voies: _v, souterrain: _s, sens: _sens, ...e }: EntreeOSM): Entree => e;
+const publiee = ({ voies: _v, souterrain: _s, sens: _sens, sortieTaguee: _t, ...e }: EntreeOSM): Entree => e;
 
 /**
  * Sépare entrées et sorties d'un parking. Les sorties reconnues ne sont plus des entrées (ni
@@ -313,7 +319,8 @@ function infosDoublon(garde: Parking, absorbe: Parking): string | null {
   return [garde.infos?.trim(), ...ajouts].filter(Boolean).join(' · ') || null;
 }
 
-function absorber(garde: Parking, absorbe: Parking): void {
+/** Réunit deux fiches d'un même parking : la plus basse des hauteurs du parking, les entrées gardent la leur */
+export function absorber(garde: Parking, absorbe: Parking): void {
   const refs = new Set(garde.entrees.map((e) => e.ref));
   garde.entrees = [...garde.entrees, ...absorbe.entrees.filter((e) => !refs.has(e.ref))];
   garde.hauteur = hauteurDoublon(garde, absorbe);
@@ -399,14 +406,22 @@ export function nomCommun(noms: string[]): string {
 /**
  * Regroupe les éléments OSM qui décrivent un même parking (ex. un parking sur les
  * toits des hangars 16 à 18 du quai des Chartrons, saisi bâtiment par bâtiment).
+ * @param compatibles condition de plus, vérifiée entre tous les éléments d'un groupe (France : deux
+ *   parkings accolés du même exploitant, aux noms différents, restent deux parkings)
  */
-export function regrouperVoisins(parkings: ParkingOSM[]): Parking[] {
+export function regrouperVoisins(parkings: ParkingOSM[], compatibles?: (a: ParkingOSM, b: ParkingOSM) => boolean): Parking[] {
   // Union-find sur les paires « même parking »
   const parent = parkings.map((_, i) => i);
   const racine = (i: number): number => (parent[i] === i ? i : (parent[i] = racine(parent[i])));
+  const groupesCompatibles = (i: number, j: number) => {
+    if (!compatibles) return true;
+    const membres = (r: number) => parkings.filter((_, k) => racine(k) === r);
+    const a = membres(racine(i)), b = membres(racine(j));
+    return a.every((x) => b.every((y) => compatibles(x, y)));
+  };
   for (let i = 0; i < parkings.length; i++)
     for (let j = i + 1; j < parkings.length; j++)
-      if (memeParking(parkings[i], parkings[j])) parent[racine(j)] = racine(i);
+      if (memeParking(parkings[i], parkings[j]) && groupesCompatibles(i, j)) parent[racine(j)] = racine(i);
 
   const groupes = new Map<number, ParkingOSM[]>();
   parkings.forEach((p, i) => (groupes.get(racine(i)) ?? groupes.set(racine(i), []).get(racine(i))!).push(p));
