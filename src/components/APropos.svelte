@@ -35,6 +35,21 @@
     {/if}
   {/if}
 
+  <h2>Vie privée</h2>
+  <p>
+    Ta position reste sur ton téléphone. Elle n’est lue que si tu le demandes, et n’est jamais enregistrée.
+    Pour se rouvrir au même endroit, Portik retient la dernière zone vue, seulement à 1 km près quand tu es près de ta
+    position ou d’une adresse cherchée.
+  </p>
+  <p>
+    Une adresse n’est envoyée que si tu appuies sur « Chercher cette adresse » ou sur la touche Entrée (🔍) du clavier, jamais
+    pendant que tu tapes. Si tu as tapé le nom exact d’une ville ou d’un parking proposé, Entrée le choisit sans rien
+    envoyer. L’adresse part
+    vers le service public d’adresses (IGN), avec la ville choisie s’il y en a une, pour chercher là d’abord. Comme tout
+    site, ce service voit l’adresse internet de ton téléphone. Portik n’enregistre aucune adresse cherchée, ni sur ton
+    téléphone ni dans la sauvegarde.
+  </p>
+
   <h2>Données</h2>
   <ul>
     {#each sources as s (s.nom)}
@@ -46,6 +61,10 @@
     <li>
       <a href="https://geo.api.gouv.fr/decoupage-administratif" target="_blank" rel="noopener">Villes : API Découpage administratif</a><br />
       <small>Noms : INSEE ; positions : IGN (ADMIN EXPRESS) · Licence Ouverte 2.0 · récupéré le {formatDate(DATE_COMMUNES)}</small>
+    </li>
+    <li>
+      <a href="https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/" target="_blank" rel="noopener">Adresses : service de géocodage de la Géoplateforme (IGN)</a><br />
+      <small>Base Adresse Nationale · Licence Ouverte 2.0 · en direct, sur demande</small>
     </li>
     <li>
       Fond de carte : <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>,

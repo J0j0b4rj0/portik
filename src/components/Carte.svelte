@@ -70,6 +70,8 @@
     favoris: Set<string>;
     /** Dernière position connue d'un favori disparu des données ou pas encore chargé, à signaler sur la carte */
     repere?: { texte: string; lat: number; lon: number } | null;
+    /** Adresse cherchée : un repère, sans texte pour ne cacher aucune hauteur */
+    adresse?: { nom: string; lat: number; lon: number } | null;
     /** Hauteur totale du véhicule actif (mm), null sans véhicule */
     vehiculeMm: number | null;
     /** Hauteur (px) cachée en bas par la bottom sheet, pour recentrer au-dessus */
@@ -92,6 +94,7 @@
     selection,
     favoris,
     repere = null,
+    adresse = null,
     vehiculeMm,
     margeBas = 0,
     onselect,
@@ -1077,6 +1080,21 @@
     });
   });
 
+  let marqueurAdresse: Marker | null = null;
+  $effect(() => {
+    if (!prete) return;
+    marqueurAdresse?.remove();
+    marqueurAdresse = null;
+    if (!adresse) return;
+    const el = document.createElement('div');
+    el.className = 'repere-adresse';
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', `Adresse cherchée : ${adresse.nom}`);
+    el.innerHTML =
+      '<svg viewBox="0 0 28 38" width="28" height="38" aria-hidden="true"><path d="M14 1.5c6.9 0 12.5 5.4 12.5 12.2C26.5 22.5 14 36.5 14 36.5S1.5 22.5 1.5 13.7C1.5 6.9 7.1 1.5 14 1.5z" fill="#1c2433" stroke="#fff" stroke-width="2"/><circle cx="14" cy="14" r="4.6" fill="#fff"/></svg>';
+    marqueurAdresse = new Marker({ element: el, anchor: 'bottom' }).setLngLat([adresse.lon, adresse.lat]).addTo(carte!);
+  });
+
   $effect(() => {
     if (!prete) return;
     const id = selection;
@@ -1271,6 +1289,10 @@
     align-items: center;
     margin-top: -14px;
     pointer-events: none;
+  }
+  .carte :global(.repere-adresse) {
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
   }
   .carte :global(.repere-point) {
     display: grid;

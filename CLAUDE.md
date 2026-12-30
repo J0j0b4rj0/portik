@@ -55,6 +55,18 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
 - `data/a-verifier-sur-le-terrain.md` : écarts de hauteur ou de tarif signalés par l'utilisateur, à vérifier sur
   place. On n'en tire jamais de correction des données.
 
+## Où on en est (30/12/2026)
+
+Étape 4, la France entière : en ligne sur `main` au fur et à mesure, sans tag ; une seule version à la fin, la 0.8.0
+(dernière publiée : 0.7.1).
+
+- **Fait** : 4a (données de France), 4b (carte), 4c (villes, « Autour de moi », villes enregistrées, durées courtes, hauteur
+  connue à l'entrée, sorties trop basses, recherche d'une adresse).
+- **À suivre, 4d** : BNLS (base nationale des lieux de stationnement, transport.data.gouv.fr) et données des villes, hors du
+  rectangle de Bordeaux. Vérifier d'abord licence, mention et fraîcheur ; montrer fusions et chiffres avant de commiter.
+- **Puis 4e** : textes, README et ses captures, version 0.8.0 avec l'accord de l'utilisateur.
+- **À part** : les parkings de France connus seulement par une entrée OSM (540 environ), pas encore affichés.
+
 ## Règles du verdict et des données
 
 Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test.ts` et `tests/merge.test.ts`.
@@ -175,6 +187,14 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   là. Le bouton rond de la carte vaut « Autour de moi », qui suit la position. Tri « ça passe d'abord » : verdict,
   puis réservés, fermés et non précisés en bas de leur groupe (pas ceux seulement « à vérifier », sans étiquette), puis
   distance, ou marge sans lieu. La position n'est demandée que sur appui et n'est jamais enregistrée.
+- **Adresses** (`src/lib/adresses.ts`, `tests/adresses.test.ts`) : service de géocodage de la Géoplateforme (IGN), appelé
+  seulement sur appui de « Chercher cette adresse » ou de la touche Entrée, jamais pendant la frappe ; avec le centre de la
+  ville choisie, jamais la position. Entrée (`src/lib/recherche.ts`, `tests/recherche.test.ts`) choisit sans rien envoyer la
+  ville ou le parking proposé de ce nom exact (homonymes : à l'utilisateur de choisir), sinon cherche l'adresse, et ferme le
+  clavier ; un double appui n'envoie qu'une recherche. Jamais « 0 parking » sous une recherche d'adresse. Aucune
+  adresse enregistrée : ni réglage, ni sauvegarde, ni cache (`no-store`), ni historique (décidé avec l'utilisateur) ; près d'une adresse cherchée ou de la position, la dernière zone vue est arrondie à 1 km
+  (`departARetenir`). Choix entre les résultats, sauf un seul et sûr. Rayon de 1 km, puis 2, 5, 10, 20 et 30 sous
+  5 parkings ; repère sombre sans texte, qui ne cache aucune hauteur. ✕ ramène à la ville choisie avant l'adresse.
 - **Villes enregistrées** (`src/lib/villes.ts`, `tests/villes.test.ts`) : étoile dans le menu, la Liste et Paramètres › Mes
   villes ; dans la sauvegarde. Importer une sauvegarde d'avant les villes n'efface jamais celles du téléphone, même en
   remplaçant tout. Menu du haut court : 3 véhicules et 3 villes au plus, dont toujours ceux choisis ; il tient sans
@@ -205,11 +225,12 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
 - Avant de pousser : `npm run check`, `npm test`, `npm run build` doivent passer.
 - Une version (commit `chore(release)`, tag `vX.Y.Z`, Release GitHub) ne part jamais sans l'accord explicite
   de l'utilisateur. Une étape = une version mineure (étape 2 = 0.3.0, étape 3 = 0.4.0). La 0.5.0 (filtre
-  « Où je passe », verdict par entrée) s'est intercalée : l'étape 4 du README reste à faire, version à convenir.
+  « Où je passe », verdict par entrée) s'est intercalée : l'étape 4 du README sera la 0.8.0 (voir « Où on en est »).
 - Le dépôt est public : ne rien pousser que l'utilisateur n'a pas vu passer (récapitulatif à chaque push).
 
 ## Conventions de code
 
 - Logique sans interface dans `src/lib/` (testée dans `tests/`), composants dans `src/components/`.
-- Aucune clé ni secret. Le téléphone n'appelle jamais Overpass : seul le flux des places libres est en direct.
+- Aucune clé ni secret. Le téléphone n'appelle jamais Overpass : seuls le flux des places libres et la recherche
+  d'une adresse sont en direct.
 - Couleurs du manifeste et de `index.html` définies une seule fois dans `vite.config.ts` (`BLEU`, `FOND`).

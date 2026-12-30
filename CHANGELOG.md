@@ -19,6 +19,11 @@ n'apparaît que sur GitHub.
 - Chercher une ville : dans le menu du haut (« Où ») ou dans la Liste. La carte s'y place, et la Liste montre les
   parkings autour avec leur distance, à 5 km ou plus loin s'il y en a peu. Accents et tirets facultatifs, « St » pour
   « Saint ». Ramener la carte sur la dernière ville choisie, ou sur une ville enregistrée, y revient. La liste des villes se télécharge à la première recherche, puis marche sans connexion.
+- Chercher une adresse : tape-la au même endroit, puis touche « Chercher cette adresse », ou Entrée (🔍) sur le clavier.
+  La Liste montre les parkings à 1 km autour, plus loin s'il y en a moins de 5, et un repère marque l'adresse sur la
+  carte. Les adresses de la ville choisie passent en premier. Entrée choisit aussi, sans rien envoyer, la ville ou le
+  parking dont tu as tapé le nom exact. L'adresse n'est envoyée au service public d'adresses qu'à ce moment-là, et n'est jamais
+  enregistrée (Paramètres › À propos, « Vie privée »).
 - « Autour de moi », dans le même menu ou par le bouton rond de la carte, et le tri « les plus proches ».
 - Villes enregistrées : touche l'étoile à côté d'une ville (menu du haut ou Liste) pour la retrouver dans ce menu. Toutes
   sont dans Paramètres › Mes villes, et dans la sauvegarde. Leurs parkings sont gardés sur le téléphone, pour servir sans
@@ -60,6 +65,9 @@ n'apparaît que sur GitHub.
   Le déploiement échoue si la branche `donnees-france` existe mais ne peut pas être lue.
 - Pastilles de hauteur qui se gênent, à verdict égal : celle qui a le moins de voisines est placée d'abord. L'ordre ne
   dépend plus des parkings chargés ailleurs.
+- Adresses : service de géocodage de la Géoplateforme (IGN, Base Adresse Nationale, Licence Ouverte 2.0), sans clé, une
+  requête par appui, sans cache. La dernière zone vue n'est retenue qu'à 1 km près autour d'une adresse cherchée ou de la
+  position.
 - Entrées à sens unique publiées (`sensUnique`) quand une sortie du parking a une hauteur : pour savoir si l'on peut
   ressortir ailleurs. Sans cette information, le doute l'emporte (orange, pas rouge).
 - Liste des 34 746 communes de métropole (étape 4c), INSEE et IGN, Licence Ouverte 2.0 : `npm run data:communes`, une

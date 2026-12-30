@@ -28,6 +28,35 @@ describe('autourDuLieu', () => {
   });
 });
 
+describe('adresse', () => {
+  const RUE: Lieu = { ...POITIERS, type: 'adresse', nom: '10 Rue Carnot', detail: '86000 Poitiers' };
+  const vue = (km: number, x: Partial<VueDuLieu> = {}): VueDuLieu => ({ centre: point(km), deLoin: false, fiche: false, rayon: 1_000, ...x });
+
+  it('1 km autour, élargi à 2 puis 5 km sous 5 parkings', () => {
+    expect(autourDuLieu([a(0.2), a(0.4), a(0.6), a(0.8), a(0.9), a(1.5)], RUE)).toMatchObject({ rayon: 1_000, parkings: { length: 5 } });
+    expect(autourDuLieu([a(0.2), a(0.4), a(1.2), a(1.4), a(1.9), a(4)], RUE).rayon).toBe(2_000);
+    expect(autourDuLieu([a(0.2), a(4)], RUE).rayon).toBe(30_000);
+  });
+
+  it('sa portée est plus courte que celle d’une ville', () => {
+    expect(lieuDeVue(RUE, [RUE, POITIERS], vue(1.5))).toBe(RUE);
+    expect(lieuDeVue(RUE, [RUE, POITIERS], vue(3))).toBe(POITIERS);
+    expect(lieuDeVue(RUE, [RUE], vue(3))).toBeNull();
+    // La Liste va jusqu'à 5 km : l'adresse reste, sans prétendre que la carte est dessus
+    expect(lieuDeVue(RUE, [RUE], vue(3, { rayon: 5_000 }))).toBe(RUE);
+    expect(nomDuLieu(RUE, point(3))).toBe('près de l’adresse');
+    expect(nomDuLieu(RUE, point(1))).toBe('10 Rue Carnot');
+  });
+
+  it('reprise avant la ville, même un peu plus loin du centre', () => {
+    expect(lieuDeVue(null, [{ ...RUE, ...point(1) }, POITIERS], vue(0))?.nom).toBe('10 Rue Carnot');
+  });
+
+  it('jamais relue du téléphone', () => {
+    expect(lireLieu(RUE)).toBeNull();
+  });
+});
+
 describe('nom et abandon du lieu', () => {
   it('le bandeau ne garde pas un nom devenu faux', () => {
     expect(nomDuLieu(POITIERS, null)).toBe('Poitiers');

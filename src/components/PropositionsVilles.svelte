@@ -37,7 +37,7 @@
   <p role="status">Liste des villes pas encore téléchargée : vérifie ta connexion, puis réessaie.</p>
 {:else if cherche && !communes.liste}
   <p role="status">Téléchargement de la liste des villes…</p>
-{:else if cherche && bavard}
+{:else if cherche && bavard && !/\d/.test(texte)}
   <p role="status">Aucune ville de France métropolitaine ne correspond.</p>
 {/if}
 

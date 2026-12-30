@@ -55,7 +55,13 @@ export const MIN_LETTRES = 2;
  * Rochelle »). Le numéro du département précise (« saint denis 93 »). D'abord le nom exact, puis les noms qui
  * commencent par le texte, puis les autres ; à égalité, la plus peuplée.
  */
-export function chercherCommunes(communes: CommuneCherchable[], texte: string, max: number): Commune[] {
+export const chercherCommunes = (communes: CommuneCherchable[], texte: string, max: number): Commune[] =>
+  classerCommunes(communes, texte).flat().slice(0, max);
+
+/** Communes de ce nom exactement, aux accents et tirets près ; plusieurs si elles ont des homonymes */
+export const communesExactes = (communes: CommuneCherchable[], texte: string): Commune[] => classerCommunes(communes, texte)[0] ?? [];
+
+function classerCommunes(communes: CommuneCherchable[], texte: string): CommuneCherchable[][] {
   const q = normaliserVille(texte);
   if (q.length < MIN_LETTRES) return [];
   const colle = q.replaceAll(' ', '');
@@ -72,5 +78,5 @@ export function chercherCommunes(communes: CommuneCherchable[], texte: string, m
     else if (c.cle.startsWith(debut) || c.colle.startsWith(colle)) rangs[1].push(c);
     else if (noms.every((m) => c.cle.includes(m))) rangs[2].push(c);
   }
-  return rangs.flat().slice(0, max);
+  return rangs;
 }

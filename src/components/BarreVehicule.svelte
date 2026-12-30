@@ -97,7 +97,7 @@
       <hr />
       <div class="titre" role="presentation">Où</div>
       <button role="menuitem" onclick={() => fermerPuis(onmoi)}><span class="icone" aria-hidden="true">📍</span>Autour de moi</button>
-      <button role="menuitem" onclick={() => aller('liste/chercher')}><span class="icone" aria-hidden="true">🔍</span>Chercher une ville…</button>
+      <button role="menuitem" onclick={() => aller('liste/chercher')}><span class="icone" aria-hidden="true">🔍</span>Chercher une ville, une adresse…</button>
       {#each villesMenu as v (idVille(v))}
         {@const choisie = !!ville && idVille(v) === idVille(ville)}
         <div class="ville" role="presentation">

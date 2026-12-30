@@ -161,6 +161,19 @@ export interface Depart {
   zoom: number;
 }
 
+/** Une adresse cherchée ou une position ne doit pas se lire dans la dernière zone vue */
+const RAYON_DISCRET = 2_000;
+
+/**
+ * Dernière zone vue, à retenir sur le téléphone. Près d'une adresse cherchée ou de la position de l'utilisateur, elle
+ * est arrondie à environ 1 km : le bon quartier, jamais l'endroit exact.
+ */
+export function departARetenir(v: Pick<Vue, 'lat' | 'lon' | 'zoom'>, discrets: Point[]): Depart {
+  if (!discrets.some((p) => distance(p.lat, p.lon, v.lat, v.lon) <= RAYON_DISCRET)) return { centre: [v.lon, v.lat], zoom: v.zoom };
+  const flou = (n: number) => Math.round(n * 100) / 100;
+  return { centre: [flou(v.lon), flou(v.lat)], zoom: Math.min(v.zoom, 13) };
+}
+
 /** Dernière zone vue, relue du téléphone ; null si elle est absente ou abîmée */
 export function lireDepart(x: unknown): Depart | null {
   const d = x as Depart | null | undefined;
