@@ -1,0 +1,1 @@
+{"id":"48_8","parkings":[{"id":"osm:way/219874123","nom":"Parking","lat":48.918447,"lon":8.149257,"type":"surface","hauteur":{"std":2.1,"max":null,"sansLimite":false,"source":"osm"},"gratuit":true,"sourceTarifs":"osm","sources":[{"id":"osm","ref":"way/219874123","date":"2023-05-15T12:57:02Z"}],"ville":"Munchhausen","entrees":[]}]}
