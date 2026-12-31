@@ -38,6 +38,10 @@ n'apparaît que sur GitHub.
 - Hors de Bordeaux, un parking couvert dont la seule hauteur connue dépasse 2 m peut être plus bas ailleurs à
   l'intérieur. Au-dessus de 1,80 m, ton véhicule y est en orange au mieux : « Ça passe peut-être », avec la hauteur
   connue, sans la marge. Ta correction reste prioritaire.
+- Tarifs : dans la fiche, « Voir les tarifs » ouvre la page des tarifs du parking, ou « Site du parking » si l'on n'y a pas
+  trouvé de prix. Sans prix ni site, « Chercher les tarifs » ouvre une recherche web déjà remplie avec le nom du parking et
+  sa ville, seulement quand tu appuies, jamais avec ta position.
+- Petit « € » dans un rond gris : parking payant dont le prix n'est pas connu (Liste, fiche, et carte de près).
 
 ### Modifié
 
@@ -53,6 +57,9 @@ n'apparaît que sur GitHub.
 
 ### Technique
 
+- Liens des parkings visités chaque lundi (`npm run data:liens`) : plus de bouton dès qu'un lien est mort (404, 410, site
+  disparu), retiré des données s'il l'est deux semaines de suite ; un site qui refuse les robots garde le sien. Commune de chaque parking par géocodage
+  inverse (Géoplateforme, IGN). Seuls les liens http et https venant des sources sont ouverts.
 - Partage sur OpenStreetMap, étape 0 : connexion à un compte du serveur de test d'OSM (OAuth 2.0 avec PKCE,
   droit `write_api` seul, sans serveur ni secret), retour dans Portik, déconnexion qui révoque le jeton.
   Visible seulement en mode test (paramètre caché `?osm-test`, bandeau « MODE TEST ») ; jeton rangé dans une

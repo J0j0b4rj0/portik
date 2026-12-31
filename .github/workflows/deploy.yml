@@ -45,6 +45,16 @@ jobs:
       - name: Génération
         run: node scripts/parkings/index-france.ts --rapport "$GITHUB_STEP_SUMMARY"
 
+      # Liens de Bordeaux compris : ses données fraîches ne servent ici qu'à les connaître
+      - name: Données de Bordeaux (pour leurs liens)
+        run: node scripts/parkings/index.ts
+
+      # Commune de chaque parking, et liens introuvables ou retirés (scripts/liens/regles.ts). Ce qu'on en
+      # retient est dans suivi.json, publié avec la branche. Un échec ici n'empêche pas de publier les données.
+      - name: Communes et liens vers les sites des parkings
+        continue-on-error: true
+        run: node scripts/liens/index.ts --rapport "$GITHUB_STEP_SUMMARY"
+
       - name: Publication dans la branche donnees-france
         run: |
           export GIT_INDEX_FILE="$RUNNER_TEMP/index-france"
@@ -92,6 +102,13 @@ jobs:
           git fetch --depth=1 origin donnees-france
           mkdir -p public/data/france
           git archive FETCH_HEAD | tar -x -C public/data/france
+
+      # Bordeaux vient d'être régénéré : ses communes et l'état de ses liens, d'après la dernière visite (sans réseau).
+      # Cette mémoire ne sert pas à l'appli : elle n'est pas publiée avec elle.
+      - name: Communes et liens (dernière visite)
+        run: |
+          node scripts/liens/index.ts --hors-ligne
+          rm -f public/data/france/suivi.json
 
       # Fusion des hauteurs de data/voitures-complements.csv, sans réseau.
       # Échoue si une hauteur remplie n'a pas de source.

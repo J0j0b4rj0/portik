@@ -252,6 +252,10 @@ describe('sourceDesTarifs', () => {
       'Tarifs selon OpenStreetMap (fiche mise à jour en décembre 2024), à titre indicatif',
     );
   });
+  it('payant sans aucun prix : « Payant selon », pas « Tarifs selon »', () => {
+    expect(sourceDesTarifs({ sourceTarifs: 'osm', sources, tarifs: [], gratuit: false })).toBe('Payant selon OpenStreetMap (fiche mise à jour en décembre 2024)');
+    expect(sourceDesTarifs({ sourceTarifs: 'bordeaux-metropole', sources, gratuit: false })).toBe('Payant selon Bordeaux Métropole (fiche mise à jour en mars 2026)');
+  });
   it('sans date : la source seule ; sans tarif : rien', () => {
     expect(sourceDesTarifs({ sourceTarifs: 'osm', sources: [{ id: 'osm', ref: 'way/1', date: null }], tarifs: [], gratuit: true })).toBe(
       'Tarifs selon OpenStreetMap, à titre indicatif',

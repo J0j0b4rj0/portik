@@ -174,6 +174,17 @@ export function resumeTarif(p: Pick<Parking, 'tarifs' | 'gratuit' | 'tarifsAVeri
   return { texte: `${prixCourt(h1.prix)}${forfait ? ' forfait' : '/h'}`, prixHeure: h1.prix };
 }
 
+/** Ce que dit la pastille « € », pour les lecteurs d'écran et au survol */
+export const PHRASE_PAYANT_SANS_PRIX = 'Payant, prix d’une heure inconnu';
+
+/**
+ * Payant d'après la source, mais prix d'une heure inconnu ou douteux : petite pastille « € ». Jamais quand la source
+ * ne dit pas s'il est payant, ni quand elle le dit payant avec tous ses prix à 0 €.
+ */
+export function payantSansPrix(p: Pick<Parking, 'tarifs' | 'gratuit' | 'tarifsAVerifier'>): boolean {
+  return p.gratuit === false && (!p.tarifs?.length || p.tarifs.some((t) => t.prix > 0)) && !resumeTarif(p);
+}
+
 /** Parking candidat au « moins cher », visible à l'écran (coordonnées en pixels) */
 export interface CandidatPrix {
   id: string;
@@ -220,14 +231,16 @@ export const clePrix = (r: ResumeTarif | null) => (r ? r.prixHeure : Infinity);
 /**
  * Ligne sous le tableau des tarifs : « Tarifs selon Bordeaux Métropole (fiche mise à jour en mars
  * 2026), à titre indicatif ». La date est celle de la dernière mise à jour de la fiche de la source,
- * pas forcément celle des prix : la phrase le dit. Null sans tarif.
+ * pas forcément celle des prix : la phrase le dit. Payant sans aucun prix : « Payant selon OpenStreetMap (fiche mise à
+ * jour en janvier 2025) », car il n'y a pas de tarif. Null si la source ne dit rien.
  */
 export function sourceDesTarifs(p: Pick<Parking, 'sourceTarifs' | 'sources' | 'tarifs' | 'gratuit'>): string | null {
   if (!p.sourceTarifs || (!p.tarifs?.length && p.gratuit == null)) return null;
   const date = p.sources.find((s) => s.id === p.sourceTarifs)?.date;
   const d = date ? new Date(date) : null;
   const mois = d && !isNaN(+d) ? ` (fiche mise à jour en ${d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })})` : '';
-  return `Tarifs selon ${LIBELLES_SOURCE[p.sourceTarifs]}${mois}, à titre indicatif`;
+  const selon = `selon ${LIBELLES_SOURCE[p.sourceTarifs]}${mois}`;
+  return p.gratuit === false && !p.tarifs?.length ? `Payant ${selon}` : `Tarifs ${selon}, à titre indicatif`;
 }
 
 /** Ce que le tri « moins cher (1 h) » de la liste compare pour un parking */

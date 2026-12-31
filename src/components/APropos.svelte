@@ -2,6 +2,7 @@
   import type { DatasetSource } from '../lib/model.ts';
   import { formatDate } from '../lib/format.ts';
   import { COMMIT, DATE_BUILD, DATE_COMMUNES, DEPOT, VERSION } from '../lib/version.ts';
+  import { MOTEUR } from '../lib/liens.ts';
   import { historique } from '../lib/nouveautes.ts';
   import ListeNouveautes from './ListeNouveautes.svelte';
   import EnTeteEcran from './EnTeteEcran.svelte';
@@ -49,6 +50,10 @@
     site, ce service voit l’adresse internet de ton téléphone. Portik n’enregistre aucune adresse cherchée, ni sur ton
     téléphone ni dans la sauvegarde.
   </p>
+  <p>
+    « Chercher les tarifs » ouvre une recherche {MOTEUR.nom} avec le nom du parking et sa ville, seulement quand tu appuies.
+    Ta position n’est jamais envoyée.
+  </p>
 
   <h2>Données</h2>
   <ul>
@@ -64,7 +69,7 @@
     </li>
     <li>
       <a href="https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/" target="_blank" rel="noopener">Adresses : service de géocodage de la Géoplateforme (IGN)</a><br />
-      <small>Base Adresse Nationale · Licence Ouverte 2.0 · en direct, sur demande</small>
+      <small>Base Adresse Nationale · Licence Ouverte 2.0 · en direct, sur demande ; aussi pour la ville de chaque parking</small>
     </li>
     <li>
       Fond de carte : <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>,

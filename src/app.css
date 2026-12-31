@@ -101,6 +101,23 @@ button {
   background: #dce7fd;
 }
 
+/* Payant, prix inconnu : « € » dans un petit rond gris, jamais bleu ni allongé comme un tarif (GRIS_PAYANT de marqueurs.ts) */
+.pastille-payant {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid #44506a;
+  border-radius: 50%;
+  background: #fff;
+  color: #44506a;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+}
+
 .bouton:disabled {
   opacity: 0.55;
   cursor: default;

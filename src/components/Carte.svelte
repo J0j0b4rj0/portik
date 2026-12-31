@@ -34,13 +34,14 @@
     dessinerMarqueurAutocars,
     dessinerPastille,
     dessinerPastilleTarif,
+    dessinerPayant,
     BLEU_TARIF,
     COULEURS,
     type Apparence,
     type Statut,
   } from '../lib/marqueurs.ts';
   import { apparence, aujourdhuiLocal, symboleAcces } from '../lib/restriction.ts';
-  import { moinsChers, peutEtreMoinsCher, resumeTarif, type CandidatPrix, type ResumeTarif } from '../lib/tarif.ts';
+  import { moinsChers, payantSansPrix, peutEtreMoinsCher, resumeTarif, type CandidatPrix, type ResumeTarif } from '../lib/tarif.ts';
   import { grouperSuperposes, hauteurGroupe, lireMembres, membresTexte } from '../lib/superposes.ts';
   import type { Verdict } from '../lib/compatibilite.ts';
   import type { Feature } from 'geojson';
@@ -127,6 +128,8 @@
    * parkings visibles montre son tarif (en bleu) : tous les tarifs y feraient du bruit.
    */
   const TARIFS_ZOOM_MIN = 15;
+  /** Pastille « € » (payant, prix inconnu) : de près seulement */
+  const PAYANTS_ZOOM_MIN = 16;
   /** Texte des pastilles de hauteur et de tarif (px) : même taille pour les deux, à partir de ZOOM_TAILLE_NORMALE */
   const TAILLE_PASTILLE = 13;
   /**
@@ -259,7 +262,7 @@
       id: string,
       lon: number,
       lat: number,
-      props: { nom: string; statut: Apparence; hauteur: string; favori: boolean; tarif: ResumeTarif | null; eligible: boolean; symbole?: string },
+      props: { nom: string; statut: Apparence; hauteur: string; favori: boolean; tarif: ResumeTarif | null; eligible: boolean; symbole?: string; payant: boolean },
       extra: Record<string, string | number> = {},
     ): Feature => {
       if (candidats && props.eligible && props.tarif)
@@ -279,6 +282,7 @@
           rang: RANG_APPARENCE[props.statut],
           favori: props.favori ? 1 : 0,
           tarif: props.tarif?.texte ?? '',
+          payant: props.payant ? 1 : 0,
           // Les moins chers placés d'abord quand la place manque
           prixHeure: props.tarif?.prixHeure ?? 999,
           // Parkings représentés, pour le compte des bulles de regroupement
@@ -304,6 +308,7 @@
           favori: fav.has(p.id),
           tarif,
           eligible,
+          payant: payantSansPrix(p),
           // Réservé aux autocars où l'on passe : le petit bus remplace le cadenas
           symbole: a === 'autocars' ? undefined : (symboleAcces(p, jour) ?? undefined),
         }),
@@ -329,6 +334,8 @@
           favori: ids.some((id) => fav.has(id)),
           tarif: moinsCher?.tarif ?? null,
           eligible: !!moinsCher?.eligible,
+          // Superposés : « € » seulement s'ils sont tous payants sans prix connu
+          payant: g.every(payantSansPrix),
         },
         { nombre: g.length, membres: membresTexte(ids) },
       );
@@ -436,6 +443,7 @@
         const { image, options } = dessinerPastilleTarif(sorte);
         c.addImage(`tarif-${sorte}`, image, options);
       }
+      c.addImage('payant-sans-prix', dessinerPayant(), { pixelRatio: 2 });
       c.addSource('parkings', {
         type: 'geojson',
         data: geojson(dessines(), vehiculeMm, favoris),
@@ -791,6 +799,25 @@
         },
         'noms',
       );
+      // Payant, prix inconnu : petit « € » sous la hauteur, à la place du tarif. Couche la plus basse, donc placée en
+      // dernier : elle s'efface devant une hauteur, un tarif, un marqueur, un nom ou une entrée, jamais l'inverse.
+      c.addLayer(
+        {
+          id: 'payants',
+          type: 'symbol',
+          source: 'parkings',
+          minzoom: PAYANTS_ZOOM_MIN,
+          filter: ['all', INDIVIDUELS, ['==', ['get', 'payant'], 1]],
+          layout: {
+            'icon-image': 'payant-sans-prix',
+            // Centre du rond (px) : sous la pastille de hauteur, ou juste sous le marqueur sans hauteur
+            'icon-offset': ['case', ['==', ['get', 'hauteur'], ''], ['literal', [0, 29]], ['literal', [0, 50]]],
+            'icon-size': selonZoom(1),
+            'icon-padding': 1,
+          },
+        },
+        'entrees',
+      );
       // Parking sélectionné, redessiné par-dessus tous les autres (marqueur, étoile, pastille
       // de hauteur, nom) : un voisin ne cache jamais sa hauteur. Ses couches, les plus hautes,
       // sont placées en premier : pastilles et noms des voisins s'écartent des siens.
@@ -832,6 +859,7 @@
         'tarifs-moins-chers',
         'tarifs-moins-chers-droite',
         'pastilles',
+        'payants',
         ...COUCHES_CHOISI.keys(),
         ...COUCHES_ISOLE,
       ];

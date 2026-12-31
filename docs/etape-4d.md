@@ -1,7 +1,7 @@
 # Étape 4d : hauteurs et tarifs hors de Bordeaux
 
-État au 31/12/2026. **Aucun code de la 4d n'est écrit.** Les sources sont mesurées, un plan est proposé, et cinq
-questions attendent la réponse de l'utilisateur (à la fin). Règles générales du projet : [CLAUDE.md](../CLAUDE.md).
+État au 31/12/2026. Les sources sont mesurées, le plan et les cinq réponses de l'utilisateur sont notés plus bas. La
+1re livraison est en cours. Règles générales du projet : [CLAUDE.md](../CLAUDE.md).
 
 Les étapes 4a (données de France), 4b (carte) et 4c (villes, « Autour de moi », adresses) sont en ligne sur `main`, sans
 tag. Dernière version publiée : 0.7.1. La 0.8.0 viendra à la fin de l'étape 4, avec l'accord de l'utilisateur.
@@ -34,7 +34,7 @@ Toutes sont hors du rectangle de Bordeaux. Les dates sont celles des fichiers : 
 | Toulouse, parcs relais | [parkings-relais](https://data.toulouse-metropole.fr/explore/dataset/parkings-relais/) | Licence Ouverte 2.0 | 27/12/2026 |
 | Lyon | [Parkings Lyon Parc Auto (v2)](https://www.data.gouv.fr/datasets/parkings-lyon-parc-auto-de-la-metropole-de-lyon-v2) | Licence Ouverte 2.0 | 15/12/2026 |
 | Orléans | [om-mobilite-parcs-stationnement](https://data.orleans-metropole.fr/explore/dataset/om-mobilite-parcs-stationnement/) | Licence Ouverte 2.0 | 30/12/2026 |
-| BNLS (déconseillée) | [Base nationale des lieux de stationnement](https://www.data.gouv.fr/datasets/5ea1add4a5a7dac3af82310a) | ODbL | 17/09/2025 |
+| BNLS (écartée) | [Base nationale des lieux de stationnement](https://www.data.gouv.fr/datasets/5ea1add4a5a7dac3af82310a) | ODbL | 17/09/2025 |
 
 Accès : sauf Lyon et la BNLS, `https://<domaine>/api/explore/v2.1/catalog/datasets/<jeu>/exports/json` (les jeux de Nantes
 gardent leur préfixe `244400404_`). Lyon : GeoJSON du service WFS `lyon-parc-auto`, couche
@@ -87,7 +87,9 @@ pour un seul nouveau parking. Ces chiffres sont donc automatiques, pas vérifié
 Autres villes regardées : Montpellier (ODbL) et Saint-Étienne (ODbL) compléteraient 6 parkings gris chacune ; La Rochelle et
 Angers, aucun.
 
-## BNLS : avis, ne pas l'utiliser
+## BNLS : écartée complètement
+
+Décidé avec l'utilisateur le 31/12/2026, pour ces raisons :
 
 - Sa page est marquée « Obsolète » et invite à ne pas utiliser ces données.
 - Elle décrit la hauteur comme celle qui permet d'entrer dans « au moins un espace du parking », alors que le schéma officiel
@@ -114,28 +116,51 @@ Angers, aucun.
 - **Payants sans prix** : 1 693 parkings payants aujourd'hui, dont environ 1 550 resteraient sans prix.
 - **Liens** : 420 payants ont déjà un site. Sur un échantillon de 60, 11 liens répondent 404 ou 410 et un site n'existe plus.
 
-## Plan proposé, pas encore validé
+## Réponses de l'utilisateur (31/12/2026)
 
-1. Hauteurs de Paris et de Saemes.
-2. Hauteurs de Nantes, Toulouse, Lyon et Orléans.
-3. Bouton « Voir les tarifs », avec les liens vérifiés chaque lundi et les morts retirés, et pastille « € » : Liste et fiche ;
-   sur la carte de près seulement, en dernière priorité, sans jamais cacher une hauteur ni un prix.
-4. Noter soi-même le prix d'une heure : gardé sur le téléphone et dans la sauvegarde, avant les sources, « noté par toi le… »,
-   compté pour « le moins cher » ; après 18 mois, plus de pastille et la fiche propose de le vérifier.
+1. **BNLS** : écartée complètement.
+2. **Parkings réservés aux abonnés** qui manquent dans Portik : pas ajoutés.
+3. **Âge d'un prix** : 18 mois au plus pour garder sa pastille, avec la date du prix dans la fiche.
+4. **Toulouse** : prix dans la fiche avec « date inconnue », sans pastille.
+5. **Ordre** : celui du plan ci-dessous.
+
+## Plan validé
+
+Une livraison à la fois : captures avant chaque commit, push sur `main` seulement avec l'accord de l'utilisateur, sans
+tag, puis test sur son téléphone (Redmi). Le partage OSM reste sur sa branche `partage-osm`.
+
+1. « Voir les tarifs », « Chercher les tarifs » et la pastille « € ».
+2. Noter soi-même un prix.
+3. Paris et Saemes.
+4. Les autres villes : Nantes, Toulouse, Lyon, Orléans.
 5. Prix des villes et d'OSM, avec source et date.
 
 Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 
-## Questions en attente
+### 1re livraison : liens, recherche, pastille « € »
 
-1. BNLS : l'écarter complètement ? (Conseillé : oui.)
-2. Parkings réservés aux abonnés qui manquent dans Portik : ne pas les ajouter ? (Proposé : non ajoutés.)
-3. Âge maximal d'un prix pour garder sa pastille : 18 mois ? « L'année en cours » viderait la carte chaque 1er janvier.
-4. Toulouse : prix dans la fiche avec « date inconnue », sans pastille ?
-5. Ordre : « Voir les tarifs » et « Noter un prix » avant les hauteurs des villes ?
+- **Liens** vérifiés chaque lundi. Page introuvable ou site disparu : dès la première vérification, « Chercher les tarifs »
+  remplace le bouton. Le lien reste dans les données jusqu'à la deuxième vérification, une semaine plus tard, et le bouton
+  revient tout seul si la page remarche. Un site qui bloque les robots ou répond mal garde son bouton. Le bouton dit « Voir les tarifs », ou « Site du parking » si le lien
+  mène à l'accueil et pas aux tarifs.
+- **Sans prix ni lien**, parking payant ou dont on ne sait pas s'il l'est : « Chercher les tarifs » ouvre une recherche web déjà
+  remplie (« tarif parking Hôtel de Ville Poitiers »). Seulement sur appui, avec le nom et la ville, jamais la position. Pas de
+  bouton sans vrai nom. Une ligne dans « À propos ». Moteur : DuckDuckGo, région France.
+- **Pastille « € »** : payant, prix inconnu. Impossible à confondre avec un prix ou avec « gratuit ». Si on ne sait pas que
+  c'est payant, pas de pastille. Liste et fiche ; sur la carte de près seulement, en dernière priorité, sans jamais cacher une
+  hauteur ni un prix.
 
-## Reste à faire
+### 2e livraison : noter un prix
 
-- Obtenir les réponses ci-dessus, puis coder livraison par livraison.
-- Mettre à jour CLAUDE.md : sa section « Où on en est » prévoit encore d'utiliser la BNLS.
-- Données de France en local : `npm run data:france` (dossier `public/data/france/`, ignoré par git).
+- Le prix d'une heure, ou « gratuit » ; on peut le modifier, l'effacer, et le retrouver dans « Mes corrections ».
+- Gardé sur le téléphone et dans la sauvegarde, avant les sources, « noté par toi le… », compté pour « le moins cher » ; après
+  18 mois, plus de pastille et la fiche propose de le vérifier.
+
+### Hauteurs des villes (3e et 4e livraisons)
+
+- Partout hors de Bordeaux, une seule hauteur de plus de 2 m dans un parking couvert reste orange au mieux au-dessus de
+  1,80 m, quelle que soit la source. La correction de l'utilisateur reste prioritaire.
+
+## Données en local
+
+`npm run data:france` (dossier `public/data/france/`, ignoré par git).

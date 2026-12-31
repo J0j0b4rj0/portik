@@ -25,7 +25,8 @@ npm run build   # build de production dans dist/
 npm run icons   # régénère public/icons/* et public/favicon.ico
 npm run captures   # refait les captures du README (docs/captures/), Chrome requis
 npm run data:parkings          # parkings Bordeaux (Bordeaux Métropole + Overpass)
-npm run data:france            # parkings de France (Overpass), rapport dans .cache/france/rapport.md
+npm run data:france            # parkings de France (Overpass), rapport dans .cache/france/rapport.md, puis data:liens
+npm run data:liens             # communes et liens des parkings (3 min la première fois), rapport dans .cache/liens/rapport.md
 npm run data:communes          # communes de métropole (recherche d'une ville), une fois par an
 npm run data:voitures -- --hors-ligne   # refusionne le CSV de compléments, sans réseau
 ```
@@ -55,15 +56,17 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
 - `data/a-verifier-sur-le-terrain.md` : écarts de hauteur ou de tarif signalés par l'utilisateur, à vérifier sur
   place. On n'en tire jamais de correction des données.
 
-## Où on en est (30/12/2026)
+## Où on en est (31/12/2026)
 
 Étape 4, la France entière : en ligne sur `main` au fur et à mesure, sans tag ; une seule version à la fin, la 0.8.0
 (dernière publiée : 0.7.1).
 
 - **Fait** : 4a (données de France), 4b (carte), 4c (villes, « Autour de moi », villes enregistrées, durées courtes, hauteur
   connue à l'entrée, sorties trop basses, recherche d'une adresse).
-- **À suivre, 4d** : BNLS (base nationale des lieux de stationnement, transport.data.gouv.fr) et données des villes, hors du
-  rectangle de Bordeaux. Vérifier d'abord licence, mention et fraîcheur ; montrer fusions et chiffres avant de commiter.
+- **En cours, 4d** ([docs/etape-4d.md](docs/etape-4d.md) : sources mesurées, décisions, plan) : « Voir les tarifs » et la
+  pastille « € », « Noter un prix », Paris et Saemes, les autres villes, puis les prix des villes et d'OSM, hors du rectangle
+  de Bordeaux. Une livraison à la fois ; montrer captures, fusions et chiffres avant de commiter. La BNLS (base
+  nationale des lieux de stationnement) est **écartée** : obsolète, hauteurs trop optimistes.
 - **Puis 4e** : textes, README et ses captures, version 0.8.0 avec l'accord de l'utilisateur.
 - **À part** : les parkings de France connus seulement par une entrée OSM (540 environ), pas encore affichés.
 
@@ -209,6 +212,16 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
 - **Pastilles de hauteur qui se gênent** (`src/lib/placement.ts`, `tests/placement.test.ts`) : le verdict d'abord, puis
   celle qui a le moins de voisines, puis l'ordre des données ; jamais l'ordre interne de MapLibre, qui change avec les
   carreaux chargés.
+- **Lien vers les tarifs** (`src/lib/liens.ts`, `scripts/liens/`, `tests/liens.test.ts`, `tests/liens-verification.test.ts`) :
+  liens visités chaque lundi. Mort (404, 410, nom de site inexistant) : plus de bouton dès la première visite, « Chercher les
+  tarifs » à la place, le lien reste dans les données ; mort deux semaines de suite : retiré des données. Le bouton revient
+  si le site répond. Robots refusés, panne ou certificat mal installé : bouton gardé. « Voir les tarifs » seulement si la page montre des montants de
+  stationnement, jamais une page d'accueil ; sinon « Site du parking ». Sans prix ni lien, payant ou inconnu : « Chercher les
+  tarifs », recherche web avec le nom et la ville, seulement sur appui, jamais la position ; pas de bouton sans vrai nom
+  (« Parking », « P2 », exploitant seul). Mémoire des visites et communes : `suivi.json`, dans la branche `donnees-france`.
+- **Pastille « € »** (`payantSansPrix`, `src/lib/tarif.ts`) : payant d'après la source, prix d'une heure inconnu ou douteux.
+  Petit rond gris, jamais bleu ni allongé comme un tarif. Payant ou non inconnu : pas de pastille. Liste, fiche, et carte à
+  partir du zoom 16, placée en dernier : elle ne cache ni hauteur, ni tarif, ni nom, ni marqueur, ni entrée.
 - **Jamais d'exception en dur pour un parking** : passer par les données (OSM, corrigé sur place par
   l'utilisateur) ou par ses corrections.
 
@@ -232,5 +245,5 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
 
 - Logique sans interface dans `src/lib/` (testée dans `tests/`), composants dans `src/components/`.
 - Aucune clé ni secret. Le téléphone n'appelle jamais Overpass : seuls le flux des places libres et la recherche
-  d'une adresse sont en direct.
+  d'une adresse sont en direct. La recherche web des tarifs est un simple lien, ouvert sur appui.
 - Couleurs du manifeste et de `index.html` définies une seule fois dans `vite.config.ts` (`BLEU`, `FOND`).

@@ -5,7 +5,7 @@
   import { evaluerAcces, hauteurAffichee } from '../lib/acces.ts';
   import { COULEURS_PASTILLE } from '../lib/marqueurs.ts';
   import { apparence } from '../lib/restriction.ts';
-  import { resumeTarif } from '../lib/tarif.ts';
+  import { payantSansPrix, PHRASE_PAYANT_SANS_PRIX, resumeTarif } from '../lib/tarif.ts';
 
   interface Props {
     parkings: Parking[];
@@ -27,7 +27,8 @@
         <!-- Hauteur, et tarif juste en dessous, comme sur la carte -->
         <span class="pastilles">
           <span class="pastille" style:border-color={COULEURS_PASTILLE[apparence(p, v.statut)]}>{hauteurAffichee(p, v) ?? '?'}</span>
-          {#if t}<span class="pastille-tarif" class:gratuit={t.prixHeure === 0}>{t.texte}</span>{/if}
+          {#if t}<span class="pastille-tarif" class:gratuit={t.prixHeure === 0}>{t.texte}</span>
+          {:else if payantSansPrix(p)}<span class="pastille-payant" role="img" aria-label={PHRASE_PAYANT_SANS_PRIX} title={PHRASE_PAYANT_SANS_PRIX}>€</span>{/if}
         </span>
         <span class="nom">
           {#if favoris.has(p.id)}<span class="etoile" aria-label="Favori">⭐</span>{/if}{p.nom}

@@ -109,6 +109,9 @@ export interface Services {
   surveille?: true;
 }
 
+/** Lien d'un parking : vers une page de tarifs, vers son site seulement, ou mort (jamais montré) */
+export type GenreLien = 'tarifs' | 'site' | 'mort';
+
 export type TypeParking ='souterrain' | 'silo' | 'surface' | 'mixte' | 'enclos' | 'toit' | 'inconnu';
 
 export interface Parking {
@@ -150,6 +153,10 @@ export interface Parking {
   horaires?: string | null;
   exploitant?: string | null;
   url?: string | null;
+  /** Ce que vaut `url`, vérifié chaque lundi (scripts/liens/) ; absent : pas encore vérifié */
+  lien?: GenreLien;
+  /** Commune, pour la recherche web des tarifs (géocodage inverse, à la génération) */
+  ville?: string;
   infos?: string | null;
   services?: Services | null;
   /** Entrées véhicules connues (OSM amenity=parking_entrance). Vide : utiliser lat/lon. */

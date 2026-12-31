@@ -315,6 +315,31 @@ export function dessinerPastille(apparence: Apparence): ImageEtirable {
   return dessinerBulle('#fff', COULEURS_PASTILLE[apparence], 9, 3);
 }
 
+/** Gris de la pastille « € » (repris dans app.css) : ni le bleu des tarifs, ni une couleur de verdict */
+export const GRIS_PAYANT = '#44506a';
+
+/**
+ * « € » seul dans un petit rond gris : payant, prix inconnu. Rien d'une pastille de tarif (bleue, allongée, avec un
+ * montant ou « Gratuit »).
+ */
+export function dessinerPayant(): ImageData {
+  const t = 22 * RATIO;
+  const g = canvas(t, t);
+  g.beginPath();
+  g.arc(t / 2, t / 2, t / 2 - 1.75 * RATIO, 0, 2 * Math.PI);
+  g.fillStyle = '#fff';
+  g.fill();
+  g.lineWidth = 1.5 * RATIO;
+  g.strokeStyle = GRIS_PAYANT;
+  g.stroke();
+  g.fillStyle = GRIS_PAYANT;
+  g.font = `700 ${13 * RATIO}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('€', t / 2, t / 2 + 0.5 * RATIO);
+  return g.getImageData(0, 0, t, t);
+}
+
 export type SorteTarif = 'payant' | 'gratuit' | 'moins-cher';
 
 /**

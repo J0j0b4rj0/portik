@@ -15,7 +15,8 @@
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
   import { dureeLimitee } from '../lib/duree.ts';
-  import { sourceDesTarifs } from '../lib/tarif.ts';
+  import { payantSansPrix, sourceDesTarifs } from '../lib/tarif.ts';
+  import { actionTarifs, MOTEUR, texteRecherche } from '../lib/liens.ts';
   import {
     CONSEIL_NON_PRECISE,
     contreditParLeDirect,
@@ -55,6 +56,8 @@
   const comptage = $derived(totalComptageDifferent(p.capacite, etat));
   /** « Tarifs selon Bordeaux Métropole (fiche mise à jour en mars 2026), à titre indicatif » */
   const sourceTarifs = $derived(sourceDesTarifs(p));
+  /** « Voir les tarifs », « Site du parking » ou « Chercher les tarifs » */
+  const action = $derived(actionTarifs(p));
   /** Qui peut entrer (abonnés, fermé…), d'après la date du jour */
   const restriction = $derived(restrictionAffichee(p));
   const duree = $derived(dureeLimitee(p));
@@ -199,12 +202,22 @@
       </tbody>
     </table>
   {:else if p.gratuit === false}
-    <p class="doux">Payant, tarifs non publiés.</p>
+    <p class="payant">{#if payantSansPrix(p)}<span class="pastille-payant" aria-hidden="true">€</span>{/if} Payant, prix inconnu.</p>
   {:else}
     <p class="doux">Non renseignés.</p>
   {/if}
   {#if sourceTarifs}
     <p class="source-tarifs">{sourceTarifs}.</p>
+  {/if}
+  {#if action}
+    <!-- noreferrer : le site ouvert ne sait pas d'où l'on vient -->
+    <a class="bouton" href={action.url} target="_blank" rel="noopener noreferrer">
+      {#if action.type === 'recherche'}<span aria-hidden="true">🔍</span>{/if}
+      {action.libelle} <span aria-hidden="true">↗</span>
+    </a>
+    {#if action.type === 'recherche'}
+      <p class="source-tarifs">Recherche {MOTEUR.nom} : « {texteRecherche(p)} ».</p>
+    {/if}
   {/if}
 
   {#if p.infos}
@@ -215,9 +228,6 @@
     {#each segments.filter((seg) => seg.url) as lien (lien.url)}
       <p><a href={lien.url} target="_blank" rel="noopener">{lien.texte} ↗</a></p>
     {/each}
-  {/if}
-  {#if p.url}
-    <p><a href={p.url} target="_blank" rel="noopener">Site de l’exploitant ↗</a></p>
   {/if}
 
   <h3>Sources</h3>
@@ -359,6 +369,12 @@
     background: #fff6e5;
     color: #a35a00;
     font-size: 14px;
+  }
+  .payant {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--texte-doux);
   }
   .source-tarifs {
     color: var(--texte-doux);

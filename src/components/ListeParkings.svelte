@@ -15,7 +15,7 @@
   import EtoileVille from './EtoileVille.svelte';
   import RechercheAdresse from './RechercheAdresse.svelte';
   import PropositionsVilles from './PropositionsVilles.svelte';
-  import { comparerMoinsCher, resumeTarif, type ElementTriPrix, type ResumeTarif } from '../lib/tarif.ts';
+  import { comparerMoinsCher, payantSansPrix, PHRASE_PAYANT_SANS_PRIX, resumeTarif, type ElementTriPrix, type ResumeTarif } from '../lib/tarif.ts';
   import { formatMarge, passePeutEtre, tresRisque } from '../lib/compatibilite.ts';
   import { evaluerAcces, hauteurAffichee, phraseEntreeTropBasse, phraseInterieurInconnu, phraseRessortir, type VerdictAcces } from '../lib/acces.ts';
   import { COULEURS_PASTILLE } from '../lib/marqueurs.ts';
@@ -265,7 +265,8 @@
             <span class="pastille" style:border-color={COULEURS_PASTILLE[apparence(p, v.statut, jour)]} aria-hidden="true">
               {hauteurAffichee(p, v) ?? '?'}
             </span>
-            {#if t}<span class="pastille-tarif" class:gratuit={t.prixHeure === 0}>{t.texte}</span>{/if}
+            {#if t}<span class="pastille-tarif" class:gratuit={t.prixHeure === 0}>{t.texte}</span>
+            {:else if payantSansPrix(p)}<span class="pastille-payant" role="img" aria-label={PHRASE_PAYANT_SANS_PRIX} title={PHRASE_PAYANT_SANS_PRIX}>€</span>{/if}
           </div>
           <div class="infos">
             <div class="nom">{#if favoris.has(p.id)}<span class="etoile" aria-label="Favori">⭐</span>{/if}{p.nom}</div>
