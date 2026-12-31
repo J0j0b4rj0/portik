@@ -67,6 +67,37 @@ export function libelleFicheSource(s: { id: string; ref: string }, sources: { id
   return sources.filter((o) => o.id === s.id).length > 1 ? `${nom} (${s.ref})` : nom;
 }
 
+/** Sigles gardés en majuscules, en plus des mots avec un chiffre (P3) et des mots sans voyelle (CRC, PMR) */
+const SIGLES = new Set(['CHU', 'IRVE', 'UFR', 'GPL', 'GNV', 'VL', 'PL', 'TER', 'SNCF', 'TBM', 'CUB', 'RPA', 'IDDAC', 'NHOOD', 'EDF', 'UGC', 'CCI', 'INSEE']);
+const MOIS = 'janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre';
+const NOM_DE_MOIS = new RegExp(`(?<!\\p{L})(?:${MOIS})(?!\\p{L})`, 'giu');
+/** « LE _ décembre 2023 » : jour laissé en blanc par la source */
+const JOUR_EN_BLANC = new RegExp(`(?<!\\p{L})le\\s+_+\\s*(?=(?:${MOIS})(?!\\p{L}))`, 'giu');
+/** Part de majuscules (sans compter les mois) à partir de laquelle une remarque est réécrite */
+const PART_MAJUSCULES = 0.8;
+
+/**
+ * Remarque presque toute en majuscules, en écriture normale : « FERMé POUR TRAVAUX DEPUIS LE _ décembre 2023 »
+ * devient « Fermé pour travaux depuis décembre 2023 ». Sigles et accents gardés ; une remarque déjà bien écrite,
+ * même avec un nom en majuscules, ne change pas. Pour l'affichage seulement : la donnée reste telle quelle.
+ */
+export function remarqueLisible(texte: string): string {
+  const compte = texte.replace(NOM_DE_MOIS, '');
+  const lettres = compte.match(/\p{L}/gu)?.length ?? 0;
+  const majuscules = compte.match(/\p{Lu}/gu)?.length ?? 0;
+  // Un seul mot : sans doute un nom ou un sigle
+  if (!/\p{L}\P{L}+\p{L}/u.test(compte) || majuscules < lettres * PART_MAJUSCULES) return texte;
+  const garder = (mot: string) =>
+    SIGLES.has(mot) || /\d/.test(mot) || (/^[A-Z]{3,}$/.test(mot) && !/[AEIOUY]/.test(mot)) || mot === 'P+R';
+  return texte
+    .replace(JOUR_EN_BLANC, '')
+    .replace(/_+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/P\+R|[\p{L}\d]+/gu, (mot) => (garder(mot) ? mot : mot.toLocaleLowerCase('fr')))
+    .replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_, debut: string, lettre: string) => debut + lettre.toLocaleUpperCase('fr'));
+}
+
 export type Segment = { texte: string; url?: undefined } | { texte: string; url: string };
 
 const URL_DANS_TEXTE = /https?:\/\/[^\s<>"]+/g;
@@ -78,10 +109,12 @@ const ANNONCE_PLANS = /plans?\s+(?:du\s+)?parking\s+sur\s*:?\s*$/i;
 /**
  * Découpe une remarque des données en texte et liens courts : une URL brute déborde de
  * l'écran et n'est pas cliquable. Le lien des plans de Bordeaux Métropole, qui mène à leur
- * back-office, est remplacé par la page publique où les plans sont à télécharger.
+ * back-office, est remplacé par la page publique où les plans sont à télécharger. Le texte tout en
+ * majuscules passe en écriture normale (`remarqueLisible`), fiche par fiche quand deux ont été réunies.
  */
 export function segmentsRemarque(texte: string): Segment[] {
   const segments: Segment[] = [];
+  const lisible = (t: string) => t.trim().split(' · ').map(remarqueLisible).join(' · ');
   let reste = texte.replace(/\s+/g, ' ').trim();
   for (;;) {
     URL_DANS_TEXTE.lastIndex = 0;
@@ -100,10 +133,10 @@ export function segmentsRemarque(texte: string): Segment[] {
     } else {
       libelle = new URL(url).hostname.replace(/^www\./, '');
     }
-    if (avant.trim()) segments.push({ texte: avant.trim() });
+    if (avant.trim()) segments.push({ texte: lisible(avant) });
     segments.push({ texte: libelle, url });
     reste = reste.slice(m.index + brute.length).replace(/^[\s.,;:]+/, '');
   }
-  if (reste) segments.push({ texte: reste });
+  if (reste) segments.push({ texte: lisible(reste) });
   return segments;
 }

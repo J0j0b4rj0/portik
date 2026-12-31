@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatHeure, libelleFicheSource, resumeSources, segmentsRemarque } from '../src/lib/format.ts';
+import { formatHeure, libelleFicheSource, remarqueLisible, resumeSources, segmentsRemarque } from '../src/lib/format.ts';
+import { sourceRestriction } from '../src/lib/restriction.ts';
 
 describe('sources d’un parking issu de plusieurs fiches de la même source (Mérignac Centre)', () => {
   const merignac = [
@@ -43,6 +44,42 @@ describe('segmentsRemarque', () => {
       { texte: 'exemple.fr', url: 'https://www.exemple.fr/a/b?c=1' },
       { texte: 'Merci' },
     ]);
+  });
+});
+
+describe('remarqueLisible', () => {
+  it('tout en majuscules : écriture normale, accents gardés, jour en blanc retiré', () => {
+    expect(remarqueLisible('FERMé POUR TRAVAUX DEPUIS LE _ décembre 2023')).toBe('Fermé pour travaux depuis décembre 2023');
+    expect(remarqueLisible('PARKING FERMÉ. RÉOUVERTURE LE 3 MARS 2027')).toBe('Parking fermé. Réouverture le 3 mars 2027');
+  });
+
+  it('sigles gardés en majuscules', () => {
+    expect(remarqueLisible('PLACES PMR AU NIVEAU P3, ACCÈS PAR LE CHU ET LE CRC')).toBe('Places PMR au niveau P3, accès par le CHU et le CRC');
+    expect(remarqueLisible('PMR')).toBe('PMR');
+  });
+
+  it('déjà bien écrite, même avec un nom en majuscules : rien ne change', () => {
+    for (const t of [
+      'ancien nom; BARRIERE DU MEDOC',
+      'ancien nom: IDDAC',
+      'Propriétaire NHOOD',
+      '100 places ouvertes en parc-relais dans le parking METPARK MERIGNAC CENTRE',
+      'Park remis en service le 26/10/2020',
+      '',
+    ])
+      expect(remarqueLisible(t)).toBe(t);
+  });
+
+  it('dans la fiche : la remarque et l’encadré « Fermé », sans toucher à la donnée', () => {
+    const texte = 'FERMé POUR TRAVAUX DEPUIS LE _ décembre 2023';
+    expect(segmentsRemarque(texte)).toEqual([{ texte: 'Fermé pour travaux depuis décembre 2023' }]);
+    const r = { type: 'ferme', source: 'bordeaux-metropole', texte } as const;
+    expect(sourceRestriction(r)).toBe('Selon Bordeaux Métropole : « Fermé pour travaux depuis décembre 2023 »');
+    expect(r.texte).toBe(texte);
+  });
+
+  it('deux fiches réunies : seule la partie en majuscules change', () => {
+    expect(segmentsRemarque('Vélos : 50 € par an · FERMÉ LE DIMANCHE')).toEqual([{ texte: 'Vélos : 50 € par an · Fermé le dimanche' }]);
   });
 });
 

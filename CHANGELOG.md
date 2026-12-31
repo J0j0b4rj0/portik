@@ -52,6 +52,8 @@ n'apparaît que sur GitHub.
 
 ### Modifié
 
+- Fiche : les remarques de Bordeaux Métropole ont leur titre, et celles écrites tout en majuscules passent en écriture
+  normale (« Fermé pour travaux depuis décembre 2023 »).
 - Tri « ça passe d'abord » : les parkings réservés ou fermés, les arrêts minute et les durées de moins d'une heure passent
   en bas de leur groupe.
 - Un arrêt minute ou une durée de moins d'une heure n'est plus jamais « le moins cher ».

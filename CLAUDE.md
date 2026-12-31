@@ -241,6 +241,9 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
 - **Boutons sous les tarifs** (`PrixParking.svelte`) : côte à côte, même taille, une seule ligne à 360 px. À gauche « Chercher »,
   « Voir les tarifs » ou « Site du parking » ; à droite « Noter », ou « Modifier » ; « Noter un prix » en pleine largeur s'il est
   seul. Textes complets pour les lecteurs d'écran. « Effacer mon prix » reste un petit lien dessous.
+- **Remarques de la source** (`remarqueLisible`, `src/lib/format.ts`, `tests/format.test.ts`) : presque toute en majuscules (80 %, mois
+  à part), une remarque passe en écriture normale, sigles gardés ; sinon elle ne change pas. À l'affichage seulement (fiche et
+  encadré « Fermé ») : la donnée et la lecture des accès (`restriction.ts`) gardent le texte brut.
 - **Clavier ouvert** (`BottomSheet.svelte`) : la fiche en plein écran se place au-dessus du clavier (`visualViewport`), le
   champ choisi reste visible ; les boutons du formulaire des prix restent collés au bas de la fiche.
 - **Jamais d'exception en dur pour un parking** : passer par les données (OSM, corrigé sur place par

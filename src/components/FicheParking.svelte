@@ -251,7 +251,10 @@
     <!-- Liens bruts des données remplacés par des liens courts, chacun sur sa ligne : rien ne déborde -->
     {@const segments = segmentsRemarque(p.infos)}
     {@const texte = segments.filter((seg) => !seg.url).map((seg) => seg.texte).join(' ')}
-    {#if texte}<p class="note">{texte}</p>{/if}
+    {#if texte}
+      <h4 class="titre-remarque">Remarque de {LIBELLES_SOURCE[p.sources.find((s) => s.id !== 'osm')?.id ?? 'bordeaux-metropole']}</h4>
+      <p class="note remarque">{texte}</p>
+    {/if}
     {#each segments.filter((seg) => seg.url) as lien (lien.url)}
       <p><a href={lien.url} target="_blank" rel="noopener">{lien.texte} ↗</a></p>
     {/each}
@@ -431,6 +434,14 @@
     overflow-wrap: anywhere;
     user-select: text;
     -webkit-user-select: text;
+  }
+  .titre-remarque {
+    margin: 14px 0 2px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .remarque {
+    margin-top: 0;
   }
   .sources {
     margin: 0;
