@@ -7,7 +7,7 @@
   // On glisse vers le haut pour agrandir, vers le bas pour réduire ; vers le bas
   // depuis le cran réduit, la fenêtre se ferme. Elle s'arrête au-dessus de la barre
   // d'onglets, qui reste utilisable.
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
 
   type Cran = 'reduit' | 'mi' | 'plein';
   interface Props {
@@ -62,6 +62,45 @@
     if (cran !== 'plein' && contenu) contenu.scrollTop = 0;
   });
 
+  /**
+   * Clavier du téléphone ouvert par un champ de la fiche : il recouvre le bas de la page sans la rétrécir (Android comme
+   * iOS). La fiche en plein écran occupe alors juste la partie visible, au-dessus de lui. Null : pas de clavier.
+   */
+  let auDessusDuClavier = $state<{ bas: number; hauteur: number } | null>(null);
+  /** Moins que ça (px) : barre d'adresse du navigateur, pas un clavier */
+  const CLAVIER_MIN = 150;
+
+  function mesurerClavier() {
+    const v = window.visualViewport;
+    const champ = document.activeElement;
+    // Page agrandie avec deux doigts : la partie visible rétrécit aussi, sans clavier
+    const ouvertIci = !!v && v.scale < 1.05 && window.innerHeight - v.height > CLAVIER_MIN && !!champ?.matches('input, textarea') && !!contenu?.contains(champ);
+    if (!ouvertIci) {
+      auDessusDuClavier = null;
+      return;
+    }
+    const avant = auDessusDuClavier;
+    auDessusDuClavier = { bas: Math.max(0, Math.round(window.innerHeight - v.offsetTop - v.height)), hauteur: Math.round(v.height) - 8 };
+    if (avant?.hauteur !== auDessusDuClavier.hauteur) montrerChamp();
+  }
+  /** Le champ choisi reste visible quand on passe à lui ou que le clavier change la place disponible (scroll-margin du champ) */
+  async function montrerChamp() {
+    await tick();
+    const champ = document.activeElement;
+    if (auDessusDuClavier && champ && contenu?.contains(champ)) champ.scrollIntoView({ block: 'nearest' });
+  }
+  $effect(() => {
+    const v = window.visualViewport;
+    if (!v) return;
+    v.addEventListener('resize', mesurerClavier);
+    v.addEventListener('scroll', mesurerClavier);
+    return () => {
+      v.removeEventListener('resize', mesurerClavier);
+      v.removeEventListener('scroll', mesurerClavier);
+    };
+  });
+  const clavierOuvert = $derived(cran === 'plein' && decalageDrag == null ? auDessusDuClavier : null);
+
   // Hauteur disponible, hauteur totale de la fenêtre et décalage (translateY) de chaque cran
   const hDispo = $derived(hFenetre - BARRE_ONGLETS - margeSure);
   const hTotal = $derived(Math.round(hDispo * 0.94));
@@ -87,7 +126,7 @@
     if (e.button !== 0) return;
     const cible = e.target as HTMLElement;
     // Éléments interactifs, et lignes qui défilent horizontalement (pastilles d'entrées)
-    if (cible.closest('a, button:not(.poignee), input, select, label, [data-defilement-horizontal]')) return;
+    if (cible.closest('a, button:not(.poignee), input, textarea, select, label, [data-defilement-horizontal]')) return;
     if (cran === 'plein' && !cible.closest('.tete')) return;
     surPoignee = !!cible.closest('.poignee');
     y0 = e.clientY;
@@ -158,7 +197,9 @@
   class:glisse={decalageDrag != null}
   class:plein={cran === 'plein' && decalageDrag == null}
   data-cran={ouvert ? cran : 'ferme'}
-  style:height="{hTotal}px"
+  class:clavier={!!clavierOuvert}
+  style:height="{clavierOuvert?.hauteur ?? hTotal}px"
+  style:bottom={clavierOuvert ? `${clavierOuvert.bas}px` : null}
   style:transform="translateY({decalage}px)"
   aria-hidden={!ouvert}
   inert={!ouvert}
@@ -182,7 +223,7 @@
       <button class="fermer" onclick={onclose} aria-label="Fermer">✕</button>
     </div>
   </div>
-  <div class="contenu" bind:this={contenu}>
+  <div class="contenu" bind:this={contenu} onfocusin={() => (mesurerClavier(), montrerChamp())}>
     <div bind:this={interne}>
       {@render children()}
     </div>
@@ -265,5 +306,9 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
+  }
+  /* Le bas du formulaire touche le clavier : pas de marge perdue */
+  .clavier .contenu {
+    padding-bottom: 0;
   }
 </style>

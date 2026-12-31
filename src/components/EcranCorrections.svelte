@@ -46,6 +46,7 @@
               <strong>{c.nom}</strong>
               <span class="resume">{resumeCorrection(c)}</span>
               {#if c.note}<span class="note">📝 {c.note}</span>{/if}
+              {#if c.prixRemarque}<span class="note">📝 {c.prixDurees || c.prixHeure != null ? 'Prix : ' : ''}{c.prixRemarque}</span>{/if}
               <span class="date">
                 {#if corrigeAutreChose(c)}le {formatDate(c.modifieLe)}{#if aPrix(c)}, prix noté le {formatDate(c.prixLe)}{/if}{:else}noté le {formatDate(c.prixLe)}{/if}{#if aPrix(c) && prixAncien(c.prixLe)}{` (plus de ${MOIS_PRIX} mois : à vérifier)`}{/if}{connus.has(c.id)
                   ? ''
@@ -57,7 +58,7 @@
             <div class="actions">
               {#if aConfirmer?.id === c.id}
                 {@const prix = aConfirmer.quoi === 'prix'}
-                <span class="question">{prix ? 'Effacer ce prix ?' : !corrigeHauteur(c) ? 'Effacer cette note ?' : c.note ? 'Effacer cette hauteur et sa note ?' : 'Effacer cette hauteur ?'}</span>
+                <span class="question">{prix ? (c.prixDurees || c.prixRemarque ? 'Effacer tout ce que tu as noté sur les prix ?' : 'Effacer ce prix ?') : !corrigeHauteur(c) ? 'Effacer cette note ?' : c.note ? 'Effacer cette hauteur et sa note ?' : 'Effacer cette hauteur ?'}</span>
                 <button class="bouton" onclick={() => (aConfirmer = null)}>Non</button>
                 <button class="bouton bouton-danger" onclick={() => (prix ? retirerPrix : effacerHauteur)(c.id).then(() => (aConfirmer = null))}>
                   Oui, effacer

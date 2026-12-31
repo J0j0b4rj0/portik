@@ -4,7 +4,7 @@
 import { aPrix, estVide, fusionnerCorrections, prixSeul, type Correction } from './corrections.ts';
 import type { Empreinte } from './empreinte.ts';
 import { fusionnerFavoris, type Favori } from './favoris.ts';
-import { prixValide } from './prix.ts';
+import { lireSaisie } from './prix.ts';
 import { fusionnerVilles, lireVille, type Ville } from './villes.ts';
 import { ACCESSOIRES_MAX_CM, HAUTEUR_MAX_CM, HAUTEUR_MIN_CM, type Vehicule } from './vehicule.ts';
 
@@ -93,7 +93,8 @@ function lireCorrection(v: unknown): Correction | null {
   if (v.sansLimite === true) c.sansLimite = true;
   if (v.masque === true) c.masque = true;
   if (texte(v.note)) c.note = v.note;
-  if (prixValide(v.prixHeure) && date(v.prixLe)) Object.assign(c, { prixHeure: v.prixHeure, prixLe: v.prixLe });
+  const prix = date(v.prixLe) ? lireSaisie(v) : null;
+  if (prix) Object.assign(c, prix, { prixLe: v.prixLe });
   const e = lireEmpreinte(v.empreinte);
   if (e) c.empreinte = e;
   return estVide(c) ? null : c;

@@ -15,10 +15,9 @@
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
   import { dureeLimitee } from '../lib/duree.ts';
-  import { payantSansPrix, resumePrixNote, sourceDesTarifs } from '../lib/tarif.ts';
-  import { MOIS_PRIX } from '../lib/prix.ts';
+  import { payantSansPrix, resumePrixNote, resumeTarif, sourceDesTarifs } from '../lib/tarif.ts';
+  import { MOIS_PRIX, prixEtonnant } from '../lib/prix.ts';
   import PrixParking from './PrixParking.svelte';
-  import { actionTarifs, MOTEUR, texteRecherche } from '../lib/liens.ts';
   import {
     CONSEIL_NON_PRECISE,
     contreditParLeDirect,
@@ -58,10 +57,8 @@
   const comptage = $derived(totalComptageDifferent(p.capacite, etat));
   /** « Tarifs selon Bordeaux Métropole (fiche mise à jour en mars 2026), à titre indicatif » */
   const sourceTarifs = $derived(sourceDesTarifs(p));
-  /** Prix noté par l'utilisateur et encore bon : il remplace « Payant, prix inconnu » ou « Gratuit » */
-  const prixAJour = $derived(!!p.prixNote && !p.prixNote.ancien);
-  /** « Voir les tarifs », « Site du parking » ou « Chercher les tarifs » */
-  const action = $derived(actionTarifs(p));
+  /** Prix notés par l'utilisateur et encore bons : ils remplacent « Payant, prix inconnu » ou « Gratuit » */
+  const prixAJour = $derived(!!p.prixNote?.tarifs.length && !p.prixNote.ancien);
   /** Qui peut entrer (abonnés, fermé…), d'après la date du jour */
   const restriction = $derived(restrictionAffichee(p));
   const duree = $derived(dureeLimitee(p));
@@ -185,13 +182,36 @@
 
   <h3>Tarifs</h3>
   {#if p.prixNote}
+    <!-- Prix notés par l'utilisateur : en tableau, avant ceux de la source -->
     {@const r = resumePrixNote(p.prixNote)}
-    {#if prixAJour}
-      <p class="prix-note"><span class="pastille-tarif" class:gratuit={r.prixHeure === 0}>{r.texte}</span> noté par toi le {formatDate(p.prixNote.le)}</p>
+    {@const gratuit = p.prixNote.tarifs.length === 1 && r?.prixHeure === 0}
+    {@const etonnant = prixEtonnant(p.prixNote.tarifs)}
+    {#if !p.prixNote.ancien}
+      <p class="prix-note" class:titre={p.tarifs?.length}>
+        {#if r}<span class="pastille-tarif" class:gratuit={r.prixHeure === 0}>{r.texte}</span>{/if}
+        <span>{r ? 'noté' : 'Noté'} par toi le {formatDate(p.prixNote.le)}</span>
+      </p>
     {:else}
       <!-- Trop ancien : plus de pastille nulle part, la source reprend la main -->
       <p class="a-verifier">
-        ⚠ {r.texte}, noté par toi le {formatDate(p.prixNote.le)} : plus de {MOIS_PRIX} mois. Vérifie s’il est toujours valable.
+        ⚠ {gratuit ? 'Gratuit, noté' : 'Noté'} par toi le {formatDate(p.prixNote.le)} : plus de {MOIS_PRIX} mois. Vérifie si c’est toujours valable.
+      </p>
+    {/if}
+    {#if p.prixNote.tarifs.length && !gratuit}
+      <table class="tarifs">
+        <tbody>
+          {#each p.prixNote.tarifs as t (t.libelle)}<tr><th>{t.libelle}</th><td>{formatPrix(t.prix)}</td></tr>{/each}
+        </tbody>
+      </table>
+    {/if}
+    {#if etonnant}<p class="a-verifier">⚠ Prix à vérifier : {etonnant}.</p>{/if}
+    {#if p.prixNote.remarque}<p class="note">📝 {p.prixNote.remarque}</p>{/if}
+    {#if p.tarifs?.length && p.sourceTarifs}
+      <!-- Deux tableaux : chacun son titre, et la pastille du côté qui donne le prix d'une heure -->
+      {@const t = r && !p.prixNote.ancien ? null : resumeTarif(p)}
+      <p class="prix-note titre source-titre">
+        {#if t}<span class="pastille-tarif" class:gratuit={t.prixHeure === 0}>{t.texte}</span>{/if}
+        <span>Prix de {LIBELLES_SOURCE[p.sourceTarifs]}</span>
       </p>
     {/if}
   {/if}
@@ -218,24 +238,14 @@
     </table>
   {:else if p.gratuit === false}
     {#if !prixAJour}<p class="payant">{#if payantSansPrix(p)}<span class="pastille-payant" aria-hidden="true">€</span>{/if} Payant, prix inconnu.</p>{/if}
-  {:else if !p.prixNote}
+  {:else if !p.prixNote?.tarifs.length}
     <p class="doux">Non renseignés.</p>
   {/if}
   {#if sourceTarifs}
     <p class="source-tarifs">{sourceTarifs}.</p>
   {/if}
-  {#if action}
-    <!-- noreferrer : le site ouvert ne sait pas d'où l'on vient -->
-    <a class="bouton" href={action.url} target="_blank" rel="noopener noreferrer">
-      {#if action.type === 'recherche'}<span aria-hidden="true">🔍</span>{/if}
-      {action.libelle} <span aria-hidden="true">↗</span>
-    </a>
-    {#if action.type === 'recherche'}
-      <p class="source-tarifs">Recherche {MOTEUR.nom} : « {texteRecherche(p)} ».</p>
-    {/if}
-  {/if}
-  <!-- Un formulaire ouvert ne passe pas d'un parking à l'autre -->
-  {#key p.id}<PrixParking parking={p} {onagrandir} />{/key}
+  <!-- « Chercher » ou « Voir les tarifs », et « Noter » à côté. Un formulaire ouvert ne passe pas d'un parking à l'autre -->
+  {#key p.id}<PrixParking parking={p} {correction} {onagrandir} />{/key}
 
   {#if p.infos}
     <!-- Liens bruts des données remplacés par des liens courts, chacun sur sa ligne : rien ne déborde -->
@@ -399,6 +409,12 @@
     align-items: center;
     gap: 8px;
     font-size: 14px;
+  }
+  .prix-note.titre {
+    font-weight: 600;
+  }
+  .source-titre {
+    margin-top: 8px;
   }
   .source-tarifs {
     color: var(--texte-doux);

@@ -42,10 +42,13 @@ n'apparaît que sur GitHub.
   trouvé de prix. Sans prix ni site, « Chercher les tarifs » ouvre une recherche web déjà remplie avec le nom du parking et
   sa ville, seulement quand tu appuies, jamais avec ta position.
 - Petit « € » dans un rond gris : parking payant dont le prix n'est pas connu (Liste, fiche, et carte de près).
-- « Noter un prix », dans la fiche : le prix d'une heure que tu as vu, ou « gratuit ». Il s'affiche comme les autres prix,
-  passe avant ceux des sources et compte pour le moins cher. Tu peux le modifier ou l'effacer, et le retrouver dans
+- « Noter un prix », dans la fiche : le prix d'une heure que tu as vu, ou « gratuit », et si tu veux d'autres durées (de
+  30 min à 24 h, et la nuit) et une petite note. Un prix bizarre est signalé, sans t'empêcher de l'enregistrer. La fiche
+  les montre en tableau ; sur la carte et dans la Liste, c'est le prix d'une heure (celui de la source si tu ne l'as pas
+  noté). Il passe avant ceux des sources et compte pour le moins cher. Tu peux le modifier ou l'effacer, et le retrouver dans
   Paramètres › Mes corrections et dans la sauvegarde. Il reste sur ton téléphone. Après 18 mois, il n'est plus affiché
   sur la carte ni dans la Liste, et la fiche te propose de le vérifier. « Chercher les tarifs » reste dans la fiche.
+- Dans la fiche, deux boutons côte à côte : « Chercher » (ou « Voir les tarifs », « Site du parking ») et « Noter ».
 
 ### Modifié
 
@@ -61,6 +64,7 @@ n'apparaît que sur GitHub.
 
 - Le point d'une entrée ne cache plus un bout de son étiquette ni de celle d'une entrée voisine (on lisait
   « 1 90 m » au lieu de « 1,90 m »).
+- Fiche : clavier ouvert, le champ que tu remplis reste visible au-dessus de lui.
 - Fiche : une hauteur en cours de saisie ne reste plus ouverte quand tu touches un autre parking sur la carte.
 
 ### Technique

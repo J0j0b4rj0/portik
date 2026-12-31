@@ -64,7 +64,8 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
 - **Fait** : 4a (données de France), 4b (carte), 4c (villes, « Autour de moi », villes enregistrées, durées courtes, hauteur
   connue à l'entrée, sorties trop basses, recherche d'une adresse).
 - **En cours, 4d** ([docs/etape-4d.md](docs/etape-4d.md) : sources mesurées, décisions, plan). Fait : « Voir les tarifs »,
-  « Chercher les tarifs » et la pastille « € » (1re livraison), « Noter un prix » (2e). **Prochaine : la 3e, hauteurs de
+  « Chercher les tarifs » et la pastille « € » (1re livraison), « Noter un prix », avec
+  d'autres durées et une note (2e). **Prochaine : la 3e, hauteurs de
   Paris et de Saemes** ; puis les autres villes, puis les prix des villes et d'OSM, hors du rectangle de Bordeaux. Une
   livraison à la fois ; montrer captures, fusions et chiffres avant de commiter. La BNLS (base nationale des lieux de
   stationnement) est **écartée** : obsolète, hauteurs trop optimistes.
@@ -225,13 +226,23 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
 - **Pastille « € »** (`payantSansPrix`, `src/lib/tarif.ts`) : payant d'après la source, prix d'une heure inconnu ou douteux.
   Petit rond gris, jamais bleu ni allongé comme un tarif. Payant ou non inconnu : pas de pastille. Liste, fiche, et carte à
   partir du zoom 16, placée en dernier : elle ne cache ni hauteur, ni tarif, ni nom, ni marqueur, ni entrée.
-- **Prix noté** (`src/lib/prix.ts`, `src/lib/corrections.ts`, `tests/prix.test.ts`) : prix d'une heure ou « gratuit », dans la
-  correction du parking (`prixHeure`, `prixLe`), jamais envoyé. Avant les sources, « noté par toi le… », compté pour « le
+- **Prix noté** (`src/lib/prix.ts`, `src/lib/corrections.ts`, `tests/prix.test.ts`) : prix d'une heure ou « gratuit », et si l'on veut
+  d'autres durées (30 min, 2, 3, 4, 10, 24 h, nuit) et une note libre, dans la correction du parking (`prixHeure`,
+  `prixDurees`, `prixRemarque`, `prixLe`), jamais envoyés. En tableau dans la fiche. Pastille et moins cher : le prix d'1 h
+  seulement, jamais calculé. S'il n'est pas noté, celui de la source (Grands Hommes, seule la nuit notée : « 3,20 €/h ») ; si
+  elle n'en a pas, pas de prix sur la carte (« € » si elle dit payant). Dans la fiche, chaque tableau a son titre : « noté par
+  toi le… », « Prix de Bordeaux Métropole », et la pastille est du côté qui donne le prix d'1 h. Prix bizarre
+  (`prixEtonnant`) : signalé, jamais refusé. Avant les sources, « noté par toi le… », compté pour « le
   moins cher » ; le tableau de la source reste dessous. Au-delà de 18 mois, plus de pastille, la source reprend la main et la
   fiche propose de le vérifier (« Toujours valable » le remet à la date du jour). « Chercher les tarifs » reste, comme sans
   prix noté. Prix et hauteur corrigée ont chacun leur date et s'effacent à part (« Effacer la hauteur » emporte sa note, un
   parking masqué le reste) ; réunir deux corrections (import, parkings fusionnés) garde le plus récent de chacun. Une
   sauvegarde d'avant les prix n'efface jamais ceux du téléphone, même en remplaçant tout.
+- **Boutons sous les tarifs** (`PrixParking.svelte`) : côte à côte, même taille, une seule ligne à 360 px. À gauche « Chercher »,
+  « Voir les tarifs » ou « Site du parking » ; à droite « Noter », ou « Modifier » ; « Noter un prix » en pleine largeur s'il est
+  seul. Textes complets pour les lecteurs d'écran. « Effacer mon prix » reste un petit lien dessous.
+- **Clavier ouvert** (`BottomSheet.svelte`) : la fiche en plein écran se place au-dessus du clavier (`visualViewport`), le
+  champ choisi reste visible ; les boutons du formulaire des prix restent collés au bas de la fiche.
 - **Jamais d'exception en dur pour un parking** : passer par les données (OSM, corrigé sur place par
   l'utilisateur) ou par ses corrections.
 

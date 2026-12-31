@@ -158,6 +158,11 @@ Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 - Le prix d'une heure, ou « gratuit » ; on peut le modifier, l'effacer, et le retrouver dans « Mes corrections ».
 - Gardé sur le téléphone et dans la sauvegarde, avant les sources, « noté par toi le… », compté pour « le moins cher » ; après
   18 mois, plus de pastille et la fiche propose de le vérifier. Le prix de la source, s'il y en a un, revient alors.
+- Aussi, sans obligation : d'autres durées (30 min, 2 h, 3 h, 4 h, 10 h, 24 h, nuit), derrière « + Ajouter d'autres durées »,
+  et une note libre. En tableau dans la fiche. Sans prix d'1 h noté, la carte garde celui de la source ; si
+  elle n'en a pas, pas de prix, jamais calculé. Prix bizarre :
+  un avertissement, sans empêcher d'enregistrer.
+- « Chercher » (ou « Voir les tarifs », « Site du parking ») et « Noter » (ou « Modifier ») : deux boutons côte à côte.
 - « Chercher les tarifs » reste dans la fiche quand un prix est noté, pour revoir le prix de 2 h ou vérifier s'il a changé.
 - Le bleu plein du moins cher demande au moins deux parkings visibles au tarif connu, gratuits compris.
 - « Mes corrections » : « Effacer la hauteur » et « Effacer le prix », chacun à part.

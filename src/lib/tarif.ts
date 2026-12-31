@@ -144,16 +144,21 @@ export interface ResumeTarif {
   prixHeure: number;
 }
 
-/** « 2,40 €/h » ou « Gratuit », même pour un prix noté il y a longtemps (la fiche le montre encore) */
-export const resumePrixNote = ({ heure }: PrixNote): ResumeTarif => ({ texte: heure === 0 ? 'Gratuit' : `${prixCourt(heure)}/h`, prixHeure: heure });
+/** Prix d'une heure noté par l'utilisateur, ou « Gratuit » ; null sans prix d'une heure : jamais calculé d'après les autres durées */
+export const resumePrixNote = ({ tarifs }: PrixNote): ResumeTarif | null =>
+  tarifs.some((t) => dureeMinutes(t.libelle) === 60) ? resumeTarif({ tarifs }) : null;
 
 /**
  * Tarif d'une heure, résumé pour la bulle de la carte et la liste. Null quand il est inconnu ou
  * douteux : jamais « Gratuit » par défaut. Un prix noté par l'utilisateur passe avant les sources.
  */
 export function resumeTarif(p: Pick<Parking, 'tarifs' | 'gratuit' | 'tarifsAVerifier' | 'prixNote'>): ResumeTarif | null {
-  // Noté par l'utilisateur : avant les sources ; trop ancien, il ne compte plus
-  if (p.prixNote && !p.prixNote.ancien) return resumePrixNote(p.prixNote);
+  // Notés par l'utilisateur : avant les sources ; trop anciens, ils ne comptent plus. Sans prix d'une heure, celui de la
+  // source s'il existe vraiment dans ses tarifs (« gratuit » sans prix contredirait ceux de l'utilisateur)
+  if (p.prixNote?.tarifs.length && !p.prixNote.ancien) {
+    const note = resumePrixNote(p.prixNote);
+    if (note || !p.tarifs?.some((t) => dureeMinutes(t.libelle) === 60)) return note;
+  }
   // Le contrôle passe avant tout le reste : un parking « payant » à 0 € partout n'est pas « Gratuit »
   if (p.tarifsAVerifier?.heure) return null;
   const lignes = tarifsParDuree(p.tarifs);

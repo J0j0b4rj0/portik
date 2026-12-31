@@ -3,6 +3,7 @@ import * as stockage from './stockage.ts';
 import { avecPrix, estVide, fusionnerCorrections, sansHauteur, sansPrix, type Correction } from './corrections.ts';
 import { reconcilier, type Empreinte } from './empreinte.ts';
 import type { Parking } from './model.ts';
+import type { SaisiePrix } from './prix.ts';
 
 export const corrections = $state({ liste: [] as Correction[], charge: false });
 
@@ -29,10 +30,10 @@ async function poser(c: Correction): Promise<void> {
   corrections.liste = [...corrections.liste.filter((x) => x.id !== c.id), c];
 }
 
-/** Prix d'une heure noté par l'utilisateur (€), 0 pour « gratuit », à la date du jour */
-export function noterPrix(id: string, nom: string, prixHeure: number, empreinte: Empreinte): Promise<void> {
+/** Prix notés par l'utilisateur, à la date du jour, à la place des précédents */
+export function noterPrix(id: string, nom: string, saisie: SaisiePrix, empreinte: Empreinte): Promise<void> {
   const le = new Date().toISOString();
-  return poser({ ...avecPrix(correctionDe(id) ?? { id, nom, modifieLe: le }, prixHeure, le), nom, empreinte });
+  return poser({ ...avecPrix(correctionDe(id) ?? { id, nom, modifieLe: le }, saisie, le), nom, empreinte });
 }
 
 export async function retirerPrix(id: string): Promise<void> {
