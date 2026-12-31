@@ -7,7 +7,7 @@ import { memeNom } from './merge.ts';
 import type { ResumeCarreau } from '../../src/lib/carreaux.ts';
 import { hauteurConnue, type ResultatFrance } from './france.ts';
 import type { ResultatVilles } from './rapprocher.ts';
-import type { FicheVille } from './sources/villes.ts';
+import type { CompletIndigo, ResultatIndigo } from './rapprocher-indigo.ts';
 
 const cellule = (s: string) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
 const ko = (n: number) => `${(n / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`;
@@ -17,12 +17,13 @@ const lien = (id: string) => `[${id.slice(4)}](https://www.openstreetmap.org/${i
 export function rapportFrance(
   r: ResultatFrance,
   v: ResultatVilles,
+  indigo: ResultatIndigo,
   carreaux: ResumeCarreau[],
   poids: { nom: string; brut: number; gzip: number }[],
   bordeaux: ParkingDataset | null,
   ancien: { nb: number; nbHauteur: number; genere: string } | null,
 ): string {
-  const ps = v.parkings;
+  const ps = indigo.parkings;
   const nb = (f: (p: Parking) => boolean) => ps.filter(f).length;
   const l: string[] = ['# Données France', ''];
   l.push(
@@ -70,7 +71,7 @@ export function rapportFrance(
   l.push('', `## Entrées rattachées d'après leur nom (${r.deplacements.length})`, '', '| Entrée | Avant | Parking | Distance |', '|---|---|---|---|');
   for (const d of r.deplacements)
     l.push(`| ${cellule(d.entree.nom)} (${lien(`osm:${d.entree.ref}`)}) | ${d.de ? cellule(d.de.nom) : 'sans parking'} | ${cellule(d.vers.nom)} (${lien(d.vers.id)}) | ${d.distanceM} m |`);
-  l.push(...rapportVilles(v));
+  l.push(...rapportVilles(v), ...rapportIndigo(indigo));
   return l.join('\n') + '\n';
 }
 
@@ -82,15 +83,31 @@ const lienId = (id: string) => {
 const dite = (h: Hauteur | null) => (!h ? 'inconnue' : h.sansLimite ? 'sans limite' : formatHauteur(hauteurReference(h)));
 const ecart = (a: Hauteur | null, b: Hauteur | null) => (hauteurReference(b) ?? 0) - (hauteurReference(a) ?? 0);
 
+const fiche = (f: Parking) => `${cellule(f.nom)} (${f.sources.map((s) => lienId(`${s.id}:${s.ref}`)).join(', ')}, ${dite(f.hauteur)})`;
+const parking = (p: { id: string; nom: string }) => `${cellule(p.nom)} (${lienId(p.id)})`;
+const tableauDans = (l: string[]) => (titre: string, entetes: string[], lignes: string[][]) => {
+  l.push('', `### ${titre} (${lignes.length})`, '');
+  if (lignes.length) l.push(`| ${entetes.join(' | ')} |`, `|${entetes.map(() => '---').join('|')}|`, ...lignes.map((c) => `| ${c.join(' | ')} |`));
+};
+
+function rapportIndigo(r: ResultatIndigo): string[] {
+  const l: string[] = ['', '## Indigo : hauteurs de 2 m ou moins, non datées'];
+  const tableau = tableauDans(l);
+  const entetes = ['Fiche', 'Parking', 'Motif', 'Distance', 'Avant', 'Après'];
+  const ligne = (x: CompletIndigo) => [fiche(x.fiche), parking(x.parking), x.motif, `${x.distanceM} m`, x.entreeConnue ? 'à une entrée seulement' : dite(x.parking.hauteur), dite(x.apres)];
+  tableau('Hauteurs qui baissent', entetes, r.abaisses.map(ligne));
+  tableau('Hauteur ajoutée à un parking gris', entetes, r.completes.map(ligne));
+  tableau('Douteux : rien ne change', ['Fiche', 'Raison', 'Parking voisin', 'Distance', 'Sa hauteur'], r.douteux.map((x) => [fiche(x.fiche), x.raison, parking(x.voisin), `${x.voisin.distanceM} m`, dite(x.voisin.hauteur)]));
+  tableau('Parking gris reconnu, hauteur d’Indigo pas prise', ['Fiche', 'Raison', 'Parking'], r.ecartes.map((x) => [fiche(x.fiche), x.raison, parking(x.parking)]));
+  tableau('Hauteur égale, ou plus haute chez Indigo : rien ne change', entetes, r.inchanges.map((x) => [...ligne(x).slice(0, 5), dite(x.apres)]));
+  tableau('Absents de Portik, pas encore ajoutés', ['Fiche', 'Parking le plus proche'], r.absents.map((x) => [fiche(x.fiche), x.voisin ? `${parking(x.voisin)}, ${x.voisin.distanceM} m` : 'aucun à moins de 200 m']));
+  return l;
+}
+
 /** Rapprochement avec les données des villes : les cas à relire d'abord */
 function rapportVilles(v: ResultatVilles): string[] {
   const l: string[] = [];
-  const fiche = (f: FicheVille) => `${cellule(f.nom)} (${f.sources.map((s) => lienId(`${s.id}:${s.ref}`)).join(', ')}, ${dite(f.hauteur)})`;
-  const tableau = (titre: string, entetes: string[], lignes: string[][]) => {
-    l.push('', `### ${titre} (${lignes.length})`, '');
-    if (lignes.length) l.push(`| ${entetes.join(' | ')} |`, `|${entetes.map(() => '---').join('|')}|`, ...lignes.map((c) => `| ${c.join(' | ')} |`));
-  };
-  const parking = (p: { id: string; nom: string }) => `${cellule(p.nom)} (${lienId(p.id)})`;
+  const tableau = tableauDans(l);
   const ligne = (x: ResultatVilles['rapprochements'][number]) => [fiche(x.fiche), parking(x.parking), x.motif, `${x.distanceM} m`, dite(x.avant), dite(x.apres)];
   const entetes = ['Fiche', 'Parking OSM', 'Motif', 'Distance', 'Avant', 'Après'];
   const baisse = v.rapprochements.filter((x) => x.avant && ecart(x.avant, x.apres) < -0.001);

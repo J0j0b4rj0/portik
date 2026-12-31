@@ -52,6 +52,10 @@ n'apparaît que sur GitHub.
   centre de Paris, deux fois plus de parkings ont leur hauteur, et 38 parkings publics qui manquaient apparaissent. Si
   les sources ne sont pas d'accord, la plus basse compte, et la fiche les donne toutes. Les parkings réservés aux abonnés selon la
   Ville de Paris ont l'étiquette « abonnés » et le cadenas.
+- Indigo : ses hauteurs s'ajoutent à 118 parkings qui n'en avaient pas, dans toute la France (Marseille, Paris, Toulouse,
+  Biarritz…). Seulement celles de 2 m ou moins, et seulement si c'est sûrement le même parking. Indigo ne dit pas de quand
+  elles datent : la fiche l'écrit, « Selon Indigo, hauteur non datée ». Si une autre source donne une hauteur plus basse,
+  c'est elle qui compte. À Bordeaux, seuls les trois parkings Belcier changent : 1,85 m au lieu de 1,88 m.
 - Dans la fiche, deux boutons côte à côte : « Chercher » (ou « Voir les tarifs », « Site du parking ») et « Noter ».
 
 ### Modifié
@@ -75,6 +79,8 @@ n'apparaît que sur GitHub.
 
 ### Technique
 
+- Données ouvertes d'Indigo (NeTEx, ODbL) lues à la génération, pour la France et pour Bordeaux, sans dépendance de plus.
+  Source en panne : ses dernières hauteurs valides restent.
 - Données ouvertes de la Ville de Paris (ODbL) et de Saemes (Licence Ouverte) rapprochées d'OpenStreetMap à la génération de
   la France : au moindre doute, rien n'est complété ni ajouté, et le cas est dans le rapport. Parkings réservés aux abonnés
   jamais ajoutés. Source en panne : ses dernières fiches valides servent (`villes.json`, branche `donnees-france`).

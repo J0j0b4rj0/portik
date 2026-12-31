@@ -16,7 +16,14 @@ export interface OptionsRequete {
 
 const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function fetchJson<T = unknown>(urls: string | string[], opts: OptionsRequete = {}): Promise<T> {
+export const fetchJson = <T = unknown>(urls: string | string[], opts: OptionsRequete = {}): Promise<T> =>
+  requete(urls, opts, 'application/json', async (rep) => (await rep.json()) as T);
+
+/** Fichier binaire (archive ZIP) */
+export const fetchOctets = (urls: string | string[], opts: OptionsRequete = {}): Promise<Buffer> =>
+  requete(urls, opts, '*/*', async (rep) => Buffer.from(await rep.arrayBuffer()));
+
+async function requete<T>(urls: string | string[], opts: OptionsRequete, accept: string, lire: (rep: Response) => Promise<T>): Promise<T> {
   const liste = Array.isArray(urls) ? urls : [urls];
   const { init = {}, essais = 6, delaiMs = 2000, timeoutMs = 120_000 } = opts;
   let derniere: unknown;
@@ -25,10 +32,10 @@ export async function fetchJson<T = unknown>(urls: string | string[], opts: Opti
     try {
       const rep = await fetch(url, {
         ...init,
-        headers: { 'User-Agent': USER_AGENT, Accept: 'application/json', ...(init.headers ?? {}) },
+        headers: { 'User-Agent': USER_AGENT, Accept: accept, ...(init.headers ?? {}) },
         signal: AbortSignal.timeout(timeoutMs),
       });
-      if (rep.ok) return (await rep.json()) as T;
+      if (rep.ok) return await lire(rep);
       const corps = (await rep.text()).slice(0, 200).replace(/\s+/g, ' ');
       derniere = new Error(`HTTP ${rep.status} sur ${new URL(url).host} : ${corps}`);
       // Erreurs définitives : inutile d'insister

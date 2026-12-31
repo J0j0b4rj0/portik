@@ -5,6 +5,7 @@
 // Options :
 //   --osm <fichier>      réponse d'Overpass déjà téléchargée (sans réseau)
 //   --villes <dossier>   exports déjà téléchargés des villes : paris.json, saemes.json (sans réseau)
+//                        et indigo.zip
 //   --rapport <fichier>  où ajouter le rapport (fusions, chiffres, tailles) ; par défaut .cache/france/rapport.md
 //
 // Si OpenStreetMap est indisponible ou incomplet, les fichiers existants ne sont pas touchés. Si c'est une ville, ses
@@ -15,11 +16,13 @@ import { appendFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/pro
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { PAS, type IndexFrance } from '../../src/lib/carreaux.ts';
-import type { ParkingDataset } from '../../src/lib/model.ts';
+import type { Parking, ParkingDataset } from '../../src/lib/model.ts';
 import { poserAcces } from './acces.ts';
 import { construireFrance, decouper, hauteurConnue, refus } from './france.ts';
 import { rapportFrance } from './rapport-france.ts';
 import { rapprocherVilles } from './rapprocher.ts';
+import { rapprocherIndigo } from './rapprocher-indigo.ts';
+import { lireArchive, refusIndigo, SOURCE_INDIGO, telechargerIndigo, type FicheIndigo } from './sources/indigo.ts';
 import { lireVille, refusVille, SOURCES_VILLES, telechargerVille, type FicheVille, type SourceVille } from './sources/villes.ts';
 import { AIRE_FRANCE, BBOX_BORDEAUX, convertirOSM, telechargerOSM, type ElementOSM } from './sources/osm.ts';
 
@@ -36,25 +39,32 @@ const option = (nom: string) => {
 const lireJson = async <T>(f: string) => JSON.parse(await readFile(f, 'utf8')) as T;
 const avertir = (m: string) => console.warn(ci ? `::warning::${m}` : `⚠ ${m}`);
 
-type MemoireVilles = Partial<Record<SourceVille, { recupere: string; fiches: FicheVille[] }>>;
+type Fiches<F> = { recupere: string; fiches: F[] };
+type MemoireVilles = Partial<Record<SourceVille, Fiches<FicheVille>>> & { indigo?: Fiches<FicheIndigo> };
 
-/** Fiches de chaque ville, fraîches ou, à défaut, les dernières valides avec leur date */
+/** Fiches de chaque ville et d'Indigo, fraîches ou, à défaut, les dernières valides avec leur date */
 async function chargerVilles(maintenant: string): Promise<MemoireVilles> {
   const memoire: MemoireVilles = existsSync(VILLES) ? await lireJson<MemoireVilles>(VILLES) : {};
   const dossier = option('--villes');
-  await Promise.all(
-    (Object.keys(SOURCES_VILLES) as SourceVille[]).map(async (id) => {
-      const ancien = memoire[id];
-      try {
-        const fiches = dossier ? lireVille(id, await lireJson(join(dossier, `${id}.json`))) : await telechargerVille(id);
-        const raison = refusVille(fiches, ancien?.fiches ?? null);
-        if (raison) throw new Error(raison);
-        memoire[id] = { recupere: maintenant, fiches };
-      } catch (e) {
-        avertir(`${SOURCES_VILLES[id].source.nom} : ${(e as Error).message}. ${ancien ? `On garde les fiches du ${ancien.recupere.slice(0, 10)}.` : 'Aucune fiche précédente, génération sans cette source.'}`);
-      }
+  const charger = async <F>(nom: string, ancien: Fiches<F> | undefined, lire: () => Promise<F[]>, refuser: (fiches: F[], anciennes: F[] | null) => string | null) => {
+    try {
+      const fiches = await lire();
+      const raison = refuser(fiches, ancien?.fiches ?? null);
+      if (raison) throw new Error(raison);
+      return { recupere: maintenant, fiches };
+    } catch (e) {
+      avertir(`${nom} : ${(e as Error).message}. ${ancien ? `On garde les fiches du ${ancien.recupere.slice(0, 10)}.` : 'Aucune fiche précédente, génération sans cette source.'}`);
+      return ancien;
+    }
+  };
+  await Promise.all([
+    ...(Object.keys(SOURCES_VILLES) as SourceVille[]).map(async (id) => {
+      memoire[id] = await charger(SOURCES_VILLES[id].source.nom, memoire[id], async () => (dossier ? lireVille(id, await lireJson(join(dossier, `${id}.json`))) : telechargerVille(id)), refusVille);
     }),
-  );
+    (async () => {
+      memoire.indigo = await charger(SOURCE_INDIGO.nom, memoire.indigo, async () => (dossier ? lireArchive(await readFile(join(dossier, 'indigo.zip'))) : telechargerIndigo()), refusIndigo);
+    })(),
+  ]);
   return memoire;
 }
 
@@ -81,13 +91,16 @@ async function main() {
 
   const resultat = construireFrance(osm, BBOX_BORDEAUX);
   const villes = await chargerVilles(maintenant);
+  const contoursDe = (p: Parking) => p.sources.map((s) => resultat.contours.get(s.ref) ?? []);
   const complement = rapprocherVilles(
     resultat.parkings,
-    Object.values(villes).flatMap((v) => v.fiches),
-    (p) => p.sources.map((s) => resultat.contours.get(s.ref) ?? []),
+    (Object.keys(SOURCES_VILLES) as SourceVille[]).flatMap((id) => villes[id]?.fiches ?? []),
+    contoursDe,
     resultat.entreesLibres,
   );
-  const { parkings } = complement;
+  // Indigo en dernier : sa hauteur n'est pas datée, elle ne sert que si elle manque ou si elle est plus basse
+  const indigo = rapprocherIndigo(complement.parkings, villes.indigo?.fiches ?? [], contoursDe, complement.abonnes.map((a) => a.fiche), new Set(complement.restrictions.keys()));
+  const { parkings } = indigo;
   poserAcces(parkings, new Map(), osm.signauxAcces, maintenant.slice(0, 10), complement.restrictions);
   const totaux = { nb: parkings.length, nbHauteur: parkings.filter(hauteurConnue).length };
   const raison = refus(totaux, ancien);
@@ -107,6 +120,7 @@ async function main() {
         recupere: maintenant,
       },
       ...(Object.keys(SOURCES_VILLES) as SourceVille[]).flatMap((id) => (villes[id] ? [{ ...SOURCES_VILLES[id].source, recupere: villes[id].recupere }] : [])),
+      ...(villes.indigo ? [{ ...SOURCE_INDIGO, recupere: villes.indigo.recupere }] : []),
     ],
     exclus: [{ fichier: 'parkings-bordeaux.json', bbox: BBOX_BORDEAUX }],
     ...totaux,
@@ -125,7 +139,7 @@ async function main() {
 
   const bordeaux = existsSync(BORDEAUX) ? await lireJson<ParkingDataset>(BORDEAUX) : null;
   const poids = [...fichiers, ['index.json', texteIndex] as const].map(([nom, c]) => ({ nom, brut: Buffer.byteLength(c), gzip: gzipSync(c).length }));
-  const rapport = rapportFrance(resultat, complement, carreaux.map((c) => c.resume), poids, bordeaux, ancien);
+  const rapport = rapportFrance(resultat, complement, indigo, carreaux.map((c) => c.resume), poids, bordeaux, ancien);
   const fichierRapport = option('--rapport');
   if (fichierRapport) await appendFile(fichierRapport, rapport);
   else {
@@ -138,6 +152,7 @@ async function main() {
   console.log(`→ ${SORTIE} : ${totaux.nb} parkings, ${totaux.nbHauteur} avec hauteur, ${carreaux.length} carreaux, ${Math.round(total / 1024)} Ko compressés`);
   console.log(`  ${resultat.fusions.length} fusions, ${resultat.deplacements.length} entrées rattachées d’après leur nom`);
   console.log(`  villes : ${complement.rapprochements.length} parkings rapprochés, ${complement.nouveaux.length} ajoutés, ${complement.douteux.length} douteux`);
+  console.log(`  Indigo : ${indigo.completes.length} hauteurs ajoutées, ${indigo.abaisses.length} abaissées, ${indigo.douteux.length} douteux, ${indigo.absents.length} absents de Portik (pas encore ajoutés)`);
 }
 
 main().catch((e) => {

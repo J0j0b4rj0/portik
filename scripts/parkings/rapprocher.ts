@@ -20,6 +20,15 @@ export const RAYON_SANS_NOM_VILLE = 40;
 export const RAYON_MEME_ENDROIT = 30;
 /** Un parking de Portik à moins de cette distance, sans être sûrement le même : la fiche n'est pas ajoutée */
 export const RAYON_DOUTE = 60;
+/** Règle stricte (Indigo, hauteurs non datées) : au-delà, le nom ne suffit plus, il faut aussi l'exploitant ou la capacité */
+export const RAYON_NOM_STRICT = 100;
+/** Règle stricte, un nom seulement contenu dans l'autre : au-delà, il faut aussi la capacité */
+export const RAYON_NOM_CONTENU_STRICT = 60;
+/** Règle stricte, nom trop courant (« Casino », « Gare ») : au-delà, il faut une autre preuve (capacité, exploitant ou adresse) */
+export const RAYON_NOM_COURANT = 50;
+/** Un nom est trop courant s'il est porté par des parkings d'au moins 3 endroits, à plus de 5 km les uns des autres */
+export const LIEUX_NOM_COURANT = 3;
+const ECART_LIEUX = 5000;
 /** Deux fiches du même parking, Ville de Paris et Saemes : chacune donne sa propre entrée */
 export const RAYON_FICHES = 300;
 
@@ -55,7 +64,7 @@ export interface ResultatVilles {
 // ---------------------------------------------------------------------------------------------
 // Hauteurs
 
-const valeur = (h: Hauteur) => (h.sansLimite ? Infinity : (h.std ?? h.max));
+export const valeur = (h: Hauteur) => (h.sansLimite ? Infinity : (h.std ?? h.max));
 const texte = (v: number) => (v === Infinity ? 'sans limite' : formatHauteur(v));
 
 /**
@@ -80,8 +89,8 @@ const complet = (p: { nom: string; exploitant?: string | null }) => ({
   nom: p.nom.replace(/\bSte\b\.?/gi, 'Sainte').replace(/\bSt\b\.?/gi, 'Saint').replace(/(\d)\s?[eè]me(?!\p{L})/giu, '$1e'),
   exploitant: p.exploitant,
 });
-const memeNomVille = (a: Parking, b: Parking) => memeNom(complet(a).nom, complet(b).nom);
-const mots = (p: Parking, autre: Parking) => motsPropres(complet(p).nom, [p.exploitant, autre.exploitant]);
+export const memeNomVille = (a: Parking, b: Parking) => memeNom(complet(a).nom, complet(b).nom);
+export const mots = (p: Parking, autre: Parking) => motsPropres(complet(p).nom, [p.exploitant, autre.exploitant]);
 /** Vinci Park s'appelle Indigo depuis 2015 ; OSM garde souvent l'ancien nom */
 const sigle = (s: string | null | undefined) => (s ?? '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').replace(/^vinci(park)?$/, 'indigo');
 const exploitantsOpposes = (a: Parking, b: Parking) => {
@@ -141,6 +150,105 @@ const accents = (nom: string) => nom.match(/[^\x00-\x7f’]/g)?.length ?? 0;
 // ---------------------------------------------------------------------------------------------
 // Fiches et parkings d'OSM
 
+// ---------------------------------------------------------------------------------------------
+// Preuves, en plus du nom et de la distance
+
+/** « 103 ter rue Jouffroy d'Abbans, 75017 Paris » → « rue jouffroy d abbans » */
+const rueDe = (p: Parking) =>
+  (p.adresse ?? '').split(',')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^\s*\d+[\s\d-]*(bis|ter|quater)?\b/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const memeRue = (a: Parking, b: Parking) => rueDe(a).includes(' ') && rueDe(a) === rueDe(b);
+/** Exploitant connu des deux côtés, et le même ; OSM l'écrit parfois dans le nom (« Parking Indigo ») */
+const memeExploitant = (a: Parking, b: Parking) =>
+  !!sigle(a.exploitant) && ((!!sigle(b.exploitant) && !exploitantsOpposes(a, b)) || b.nom.split(/[^\p{L}\d-]+/u).some((m) => sigle(m) === sigle(a.exploitant)));
+const autrePreuve = (a: Parking, b: Parking) => memeCapacite(a, b) || memeExploitant(a, b) || memeRue(a, b);
+
+/** Noms portés dans plusieurs villes, comptés dans les données elles-mêmes : aucune liste à tenir */
+function nomsCourants(ps: Parking[]): (p: Parking) => boolean {
+  const cle = (p: Parking) => [...mots(p, p)].sort().join(' ');
+  const lieux = new Map<string, Point[]>();
+  for (const p of ps) {
+    const l = lieux.get(cle(p)) ?? [];
+    if (l.length < LIEUX_NOM_COURANT && l.every((q) => distance(p.lat, p.lon, q.lat, q.lon) > ECART_LIEUX)) lieux.set(cle(p), [...l, p]);
+  }
+  return (p) => (lieux.get(cle(p))?.length ?? 0) >= LIEUX_NOM_COURANT;
+}
+
+/** Une fiche et un parking de Portik proches : sûrement le même si `motif` sans `obstacle` */
+export interface Paire<F extends Parking> {
+  f: F;
+  p: Parking;
+  d: number;
+  rang: number;
+  motif: MotifRapprochement | null;
+  obstacle: string | null;
+}
+
+/**
+ * Associe chaque fiche à un parking au plus, et chaque parking à une fiche au plus, seulement si c'est sûrement le même
+ * @param options.apres fiches servies après les autres, à rang égal
+ * @param options.strict exploitant ou capacité opposés : refusé même si le nom est exactement le même ; et, de loin, le nom
+ *   doit être confirmé (« Haussmann Galeries Lafayette » n'est pas « Haussmann C&A », à 126 m). Un parking OSM sans nom, ou un
+ *   nom trop courant à plus de 50 m, demande une autre preuve : même capacité, même exploitant ou même rue
+ */
+export function apparier<F extends Parking>(
+  parkings: Parking[],
+  liste: F[],
+  contoursDe: (p: Parking) => Point[][],
+  options: { apres: (f: F) => boolean; strict?: boolean },
+): { voisins: Map<F, Paire<F>[]>; deF: Map<F, Paire<F>>; deP: Map<Parking, Paire<F>> } {
+  const ecart = (f: Point, p: Parking) =>
+    Math.min(distance(f.lat, f.lon, p.lat, p.lon), ...contoursDe(p).map((c) => (c.length > 1 ? distanceContour(f, c) : Infinity)));
+  const courant = nomsCourants([...parkings, ...liste]);
+  const paires: Paire<F>[] = [];
+  const voisins = new Map<F, Paire<F>[]>();
+  for (const f of liste) {
+    const proches = parkings
+      .filter((p) => Math.abs(p.lat - f.lat) < 0.006 && Math.abs(p.lon - f.lon) < 0.009)
+      .map((p) => ({ p, d: ecart(f, p) }))
+      .filter(({ d }) => d <= RAYON_NOM_VILLE)
+      .sort((a, b) => a.d - b.d);
+    voisins.set(f, proches.map(({ p, d }, i) => {
+      const A = mots(f, p), B = mots(p, f);
+      const paire: Paire<F> = { f, p, d, rang: 9, motif: null, obstacle: null };
+      const oppose = exploitantsOpposes(f, p) ? `exploitant différent (${p.exploitant})` : capacitesOpposees(f, p) ? `capacités trop différentes (${f.capacite} et ${p.capacite} places)` : null;
+      const banal = () => (options.strict && d > RAYON_NOM_COURANT && (courant(f) || courant(p)) && !autrePreuve(f, p) ? 'nom trop courant, sans autre preuve' : null);
+      const memesMots = A.size > 0 && A.size === B.size && [...A].every((m) => B.has(m));
+      const incertain = () => {
+        if (/\bsurface\b/i.test(f.nom) && !/\bsurface\b/i.test(p.nom) && p.type !== 'surface') return 'en surface, et non dans l’ouvrage';
+        if (memeCapacite(f, p)) return null;
+        if (!memesMots && !memeNomVille(f, p)) return d > RAYON_NOM_CONTENU_STRICT ? 'nom proche, mais trop loin pour en être sûr' : null;
+        return d > RAYON_NOM_STRICT && !(p.exploitant && !exploitantsOpposes(f, p)) ? 'même nom, mais trop loin pour en être sûr' : null;
+      };
+      if (memeNomVille(f, p)) return { ...paire, rang: 0, motif: 'même nom', obstacle: options.strict ? (oppose ?? incertain() ?? banal()) : null };
+      if (A.size && B.size) {
+        const commun = [...A].filter((m) => B.has(m));
+        if (nomsCompatibles(complet(f), complet(p))) {
+          // Deux mots en commun au même endroit : la concession a changé d'exploitant (Marais Lobau, de Q-Park à SAGS)
+          const sur = !options.strict && d <= RAYON_MEME_ENDROIT && commun.length > 1;
+          return { ...paire, rang: 1, motif: 'nom contenu dans l’autre', obstacle: sur ? null : (oppose ?? (options.strict ? (incertain() ?? banal()) : null)) };
+        }
+        // « Université Diderot » et « Grands Moulins », « Magenta Gare de l'Est » et « Alban Satragne - Magenta »
+        if (d <= RAYON_MEME_ENDROIT && memeCapacite(f, p) && !exploitantsOpposes(f, p)) return { ...paire, rang: 2, motif: 'même endroit, même capacité' };
+        return commun.length ? { ...paire, obstacle: `noms qui se ressemblent (« ${commun.join(' ')} »)` } : paire;
+      }
+      if (d > RAYON_SANS_NOM_VILLE) return paire;
+      const suivant = proches[i === 0 ? 1 : 0];
+      const seul = i === 0 && (!suivant || suivant.d > 2 * d + 20);
+      return { ...paire, rang: 3, motif: 'sans nom dans OSM, tout près', obstacle: oppose ?? (seul ? null : 'plusieurs parkings tout près') ?? (options.strict && !autrePreuve(f, p) ? 'sans nom dans OSM, sans autre preuve' : null) };
+    }));
+    paires.push(...voisins.get(f)!.filter((x) => x.motif && !x.obstacle));
+  }
+  // Le plus sûr d'abord
+  paires.sort((a, b) => a.rang - b.rang || Number(options.apres(a.f)) - Number(options.apres(b.f)) || a.d - b.d);
+  const deF = new Map<F, Paire<F>>(), deP = new Map<Parking, Paire<F>>();
+  for (const x of paires) {
+    if (deF.has(x.f) || deP.has(x.p)) continue;
+    deF.set(x.f, x);
+    deP.set(x.p, x);
+  }
+  return { voisins, deF, deP };
+}
+
 /**
  * @param parkings parkings de France d'après OSM ; ceux qui sont complétés sont remplacés, jamais modifiés sur place
  * @param contoursDe contours OSM d'un parking (un par élément réuni)
@@ -150,50 +258,8 @@ export function rapprocherVilles(parkings: Parking[], fiches: FicheVille[], cont
   const r: ResultatVilles = { parkings: [], rapprochements: [], nouveaux: [], douteux: [], abonnes: [], reunies: [], entrees: [], restrictions: new Map() };
   // À Bordeaux, les données de la métropole suffisent
   const liste = reunirFiches(fiches, r.reunies, r.douteux).filter((f) => !aBordeaux(f));
-  const ecart = (f: Point, p: Parking) =>
-    Math.min(distance(f.lat, f.lon, p.lat, p.lon), ...contoursDe(p).map((c) => (c.length > 1 ? distanceContour(f, c) : Infinity)));
-
-  type Paire = { f: FicheVille; p: Parking; d: number; rang: number; motif: MotifRapprochement | null; obstacle: string | null };
-  const paires: Paire[] = [];
-  const voisins = new Map<FicheVille, Paire[]>();
-  for (const f of liste) {
-    const proches = parkings
-      .filter((p) => Math.abs(p.lat - f.lat) < 0.006 && Math.abs(p.lon - f.lon) < 0.009)
-      .map((p) => ({ p, d: ecart(f, p) }))
-      .filter(({ d }) => d <= RAYON_NOM_VILLE)
-      .sort((a, b) => a.d - b.d);
-    voisins.set(f, proches.map(({ p, d }, i) => {
-      const A = mots(f, p), B = mots(p, f);
-      const paire: Paire = { f, p, d, rang: 9, motif: null, obstacle: null };
-      if (memeNomVille(f, p)) return { ...paire, rang: 0, motif: 'même nom' };
-      const oppose = exploitantsOpposes(f, p) ? `exploitant différent (${p.exploitant})` : capacitesOpposees(f, p) ? `capacités trop différentes (${f.capacite} et ${p.capacite} places)` : null;
-      if (A.size && B.size) {
-        const commun = [...A].filter((m) => B.has(m));
-        if (nomsCompatibles(complet(f), complet(p))) {
-          // Deux mots en commun au même endroit : la concession a changé d'exploitant (Marais Lobau, de Q-Park à SAGS)
-          const sur = d <= RAYON_MEME_ENDROIT && commun.length > 1;
-          return { ...paire, rang: 1, motif: 'nom contenu dans l’autre', obstacle: sur ? null : oppose };
-        }
-        // « Université Diderot » et « Grands Moulins », « Magenta Gare de l'Est » et « Alban Satragne - Magenta »
-        if (d <= RAYON_MEME_ENDROIT && memeCapacite(f, p) && !exploitantsOpposes(f, p)) return { ...paire, rang: 2, motif: 'même endroit, même capacité' };
-        return commun.length ? { ...paire, obstacle: `noms qui se ressemblent (« ${commun.join(' ')} »)` } : paire;
-      }
-      if (d > RAYON_SANS_NOM_VILLE) return paire;
-      const suivant = proches[i === 0 ? 1 : 0];
-      const seul = i === 0 && (!suivant || suivant.d > 2 * d + 20);
-      return { ...paire, rang: 3, motif: 'sans nom dans OSM, tout près', obstacle: oppose ?? (seul ? null : 'plusieurs parkings tout près') };
-    }));
-    paires.push(...voisins.get(f)!.filter((x) => x.motif && !x.obstacle));
-  }
-
-  // Le plus sûr d'abord ; une fiche publique avant sa voisine réservée aux abonnés (« Garage » du même ouvrage)
-  paires.sort((a, b) => a.rang - b.rang || Number(a.f.abonnes) - Number(b.f.abonnes) || a.d - b.d);
-  const deF = new Map<FicheVille, Paire>(), deP = new Map<Parking, Paire>();
-  for (const x of paires) {
-    if (deF.has(x.f) || deP.has(x.p)) continue;
-    deF.set(x.f, x);
-    deP.set(x.p, x);
-  }
+  // Une fiche publique avant sa voisine réservée aux abonnés (« Garage » du même ouvrage)
+  const { voisins, deF, deP } = apparier(parkings, liste, contoursDe, { apres: (f) => f.abonnes });
 
   const remplaces = new Map<Parking, Parking>();
   for (const f of liste) {
@@ -216,7 +282,7 @@ export function rapprocherVilles(parkings: Parking[], fiches: FicheVille[], cont
     }
     const restants = voisins.get(f)!.filter((v) => !deP.has(v.p));
     const gene = restants.find((v) => v.obstacle) ?? restants.find((v) => v.d <= RAYON_DOUTE);
-    const voisin = (v: Paire | undefined) => (v ? { nom: v.p.nom, id: v.p.id, distanceM: Math.round(v.d), hauteur: v.p.hauteur } : null);
+    const voisin = (v: Paire<FicheVille> | undefined) => (v ? { nom: v.p.nom, id: v.p.id, distanceM: Math.round(v.d), hauteur: v.p.hauteur } : null);
     if (gene) r.douteux.push({ fiche: f, raison: gene.obstacle ?? 'un autre parking tout près, d’un autre nom', voisin: voisin(gene) });
     // Sans hauteur, une fiche n'apporte rien à Portik
     else if (!f.hauteur) r.douteux.push({ fiche: f, raison: 'hauteur inconnue', voisin: null });
@@ -256,7 +322,7 @@ function rattacherLibres(r: ResultatVilles, libres: EntreeOSM[]): void {
 }
 
 /** Parking d'OSM complété par sa fiche : son identifiant, son nom s'il en a un, sa place et ses entrées ne changent pas */
-function completer(p: Parking, f: FicheVille): Parking {
+export function completer(p: Parking, f: Parking & { hauteurs?: Hauteur[] }): Parking {
   // « Parking » ou « Parking SAEMES » : le nom de la fiche en dit plus
   const nomVide = !mots(p, f).size;
   return {

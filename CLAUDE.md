@@ -41,7 +41,7 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
 - `public/data/france/` : France hors du rectangle de Bordeaux (`BBOX_BORDEAUX`), en carreaux de 1°, d'après OSM
   (`scripts/parkings/index-france.ts`). **Jamais dans `main`** (ignoré par git) : régénéré le lundi ou à la main dans
   la branche `donnees-france`, toujours réduite à un commit. Source en panne ou données en forte baisse (`refus`) :
-  les dernières valides restent. Complété par la Ville de Paris et Saemes (`scripts/parkings/sources/villes.ts`) ; leurs
+  les dernières valides restent. Complété par la Ville de Paris, Saemes (`scripts/parkings/sources/villes.ts`) et Indigo (`sources/indigo.ts`) ; leurs
   dernières fiches valides sont dans `villes.json`, même branche, non publié avec l'appli. Avant d'intégrer une source : vérifier licence et mention, compatibles ODbL.
 - `data/communes.json` : communes de métropole, à la position de leur mairie (INSEE, IGN, Licence Ouverte 2.0 ;
   `scripts/communes/`). Le téléphone ne la télécharge qu'à la première recherche.
@@ -66,8 +66,8 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
   connue à l'entrée, sorties trop basses, recherche d'une adresse).
 - **En cours, 4d** ([docs/etape-4d.md](docs/etape-4d.md) : sources mesurées, décisions, plan). Fait : « Voir les tarifs »,
   « Chercher les tarifs » et la pastille « € » (1re livraison), « Noter un prix », avec
-  d'autres durées et une note (2e), hauteurs de Paris et de Saemes (3e). **Prochaine : la 4e, hauteurs d'Indigo** (2 m ou
-  moins, en deux temps ; à Bordeaux, seulement si elle est plus basse que la nôtre) ; puis Nantes, Toulouse, Lyon et Orléans, puis les prix des villes et d'OSM, hors du rectangle de Bordeaux, puis les petites villes. Une
+  d'autres durées et une note (2e), hauteurs de Paris et de Saemes (3e), hauteurs d'Indigo pour les parkings gris (4e,
+  1er temps). **Prochaine : le 2e temps d'Indigo**, ajouter les parkings absents, une fois les doublons triés ; puis Nantes, Toulouse, Lyon et Orléans, puis les prix des villes et d'OSM, hors du rectangle de Bordeaux, puis les petites villes. Une
   livraison à la fois ; montrer captures, fusions et chiffres avant de commiter. La BNLS (base nationale des lieux de
   stationnement) est **écartée** : obsolète, hauteurs trop optimistes.
 - **Puis 4e** : textes, README et ses captures, version 0.8.0 avec l'accord de l'utilisateur.
@@ -185,6 +185,16 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
   l'étiquette « abonnés » (« selon la Ville de Paris »), pas la hauteur. Un nouveau parking reprend les
   entrées d'OSM sans parking qui portent son nom, avec leur hauteur ; type « Couvert ». Montrer les douteux et les hauteurs
   qui baissent à l'utilisateur avant d'élargir la règle.
+- **Indigo** (`scripts/parkings/rapprocher-indigo.ts`, `sources/indigo.ts`, `tests/indigo.test.ts`) : après les villes. Hauteurs de 2 m
+  ou moins seulement, au-dessus jamais utilisées ni affichées ; prises si elles manquent ou sont plus basses que la nôtre, sinon
+  rien ne change. « Selon Indigo, hauteur non datée » (`selonHauteur`). Rapprochement plus strict que pour les villes : refusé si
+  un autre exploitant est connu (Vinci = Indigo) ; même nom à plus de 100 m, ou nom contenu dans l'autre à plus de 60 m : il faut
+  aussi la capacité (ou l'exploitant, pour le même nom) ; « surface » n'est pas l'ouvrage. Parking OSM sans nom, ou nom trop courant
+  (porté dans 3 endroits à plus de 5 km, compté dans les données) à plus de 50 m : il faut une autre preuve, capacité, exploitant ou
+  rue (`autrePreuve`) ; un gris vaut mieux qu'un faux vert. Les douteux sont listés dans `docs/etape-4d.md`. Sans moyen de paiement, ou réservé aux
+  abonnés selon Paris ou Saemes : hauteur pas prise, sans étiquette. Indigo ne prouve pas qu'un parking est public. À Bordeaux
+  (`abaisserBordeaux`) : seulement une hauteur plus basse que la nôtre, rien n'est complété ni ajouté ; source en panne, les hauteurs
+  déjà abaissées le restent (`reprendreIndigo`). Les absents de Portik sont dans le rapport, pas ajoutés.
 - **Hauteur peut-être partielle** (`hauteurPeutEtrePartielle`, `src/lib/carreaux.ts` ; `evaluer`,
   `src/lib/compatibilite.ts` ; `tests/carreaux.test.ts`) : France hors Bordeaux, parking couvert (souterrain, silo,
   mixte) dont la seule hauteur dépasse 2 m (Hôtel de Ville de Poitiers : 2,90 m au rez-de-chaussée, 1,90 m

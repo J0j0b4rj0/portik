@@ -5,7 +5,7 @@ import { evaluer, formatMarge, passePeutEtre, REFERENCE_PARTIELLE_MM, type Statu
 import { destinationsDe, orientation, type Destination } from './itineraire.ts';
 import { distance, type Point } from './geo.ts';
 import { formatHauteur, hauteurReference } from './hauteur.ts';
-import { selonSource } from './format.ts';
+import { selonHauteur } from './format.ts';
 import { formatMetres } from './vehicule.ts';
 import type { Entree, Hauteur, Parking } from './model.ts';
 
@@ -264,13 +264,13 @@ export function hauteurFiche(p: Parking, acces: VerdictAcces): HauteurFiche {
       valeur: `${m(acces.limiteMm)} à la sortie`,
       inconnue: false,
       detail: [
-        `Parking : ${refMm == null ? 'non renseignée' : `${refMm === Infinity ? 'sans limite' : m(refMm)} ${selonSource(p.hauteur!.source)}`}`,
+        `Parking : ${refMm == null ? 'non renseignée' : `${refMm === Infinity ? 'sans limite' : m(refMm)} ${selonHauteur(p.hauteur!.source)}`}`,
         ...(eMm != null ? [`${/^entrée\b/i.test(d.libelle) ? d.libelle : `Entrée ${d.libelle}`} : ${m(eMm)} selon OpenStreetMap`] : []),
         `Sortie : ${m(acces.limiteMm)} selon OpenStreetMap`,
       ],
     };
   if (!acces.corrige && d && eMm != null && (refMm == null || eMm < refMm)) {
-    const parking = refMm == null ? 'non renseignée' : `${refMm === Infinity ? 'sans limite' : m(refMm)} ${selonSource(p.hauteur!.source)}`;
+    const parking = refMm == null ? 'non renseignée' : `${refMm === Infinity ? 'sans limite' : m(refMm)} ${selonHauteur(p.hauteur!.source)}`;
     const entree = /^entrée\b/i.test(d.libelle) ? d.libelle : `Entrée ${d.libelle}`;
     return {
       valeur: refMm == null ? `${m(eMm)} à l’entrée` : m(eMm),

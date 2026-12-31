@@ -6,13 +6,16 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { DatasetSource, ParkingDataset } from '../../src/lib/model.ts';
+import type { DatasetSource, Parking, ParkingDataset } from '../../src/lib/model.ts';
 import { fusionner, type DeplacementEntree, type Fusion } from './merge.ts';
 import { verifierTarifs } from '../../src/lib/tarif.ts';
 import type { SignauxBordeaux } from '../../src/lib/restriction.ts';
 import { poserAcces } from './acces.ts';
 import { remplacerSectionAcces } from './a-verifier.ts';
 import { signauxBordeaux, telechargerBordeaux, versParking } from './sources/bordeaux.ts';
+import { refusIndigo, SOURCE_INDIGO, telechargerIndigo } from './sources/indigo.ts';
+import { abaisserBordeaux, reprendreIndigo } from './rapprocher-indigo.ts';
+import { formatHauteur, hauteurReference } from '../../src/lib/hauteur.ts';
 import { BBOX_BORDEAUX, convertirOSM, telechargerOSM } from './sources/osm.ts';
 
 const SORTIE = 'public/data/parkings-bordeaux.json';
@@ -20,6 +23,31 @@ const A_VERIFIER = 'data/a-verifier-sur-le-terrain.md';
 
 const ci = !!process.env.GITHUB_ACTIONS;
 const avertir = (m: string) => console.warn(ci ? `::warning::${m}` : `⚠ ${m}`);
+
+/**
+ * Hauteur d'Indigo (2 m ou moins) quand elle est plus basse que la nôtre, rien d'autre. En panne, les hauteurs qu'il avait
+ * déjà abaissées le restent : revenir à une hauteur plus haute serait trop optimiste.
+ */
+async function completerParIndigo(parkings: Parking[], sources: DatasetSource[], maintenant: string): Promise<Parking[]> {
+  try {
+    console.log('Indigo…');
+    const fiches = await telechargerIndigo();
+    const raison = refusIndigo(fiches, null);
+    if (raison) throw new Error(raison);
+    const r = abaisserBordeaux(parkings, fiches);
+    const dite = (h: Parking['hauteur']) => formatHauteur(hauteurReference(h));
+    console.log(`  ${r.abaisses.length} hauteur${r.abaisses.length > 1 ? 's' : ''} plus basse${r.abaisses.length > 1 ? 's' : ''} que la nôtre${r.abaisses.length ? ' :' : ''}`);
+    for (const x of r.abaisses) console.log(`    « ${x.parking.nom} » (${x.parking.id}) : ${dite(x.parking.hauteur)} → ${dite(x.apres)}, d’après « ${x.fiche.nom} », ${x.motif}, à ${x.distanceM} m`);
+    sources.push({ ...SOURCE_INDIGO, recupere: maintenant });
+    return r.parkings;
+  } catch (e) {
+    const precedent: ParkingDataset | null = existsSync(SORTIE) ? JSON.parse(await readFile(SORTIE, 'utf8')) : null;
+    const source = precedent?.sources.find((s) => s.id === 'indigo');
+    avertir(`Indigo : ${(e as Error).message}. ${source ? `On garde ses hauteurs du ${source.recupere.slice(0, 10)}.` : 'Génération sans cette source.'}`);
+    if (source) sources.push(source);
+    return reprendreIndigo(parkings, precedent?.parkings ?? []);
+  }
+}
 
 async function main() {
   const maintenant = new Date().toISOString();
@@ -64,7 +92,7 @@ async function main() {
   ];
   const fusions: Fusion[] = [];
   const deplacements: DeplacementEntree[] = [];
-  const parkings = fusionner(officiels, osm, fusions, deplacements);
+  const parkings = await completerParIndigo(fusionner(officiels, osm, fusions, deplacements), sources, maintenant);
   // Tarifs incohérents dans la source : signalés dans la fiche (« Tarif à vérifier »), jamais corrigés
   for (const p of parkings) {
     const v = verifierTarifs(p);

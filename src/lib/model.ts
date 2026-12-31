@@ -3,7 +3,7 @@
 // simplifié pour l'affichage. Partagé entre l'appli et les scripts de données.
 
 /** « utilisateur » : correction saisie sur le téléphone, jamais publiée */
-export type SourceId = 'bordeaux-metropole' | 'osm' | 'paris' | 'saemes' | 'transport-data-gouv' | 'bnls' | 'utilisateur';
+export type SourceId = 'bordeaux-metropole' | 'osm' | 'paris' | 'saemes' | 'indigo' | 'transport-data-gouv' | 'bnls' | 'utilisateur';
 
 export interface SourceRef {
   id: SourceId;

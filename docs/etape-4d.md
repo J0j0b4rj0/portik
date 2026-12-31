@@ -1,7 +1,7 @@
 # Étape 4d : hauteurs et tarifs hors de Bordeaux
 
 État au 31/12/2026. Les sources sont mesurées, le plan et les cinq réponses de l'utilisateur sont notés plus bas. Les
-livraisons 1 et 2 sont sur `main`, la 3e (hauteurs de Paris et de Saemes) est codée. **Prochaine : la 4e, Indigo**, pas commencée. Règles générales du projet : [CLAUDE.md](../CLAUDE.md).
+livraisons 1 à 3 sont en ligne ; le 1er temps de la 4e (Indigo, parkings gris) est codé. **Prochain : le 2e temps d'Indigo**, les nouveaux parkings. Règles générales du projet : [CLAUDE.md](../CLAUDE.md).
 
 Les étapes 4a (données de France), 4b (carte) et 4c (villes, « Autour de moi », adresses) sont en ligne sur `main`, sans
 tag. Dernière version publiée : 0.7.1. La 0.8.0 viendra à la fin de l'étape 4, avec l'accord de l'utilisateur.
@@ -234,8 +234,8 @@ tag, puis test sur son téléphone (Redmi). Le partage OSM reste sur sa branche 
 
 1. « Voir les tarifs », « Chercher les tarifs » et la pastille « € ». **Fait.**
 2. Noter soi-même un prix. **Fait.**
-3. Paris et Saemes, hauteurs. **Codée le 31/12/2026.**
-4. Indigo, en deux temps : les parkings gris, puis les nouveaux. **Prochaine.**
+3. Paris et Saemes, hauteurs. **Fait.**
+4. Indigo, en deux temps : les parkings gris (**codé le 31/12/2026**), puis les nouveaux (**prochain**).
 5. Nantes, Toulouse, Lyon, Orléans.
 6. Prix des villes et d'OSM, avec source et date.
 7. Les petites villes : hauteurs et prix.
@@ -277,7 +277,7 @@ Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 - Partout hors de Bordeaux, une seule hauteur de plus de 2 m dans un parking couvert reste orange au mieux au-dessus de
   1,80 m, quelle que soit la source. La correction de l'utilisateur reste prioritaire.
 
-### 3e livraison : Paris et Saemes (codée le 31/12/2026)
+### 3e livraison : Paris et Saemes (en ligne le 31/12/2026)
 
 - **Résultat** : 5 139 parkings hors de Bordeaux (5 101 avant), dont 2 311 avec une hauteur (2 249 avant). À moins de 6 km
   du centre de Paris : 107 parkings avec hauteur sur 250, contre 49 sur 213.
@@ -312,7 +312,7 @@ Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 
   Un nom corrigé dans OpenStreetMap suffit pour qu'une fiche soit reconnue à la génération suivante.
 
-### 4e livraison : Indigo (décidé le 31/12/2026, pas commencée)
+### 4e livraison : Indigo (décidé le 31/12/2026, 1er temps codé)
 
 - **En deux temps** : d'abord compléter les 111 parkings gris ; ensuite ajouter les nouveaux, une fois triés les 79 doublons
   possibles. Dans le doute, on n'ajoute pas.
@@ -335,6 +335,100 @@ Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 | Bourse - Jaurès | 2,00 m, 2,60 m dans une partie | 2,65 m |
 | Salinières | 2,00 m | 2,65 m |
 | Aéroport P1 Proxi | 2,30 m | 3,70 m, sans doute une valeur par défaut |
+
+**1er temps, résultat du 31/12/2026** (hors de Bordeaux, liste complète dans le rapport de génération) :
+
+- **118 parkings gris complétés**, dont 23 avaient déjà une hauteur à une entrée. Avec une hauteur : 2 406 parkings sur 5 139
+  (2 311 avant).
+- **8 hauteurs baissent**, de 5 à 20 cm : Cœur de Ville à Vernon, Saint Jacques à Metz, Vieux Lille, Grande Plage à Biarritz, Hôtel de
+  Ville à Albertville, Turbigo Saint-Denis et Pierre Charron à Paris, Marie Curie à Nogent-sur-Marne.
+- **Contrôle** : sur 89 parkings communs dont nous avions déjà la hauteur, 78 sont égales, 8 plus basses
+  chez Indigo et 3 plus hautes, de 5 à 10 cm (Henri Dunant 1,90 m contre 1,80 ; Marché Notre-Dame 2,00 contre 1,90 ; Magenta 1,90
+  contre 1,85). Sur les parkings gris, quelques hauteurs peuvent donc être un peu trop hautes, sans qu'on sache lesquelles.
+- **60 douteux**, listés plus bas : rien ne change. **22 parkings gris reconnus** gardent leur gris : plus de 2 m, aucun moyen de paiement, ou hauteur
+  inconnue. **161 absents de Portik**, à trier au 2e temps.
+- **Règle plus stricte que pour Paris** : autre exploitant dans OSM, refusé ; même nom à plus de 100 m, il faut l'exploitant ou la
+  capacité ; nom contenu dans l'autre à plus de 60 m, il faut la capacité.
+- **Autre preuve exigée** (décidé avec l'utilisateur : un gris vaut mieux qu'un faux vert) : pour un parking OSM sans nom, et pour un
+  nom trop courant à plus de 50 m, il faut aussi la même capacité, le même exploitant ou la même rue. « Trop courant » : porté dans au
+  moins 3 endroits à plus de 5 km les uns des autres, compté dans les données. 7 parkings sont passés dans les douteux : Casino à
+  Hyères, et six sans nom à Biarritz, Melun, Poissy, Saint-Germain-en-Laye, Montreuil et L'Haÿ-les-Roses. Indigo ne donne pas
+  d'adresse dans son fichier : la rue ne servira qu'avec d'autres sources.
+- **À décider** : cette règle ne vaut que pour Indigo. Étendue à Paris et Saemes, elle retirerait la hauteur de Hoche et de Wagram
+  Courcelles (vérifié par l'adresse, à la main) et l'étiquette « abonnés » de Suffren.
+- **Licence** : ODbL et [conditions particulières](https://doc.transport.data.gouv.fr/presentation-et-mode-demploi-du-pan/conditions-dutilisation-des-donnees/licence-odbl)
+  de transport.data.gouv.fr. Source et licence citées dans « À propos » et le README. Une base dérivée « de même nature » et de même
+  emprise doit être republiée sur transport.data.gouv.fr. Notre lecture : Portik ne corrige pas la base d'Indigo, il en reprend des
+  hauteurs dans une autre base, qui reste publique et sous ODbL ; rien à republier là-bas. À revoir au 2e temps, qui reprendra des
+  parkings entiers.
+
+#### Les 60 douteux d'Indigo, au 31/12/2026
+
+Ni complétés, ni ajoutés. Une donnée ajoutée dans OpenStreetMap (nom, exploitant ou capacité) peut suffire pour que le parking soit reconnu à
+la génération suivante.
+
+| Ville | Fiche d'Indigo | Hauteur | Parking voisin dans Portik | Sa hauteur | Distance | Raison |
+|---|---|---|---|---|---|---|
+| Arcachon | Centre-Ville Gare | 1,85 m | [Parking](https://www.openstreetmap.org/way/825974088) | inconnue | 51 m | un autre parking tout près, d’un autre nom |
+| Argenteuil | Val D’Argent Sud | 1,90 m | [Montesquieu](https://www.openstreetmap.org/way/70349041) | inconnue | 19 m | un autre parking tout près, d’un autre nom |
+| Arpajon | Centre-Ville | 1,80 m | [Parking du Jeu de Paume](https://www.openstreetmap.org/way/274498412) | inconnue | 39 m | un autre parking tout près, d’un autre nom |
+| Arpajon | Dauvilliers | 2,00 m | [Parc de Stationnement Dauvilliers](https://www.openstreetmap.org/node/4868485061) | 2,00 m | 4 m | capacités trop différentes (106 et 50 places) |
+| Arpajon | Victor Hugo | 1,80 m | [Marché  – Victor Hugo](https://www.openstreetmap.org/node/583360984) | 1,80 m | 15 m | exploitant différent (Urbis Park) |
+| Asnières-sur-Seine | Hôtel de ville | 1,90 m | [Mairie](https://www.openstreetmap.org/way/643076019) | inconnue | 29 m | un autre parking tout près, d’un autre nom |
+| Bagnolet | Centre Commercial Bel Est | 1,90 m | [Parking](https://www.openstreetmap.org/node/288328431) | inconnue | 56 m | un autre parking tout près, d’un autre nom |
+| Biarritz | Kléber | 1,85 m | [Parking](https://www.openstreetmap.org/way/670005120) | inconnue | 24 m | sans nom dans OSM, sans autre preuve |
+| Boulogne-Billancourt | Bellefeuille | 1,80 m | [Belle Feuille](https://www.openstreetmap.org/node/805008611) | inconnue | 20 m | un autre parking tout près, d’un autre nom |
+| Bron | Galeries Lafayette Bron | 1,90 m | [Parking silo des Galeries Lafayettes](https://www.openstreetmap.org/relation/18039961) | inconnue | 179 m | noms qui se ressemblent (« galeries ») |
+| Courbevoie | Courbevoie Jacques Cartier | 1,90 m | [Jacques Cartier](https://www.openstreetmap.org/node/431622741) | 1,95 m | 141 m | nom proche, mais trop loin pour en être sûr |
+| Courbevoie | Jacques Cartier | 1,95 m | [Jacques Cartier](https://www.openstreetmap.org/node/431622741) | 1,95 m | 141 m | même nom, mais trop loin pour en être sûr |
+| Dunkerque | Centre Commercial Pôle Marine | 2,00 m | [Parking Centre-Gare](https://www.openstreetmap.org/way/669391573) | inconnue | 199 m | noms qui se ressemblent (« centre ») |
+| Grenoble | Parcs-relais | 1,90 m | [P+R Vallier-Catane](https://www.openstreetmap.org/way/42107075) | inconnue | 0 m | un autre parking tout près, d’un autre nom |
+| Hyères | Casino | 1,90 m | [Parking du Casino](https://www.openstreetmap.org/node/487091166) | inconnue | 92 m | nom trop courant, sans autre preuve |
+| Hyères | Gambetta | 1,90 m | [parking Olbia](https://www.openstreetmap.org/node/1371312236) | inconnue | 36 m | un autre parking tout près, d’un autre nom |
+| Issy-les-Moulineaux | Hôtel de Ville | 1,90 m | [Parking](https://www.openstreetmap.org/node/10115842481) | inconnue | 41 m | un autre parking tout près, d’un autre nom |
+| L'Haÿ-les-Roses | Halle du Marché | 1,90 m | [Parking](https://www.openstreetmap.org/way/1073929508) | inconnue | 0 m | sans nom dans OSM, sans autre preuve |
+| Lille | Euralille Gare C (Les Géants) | 1,90 m | [Parking Lille Les Géants - Gare C](https://www.openstreetmap.org/relation/18735405) | 1,90 m | 30 m | noms qui se ressemblent (« gare geants ») |
+| Lille | Rues Piétonnes - Le 31 | 1,90 m | [Parking Bethune-Lafayette](https://www.openstreetmap.org/node/2419557170) | inconnue | 21 m | un autre parking tout près, d’un autre nom |
+| Lyon | Lyon Vaise | 1,90 m | [UrbisPark](https://www.openstreetmap.org/node/1364640823) | inconnue | 20 m | exploitant différent (http://www.urbispark.fr/html/lyon_park1.php) |
+| Malakoff | Hôtel de Ville | 1,90 m | [Parking du Centre-Ville](https://www.openstreetmap.org/node/5195102660) | inconnue | 22 m | noms qui se ressemblent (« ville ») |
+| Mantes-la-Jolie | Normandie | 1,90 m | [Place Henri Dunant](https://www.openstreetmap.org/way/44378446) | inconnue | 29 m | un autre parking tout près, d’un autre nom |
+| Marseille | Bourse - Musée d’Histoire | 1,90 m | [Parking](https://www.openstreetmap.org/node/428474921) | inconnue | 54 m | un autre parking tout près, d’un autre nom |
+| Meaux | Cité administrative | 1,90 m | [Q-Park Meaux - Cité Administrative](https://www.openstreetmap.org/node/3356960944) | inconnue | 11 m | exploitant différent (Q-Park) |
+| Melun | Victor Hugo | 1,90 m | [Parking](https://www.openstreetmap.org/node/1518648993) | inconnue | 28 m | sans nom dans OSM, sans autre preuve |
+| Montreuil | Mairie | 1,90 m | [Parking](https://www.openstreetmap.org/node/1966299434) | inconnue | 16 m | sans nom dans OSM, sans autre preuve |
+| Nancy | Gare Thiers | 1,90 m | [Gare Thiers](https://www.openstreetmap.org/node/3898242662) | 1,90 m | 51 m | exploitant différent (Métropole du Grand Nancy) |
+| Nancy | Saint-Léon | 2,00 m | [Parking Saint-Léon](https://www.openstreetmap.org/node/8362524282) | 2,00 m | 34 m | exploitant différent (Métropole du Grand Nancy) |
+| Nevers | Saint-Pierre | 1,85 m | [Saint-Pierre](https://www.openstreetmap.org/node/1664249665) | inconnue | 191 m | même nom, mais trop loin pour en être sûr |
+| Nice | Barla | 1,90 m | [Parking Arson](https://www.openstreetmap.org/node/1667973912) | inconnue | 30 m | un autre parking tout près, d’un autre nom |
+| Nice | Lenval | 1,90 m | [CALIFORNIE](https://www.openstreetmap.org/node/9366225360) | 1,75 m | 40 m | un autre parking tout près, d’un autre nom |
+| Nice | Palais Méditerranée | 1,90 m | [Palais de la Mediterranee](https://www.openstreetmap.org/node/3393824478) | inconnue | 9 m | exploitant différent (Semiacs) |
+| Nogent-sur-Marne | Baltard | 1,90 m | [Parking Baltard](https://www.openstreetmap.org/way/1569467066) | inconnue | 102 m | capacités trop différentes (600 et 291 places) |
+| Paris | Alma George V | 1,90 m | [Alma Georges V](https://www.openstreetmap.org/node/831929556) | 1,90 m | 169 m | noms qui se ressemblent (« alma ») |
+| Paris | Bibliothèque François Mitterrand | 1,90 m | [Parking Zenpark Paris - Bibliothèque François Mitterrand](https://www.openstreetmap.org/node/3891996989) | inconnue | 22 m | exploitant différent (Zenpark) |
+| Paris | Bords de Seine - Freyssinet | 1,90 m | [Parc Vincent Auriol - Bibliothèque](https://www.openstreetmap.org/node/319178470) | inconnue | 29 m | un autre parking tout près, d’un autre nom |
+| Paris | Gaîté-Montparnasse | 1,90 m | [Parking Maine Montparnasse](https://www.openstreetmap.org/node/14020831079) | inconnue | 117 m | noms qui se ressemblent (« montparnasse ») |
+| Paris | Gare de Lyon | 1,90 m | [Parc Paris-Lyon](https://www.openstreetmap.org/node/252115504) | inconnue | 50 m | noms qui se ressemblent (« lyon ») |
+| Paris | Haussmann Galeries Lafayette | 1,90 m | [Indigo Haussmann C&A](https://www.openstreetmap.org/node/2662859354) | inconnue | 126 m | nom proche, mais trop loin pour en être sûr |
+| Paris | Haussmann Printemps | 1,90 m | [Indigo Haussmann C&A](https://www.openstreetmap.org/node/2662859354) | inconnue | 183 m | nom proche, mais trop loin pour en être sûr |
+| Paris | Louvre | 1,90 m | [Parking](https://www.openstreetmap.org/way/132822707) | inconnue | 53 m | un autre parking tout près, d’un autre nom |
+| Paris | Odéon | 1,90 m | [Parking École de Médecine](https://www.openstreetmap.org/node/3473297596) | inconnue | 44 m | un autre parking tout près, d’un autre nom |
+| Paris | Opéra | 1,90 m | [Indigo Haussmann C&A](https://www.openstreetmap.org/node/2662859354) | inconnue | 38 m | un autre parking tout près, d’un autre nom |
+| Paris | Opéra Bastille | 1,90 m | [Q-Park Opéra Bastille](https://www.openstreetmap.org/node/616877672) | inconnue | 35 m | exploitant différent (Q-Park) |
+| Paris | Paris-Lyon | 1,80 m | [Parc Paris-Lyon](https://www.openstreetmap.org/node/252115504) | inconnue | 119 m | exploitant différent (Urbispark) |
+| Paris | Rond Point des Champs Elysées | 1,90 m | [Parking Zenpark Champs-Elysées - Roosevelt](https://www.openstreetmap.org/node/3016494336) | inconnue | 88 m | noms qui se ressemblent (« champs elysees ») |
+| Poissy | Hôtel de Ville (République) | 1,90 m | [Parking](https://www.openstreetmap.org/node/474743453) | inconnue | 9 m | sans nom dans OSM, sans autre preuve |
+| Rezé | Confluent | 1,90 m | [Parking](https://www.openstreetmap.org/way/397702024) | inconnue | 50 m | un autre parking tout près, d’un autre nom |
+| Saint-Germain-en-Laye | Lisière Pereire Parc Relais | 1,90 m | [Parking](https://www.openstreetmap.org/node/10211875860) | inconnue | 24 m | sans nom dans OSM, sans autre preuve |
+| Saint-Germain-en-Laye | Pologne | 1,90 m | [Parking Vinci](https://www.openstreetmap.org/node/1699458698) | inconnue | 16 m | plusieurs parkings tout près |
+| Saint-Maur-des-Fossés | La Varenne Chennevières | 1,80 m | [La Varenne](https://www.openstreetmap.org/way/175931609) | inconnue | 12 m | capacités trop différentes (775 et 346 places) |
+| Tignes | Lavachet Digue | 1,90 m | [Parking du Lavachet](https://www.openstreetmap.org/node/468737186) | 2,65 m | 75 m | capacités trop différentes (40 et 100 places) |
+| Tignes | Tichot | 1,90 m | [Parking Tufs](https://www.openstreetmap.org/way/1358558600) | inconnue | 3 m | un autre parking tout près, d’un autre nom |
+| Toulouse | Gare - Marengo | 1,80 m | [Médiathèque Marengo](https://www.openstreetmap.org/node/1912020220) | 1,90 m | 57 m | noms qui se ressemblent (« marengo ») |
+| Tourcoing | Centre | 1,90 m | [Parking Hôtel de Ville](https://www.openstreetmap.org/way/77586827) | 1,90 m | 6 m | un autre parking tout près, d’un autre nom |
+| Valenciennes | Dentellières | 1,90 m | [Dentellières](https://www.openstreetmap.org/node/5725385333) | inconnue | 79 m | exploitant différent (SAEM) |
+| Vanves | Marché | 1,90 m | [Parking Saint-Rémy](https://www.openstreetmap.org/node/178772890) | inconnue | 9 m | un autre parking tout près, d’un autre nom |
+| Versailles | Reine-Richaud | 1,90 m | [Parking Rive Droite](https://www.openstreetmap.org/way/134900663) | inconnue | 9 m | un autre parking tout près, d’un autre nom |
+| Vincennes | Marigny Château | 1,90 m | [Marigny Château](https://www.openstreetmap.org/node/2144775932) | 1,90 m | 13 m | exploitant différent (EFFIA) |
 
 ## Données en local
 

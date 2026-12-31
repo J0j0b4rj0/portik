@@ -13,7 +13,6 @@ message de commit.
 | Parking | Chez nous | Autre source | À vérifier |
 |---|---|---|---|
 | Grands Hommes | 1,90 m pour le parking (Bordeaux Métropole), 1,80 m à l'entrée selon OpenStreetMap | Le panneau semble indiquer 2 m | Hauteur du panneau à l'entrée, et à l'intérieur |
-| P3 Belcier, P3 Belcier Arrêt Minute et P4 Belcier (gare Saint-Jean, entrée commune au Pont du Guit) | 1,88 m (Bordeaux Métropole) | 1,85 m selon Indigo | Hauteur du panneau à l'entrée commune |
 | Gare Saint Jean Arrêt Minute P2 Sud | Inconnue : le parking reste gris | Peut-être 1,80 m selon Metpark | Hauteur du panneau ; à ajouter dans OpenStreetMap si elle est confirmée |
 
 ## Tarifs

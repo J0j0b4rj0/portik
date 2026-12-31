@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { EtatDirect, Parking } from '../lib/model.ts';
   import { formatHauteur, hauteurReference } from '../lib/hauteur.ts';
-  import { formatDate, formatHeure, formatPrix, libelleFicheSource, LIBELLES_SOURCE, lienSource, segmentsRemarque } from '../lib/format.ts';
+  import { formatDate, formatHeure, formatPrix, libelleFicheSource, LIBELLES_SOURCE, lienSource, segmentsRemarque, selonHauteur } from '../lib/format.ts';
   import PlacesDirect from './PlacesDirect.svelte';
   import VerdictParking from './VerdictParking.svelte';
   import IconeQuestion from './IconeQuestion.svelte';
@@ -123,7 +123,7 @@
       <div class="detail alerte">⚠ {h.remarque}</div>
     {/if}
     {#if h && !hf.detail}
-      <div class="detail source">Source : {LIBELLES_SOURCE[h.source]}</div>
+      <div class="detail source">{h.source === 'indigo' ? selonHauteur(h.source).replace('selon', 'Selon') : `Source : ${LIBELLES_SOURCE[h.source]}`}</div>
     {/if}
   </div>
 

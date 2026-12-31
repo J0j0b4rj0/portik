@@ -40,6 +40,7 @@ export const LIBELLES_SOURCE: Record<string, string> = {
   osm: 'OpenStreetMap',
   paris: 'Ville de Paris',
   saemes: 'Saemes',
+  indigo: 'Indigo',
   'transport-data-gouv': 'transport.data.gouv.fr',
   bnls: 'BNLS',
   utilisateur: 'Ta correction',
@@ -48,13 +49,17 @@ export const LIBELLES_SOURCE: Record<string, string> = {
 /** « selon OpenStreetMap », « selon la Ville de Paris » */
 export const selonSource = (id: string) => `selon ${id === 'paris' ? 'la ' : ''}${LIBELLES_SOURCE[id] ?? id}`;
 
-/** Lien vers l'objet dans sa source, quand il existe */
+/** Source d'une hauteur : « selon Indigo, hauteur non datée » (une donnée d'Indigo peut être ancienne, rien ne le dit) */
+export const selonHauteur = (id: string) => `${selonSource(id)}${id === 'indigo' ? ', hauteur non datée' : ''}`;
+
+/** Lien vers l'objet dans sa source, quand il existe ; Indigo n'a qu'une page pour tous ses parkings */
 export function lienSource(id: string, ref: string): string | null {
   if (id === 'osm') return `https://www.openstreetmap.org/${ref}`;
   if (id === 'bordeaux-metropole')
     return `https://opendata.bordeaux-metropole.fr/explore/dataset/st_park_p/table/?q=ident%3D${encodeURIComponent(ref)}`;
   if (id === 'paris') return `https://opendata.paris.fr/explore/dataset/stationnement-en-ouvrage/table/?q=id%3D${encodeURIComponent(ref)}`;
   if (id === 'saemes') return `https://opendata.saemes.fr/explore/dataset/referentiel-parkings-saemes/table/?q=code_parking%3D${encodeURIComponent(ref)}`;
+  if (id === 'indigo') return 'https://transport.data.gouv.fr/datasets/indigo-open-data-parkings';
   return null;
 }
 
