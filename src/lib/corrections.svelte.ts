@@ -1,6 +1,6 @@
 // État des corrections de l'utilisateur, partagé par toute l'appli.
 import * as stockage from './stockage.ts';
-import { estVide, fusionnerCorrections, type Correction } from './corrections.ts';
+import { avecPrix, estVide, fusionnerCorrections, sansHauteur, sansPrix, type Correction } from './corrections.ts';
 import { reconcilier, type Empreinte } from './empreinte.ts';
 import type { Parking } from './model.ts';
 
@@ -19,11 +19,25 @@ export const correctionDe = (id: string) => corrections.liste.find((c) => c.id =
 /** Modifie (ou crée) la correction d'un parking ; supprimée si elle ne corrige plus rien */
 async function modifier(id: string, nom: string, changement: Partial<Correction>, empreinte?: Empreinte): Promise<void> {
   const actuelle = correctionDe(id);
-  const c: Correction = { ...(actuelle ?? { id, nom }), ...changement, nom, modifieLe: new Date().toISOString() };
-  if (empreinte) c.empreinte = empreinte;
-  if (estVide(c)) return annuler(id);
+  await poser({ ...(actuelle ?? { id, nom }), ...changement, nom, modifieLe: new Date().toISOString(), ...(empreinte ? { empreinte } : {}) });
+}
+
+/** Enregistre une correction, ou la supprime si elle ne corrige plus rien */
+async function poser(c: Correction): Promise<void> {
+  if (estVide(c)) return supprimer(c.id);
   await stockage.enregistrerCorrection(c);
-  corrections.liste = [...corrections.liste.filter((x) => x.id !== id), c];
+  corrections.liste = [...corrections.liste.filter((x) => x.id !== c.id), c];
+}
+
+/** Prix d'une heure noté par l'utilisateur (€), 0 pour « gratuit », à la date du jour */
+export function noterPrix(id: string, nom: string, prixHeure: number, empreinte: Empreinte): Promise<void> {
+  const le = new Date().toISOString();
+  return poser({ ...avecPrix(correctionDe(id) ?? { id, nom, modifieLe: le }, prixHeure, le), nom, empreinte });
+}
+
+export async function retirerPrix(id: string): Promise<void> {
+  const c = correctionDe(id);
+  if (c) await poser(sansPrix(c));
 }
 
 export function corrigerHauteur(
@@ -45,8 +59,13 @@ export function masquer(id: string, nom: string, masque = true, empreinte?: Empr
   return modifier(id, nom, { masque }, empreinte);
 }
 
-/** Supprime toute correction du parking (hauteur et masquage) */
-export async function annuler(id: string): Promise<void> {
+/** Efface la hauteur corrigée et sa note ; le masquage et le prix noté restent */
+export async function effacerHauteur(id: string): Promise<void> {
+  const c = correctionDe(id);
+  if (c) await poser(sansHauteur(c));
+}
+
+async function supprimer(id: string): Promise<void> {
   await stockage.supprimerCorrection(id);
   corrections.liste = corrections.liste.filter((c) => c.id !== id);
 }

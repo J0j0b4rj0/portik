@@ -205,17 +205,21 @@
     ['in', ['get', 'id'], ['literal', ids]],
   ];
 
-  /** Parking qui peut être le moins cher (tarif sûr, le véhicule y passe…), avec son prix d'une heure */
-  interface Eligible {
+  /** Marqueur au tarif connu, avec son prix d'une heure */
+  interface MarqueurTarif {
     id: string;
+    /** Peut être le moins cher (accès libre, le véhicule y passe…) ; les autres comptent seulement pour comparer */
+    eligible: boolean;
+    /** Parkings au tarif connu sous ce marqueur : plusieurs s'ils sont superposés */
+    nbTarifs: number;
     lon: number;
     lat: number;
     prixHeure: number;
     /** Texte de sa bulle, pour savoir si elle tient entière à l'écran */
     texte: string;
   }
-  /** Candidats au « moins cher » parmi les parkings dessinés, recalculés avec les données */
-  let eligibles: Eligible[] = [];
+  /** Tarifs connus des parkings dessinés, recalculés avec les données */
+  let marqueursTarif: MarqueurTarif[] = [];
   /** Parkings dont le tarif est mis en valeur (bleu) */
   let moinsChersActuels: string[] = [];
   /** Couches qui redessinent le parking sélectionné au-dessus des autres, avec leur filtre d'origine */
@@ -235,11 +239,11 @@
   const isole = () => (selection && affiches && !affiches.has(selection) ? parkings.filter((p) => p.id === selection) : []);
 
   /**
-   * @param candidats reçoit les parkings qui peuvent être mis en valeur comme le moins cher :
-   *   tarif d'une heure sûr, accès libre (ni réservé, ni fermé, ni à vérifier), et le véhicule y passe
+   * @param tarifs reçoit les marqueurs au tarif d'une heure connu. « eligible » : peut être mis en valeur
+   *   comme le moins cher, accès libre (ni réservé, ni fermé, ni à vérifier), et le véhicule y passe
    *   (sans véhicule : tous)
    */
-  function geojson(liste: Parking[], vehicule: number | null, fav: Set<string>, candidats?: Eligible[]): FeatureCollection {
+  function geojson(liste: Parking[], vehicule: number | null, fav: Set<string>, tarifs?: MarqueurTarif[]): FeatureCollection {
     /** Date du jour : un « fermé » se termine à la date annoncée */
     const jour = aujourdhuiLocal();
     interface Info {
@@ -262,11 +266,11 @@
       id: string,
       lon: number,
       lat: number,
-      props: { nom: string; statut: Apparence; hauteur: string; favori: boolean; tarif: ResumeTarif | null; eligible: boolean; symbole?: string; payant: boolean },
+      props: { nom: string; statut: Apparence; hauteur: string; favori: boolean; tarif: ResumeTarif | null; eligible: boolean; nbTarifs?: number; symbole?: string; payant: boolean },
       extra: Record<string, string | number> = {},
     ): Feature => {
-      if (candidats && props.eligible && props.tarif)
-        candidats.push({ id, lon, lat, prixHeure: props.tarif.prixHeure, texte: props.tarif.texte });
+      if (tarifs && props.tarif)
+        tarifs.push({ id, eligible: props.eligible, nbTarifs: props.nbTarifs ?? 1, lon, lat, prixHeure: props.tarif.prixHeure, texte: props.tarif.texte });
       return {
         type: 'Feature',
         id,
@@ -334,6 +338,7 @@
           favori: ids.some((id) => fav.has(id)),
           tarif: moinsCher?.tarif ?? null,
           eligible: !!moinsCher?.eligible,
+          nbTarifs: parPrix(membres).length,
           // Superposés : « € » seulement s'ils sont tous payants sans prix connu
           payant: g.every(payantSansPrix),
         },
@@ -939,9 +944,9 @@
 
   $effect(() => {
     if (!prete) return;
-    const candidats: Eligible[] = [];
-    (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(dessines(), vehiculeMm, favoris, candidats));
-    eligibles = candidats;
+    const tarifs: MarqueurTarif[] = [];
+    (carte!.getSource('parkings') as GeoJSONSource).setData(geojson(dessines(), vehiculeMm, favoris, tarifs));
+    marqueursTarif = tarifs;
     untrack(majMoinsChers);
   });
 
@@ -1006,7 +1011,8 @@
 
   /**
    * Met en bleu le tarif du moins cher des parkings visibles (zoom des pastilles et au-delà) ;
-   * ex æquo trop nombreux : les plus proches du centre de la partie visible
+   * ex æquo trop nombreux : les plus proches du centre de la partie visible. Il faut au moins deux
+   * parkings visibles au tarif connu : seul, un prix n'est pas « le moins cher »
    */
   function majMoinsChers() {
     if (!prete || !carte) return;
@@ -1017,18 +1023,20 @@
     if (c.getZoom() >= PASTILLES_ZOOM_MIN && z.bas > z.haut) {
       const limites = c.getBounds();
       const candidats: CandidatPrix[] = [];
-      for (const e of eligibles) {
+      let tarifsVisibles = 0;
+      for (const e of marqueursTarif) {
         if (!limites.contains([e.lon, e.lat])) continue;
         const { x, y } = c.project([e.lon, e.lat]);
         // Pastille entière sous la hauteur, ou à défaut à droite du marqueur (bas de l'écran, par exemple)
         const k = echelle(c.getZoom());
-        if (bulleEntiere(x, y, e.texte, z, k)) candidats.push({ id: e.id, prixHeure: e.prixHeure, x, y });
-        else if (repliEntier(x, y, e.texte, z, k)) {
-          candidats.push({ id: e.id, prixHeure: e.prixHeure, x, y });
-          aDroite.push(e.id);
-        }
+        const dessous = bulleEntiere(x, y, e.texte, z, k);
+        if (!dessous && !repliEntier(x, y, e.texte, z, k)) continue;
+        tarifsVisibles += e.nbTarifs;
+        if (!e.eligible) continue;
+        candidats.push({ id: e.id, prixHeure: e.prixHeure, x, y });
+        if (!dessous) aDroite.push(e.id);
       }
-      ids = moinsChers(candidats, { x: (z.gauche + z.droite) / 2, y: (z.haut + z.bas) / 2 }).sort();
+      ids = moinsChers(candidats, { x: (z.gauche + z.droite) / 2, y: (z.haut + z.bas) / 2 }, tarifsVisibles).sort();
     }
     if (ids.length === moinsChersActuels.length && ids.every((id, i) => id === moinsChersActuels[i])) return;
     moinsChersActuels = ids;
@@ -1072,7 +1080,7 @@
       .filter((id) => {
         if (repliImpose.includes(id)) return true;
         if (places.has(id) || id === selection) return false;
-        const e = eligibles.find((x) => x.id === id);
+        const e = marqueursTarif.find((x) => x.id === id);
         if (!e) return false;
         const { x, y } = c.project([e.lon, e.lat]);
         return repliEntier(x, y, e.texte, z, k);

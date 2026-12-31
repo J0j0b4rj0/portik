@@ -111,7 +111,7 @@
     <EnTeteEcran titre="Sauvegarde" parent="parametres" />
 
     <p class="aide intro">
-      Tes véhicules, favoris, corrections et villes ne sont enregistrés que sur ce téléphone. Exporte-les dans un fichier
+      Tes véhicules, favoris, corrections, prix notés et villes ne sont enregistrés que sur ce téléphone. Exporte-les dans un fichier
       pour les garder en lieu sûr ou les retrouver sur un autre appareil.
     </p>
 

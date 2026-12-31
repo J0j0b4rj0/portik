@@ -29,7 +29,7 @@
   const resumeCorrections = $derived.by(() => {
     const n = corrections.liste.length;
     const masques = corrections.liste.filter((c) => c.masque).length;
-    if (!n) return 'Hauteurs corrigées, parkings masqués';
+    if (!n) return 'Hauteurs corrigées, prix notés, parkings masqués';
     return `${n} correction${n > 1 ? 's' : ''}` + (masques ? ` · ${masques} parking${masques > 1 ? 's' : ''} masqué${masques > 1 ? 's' : ''}` : '');
   });
 

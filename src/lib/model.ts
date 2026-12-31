@@ -37,6 +37,16 @@ export interface Tarif {
   prix: number; // €
 }
 
+/** Prix d'une heure noté par l'utilisateur, gardé sur le téléphone : jamais dans les données publiées */
+export interface PrixNote {
+  /** € ; 0 : gratuit */
+  heure: number;
+  /** Date où il a été noté (ISO) */
+  le: string;
+  /** Noté il y a plus de 18 mois : plus de pastille, à vérifier */
+  ancien?: true;
+}
+
 /**
  * Incohérence repérée à la génération des données dans les tarifs publiés par la source
  * (un prix qui baisse quand la durée augmente, « gratuit » contredit par les prix). Rien n'est
@@ -129,6 +139,8 @@ export interface Parking {
   tarifs?: Tarif[];
   /** Source des tarifs et de « gratuit » ; leur date est celle de sa fiche dans `sources` */
   sourceTarifs?: SourceId | null;
+  /** Prix noté par l'utilisateur, posé sur le téléphone (corrections.ts) : passe avant les tarifs des sources */
+  prixNote?: PrixNote;
   /** Tarifs incohérents dans la source, repérés à la génération */
   tarifsAVerifier?: TarifsAVerifier | null;
   /**

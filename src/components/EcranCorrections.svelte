@@ -1,9 +1,10 @@
 <script lang="ts">
-  // Paramètres › Mes corrections : hauteurs corrigées et parkings masqués,
-  // avec de quoi les retrouver sur la carte ou les annuler.
+  // Paramètres › Mes corrections : hauteurs corrigées, prix notés et parkings masqués,
+  // avec de quoi les retrouver sur la carte ou les effacer.
   import EnTeteEcran from './EnTeteEcran.svelte';
-  import { annuler, corrections, masquer } from '../lib/corrections.svelte.ts';
-  import { resumeCorrection } from '../lib/corrections.ts';
+  import { corrections, effacerHauteur, masquer, retirerPrix } from '../lib/corrections.svelte.ts';
+  import { aPrix, corrigeAutreChose, corrigeHauteur, resumeCorrection, type Correction } from '../lib/corrections.ts';
+  import { MOIS_PRIX, prixAncien } from '../lib/prix.ts';
   import { formatDate } from '../lib/format.ts';
   import type { Point } from '../lib/geo.ts';
 
@@ -16,8 +17,12 @@
   }
   let { connus, charge, onvoir }: Props = $props();
 
-  const liste = $derived([...corrections.liste].sort((a, b) => b.modifieLe.localeCompare(a.modifieLe)));
-  let aConfirmer = $state<string | null>(null);
+  /** Dernier changement, prix compris */
+  const derniere = (c: Correction) => (c.prixLe && c.prixLe > c.modifieLe ? c.prixLe : c.modifieLe);
+  const liste = $derived([...corrections.liste].sort((a, b) => derniere(b).localeCompare(derniere(a))));
+  /** Hauteur (avec sa note) et prix noté s'effacent à part ; « Réafficher » annule le masquage */
+  let aConfirmer = $state<{ id: string; quoi: 'hauteur' | 'prix' } | null>(null);
+  const demander = (id: string, quoi: 'hauteur' | 'prix') => (aConfirmer = { id, quoi });
 </script>
 
 <div class="ecran">
@@ -25,13 +30,13 @@
     <EnTeteEcran titre="Mes corrections" parent="parametres" />
 
     <p class="aide intro">
-      Hauteurs que tu as corrigées et parkings que tu as masqués. Ces corrections restent sur ce téléphone et
-      priment sur les données ouvertes.
+      Hauteurs que tu as corrigées, prix que tu as notés et parkings que tu as masqués. Tout cela reste sur ce téléphone et
+      passe avant les données ouvertes.
     </p>
 
     {#if !liste.length}
       <p class="vide">
-        Aucune correction pour l’instant. Depuis la fiche d’un parking, tu peux corriger sa hauteur ou le masquer.
+        Aucune correction pour l’instant. Depuis la fiche d’un parking, tu peux corriger sa hauteur, noter son prix ou le masquer.
       </p>
     {:else}
       <ul>
@@ -42,7 +47,7 @@
               <span class="resume">{resumeCorrection(c)}</span>
               {#if c.note}<span class="note">📝 {c.note}</span>{/if}
               <span class="date">
-                le {formatDate(c.modifieLe)}{connus.has(c.id)
+                {#if corrigeAutreChose(c)}le {formatDate(c.modifieLe)}{#if aPrix(c)}, prix noté le {formatDate(c.prixLe)}{/if}{:else}noté le {formatDate(c.prixLe)}{/if}{#if aPrix(c) && prixAncien(c.prixLe)}{` (plus de ${MOIS_PRIX} mois : à vérifier)`}{/if}{connus.has(c.id)
                   ? ''
                   : !c.empreinte || charge(c.empreinte)
                     ? ' · parking absent des données actuelles'
@@ -50,11 +55,12 @@
               </span>
             </div>
             <div class="actions">
-              {#if aConfirmer === c.id}
-                <span class="question">Annuler cette correction ?</span>
+              {#if aConfirmer?.id === c.id}
+                {@const prix = aConfirmer.quoi === 'prix'}
+                <span class="question">{prix ? 'Effacer ce prix ?' : !corrigeHauteur(c) ? 'Effacer cette note ?' : c.note ? 'Effacer cette hauteur et sa note ?' : 'Effacer cette hauteur ?'}</span>
                 <button class="bouton" onclick={() => (aConfirmer = null)}>Non</button>
-                <button class="bouton bouton-danger" onclick={() => annuler(c.id).then(() => (aConfirmer = null))}>
-                  Oui, annuler
+                <button class="bouton bouton-danger" onclick={() => (prix ? retirerPrix : effacerHauteur)(c.id).then(() => (aConfirmer = null))}>
+                  Oui, effacer
                 </button>
               {:else}
                 {#if c.masque}
@@ -62,7 +68,8 @@
                 {:else if connus.has(c.id)}
                   <button class="bouton" onclick={() => onvoir(c.id)}>Voir sur la carte</button>
                 {/if}
-                <button class="bouton" onclick={() => (aConfirmer = c.id)}>Annuler la correction</button>
+                {#if corrigeHauteur(c) || c.note}<button class="bouton" onclick={() => demander(c.id, 'hauteur')}>{corrigeHauteur(c) ? 'Effacer la hauteur' : 'Effacer la note'}</button>{/if}
+                {#if aPrix(c)}<button class="bouton" onclick={() => demander(c.id, 'prix')}>Effacer le prix</button>{/if}
               {/if}
             </div>
           </li>

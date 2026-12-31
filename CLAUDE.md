@@ -63,10 +63,11 @@ avec `c:\`, Vitest se charge deux fois et échoue (« failed to find the current
 
 - **Fait** : 4a (données de France), 4b (carte), 4c (villes, « Autour de moi », villes enregistrées, durées courtes, hauteur
   connue à l'entrée, sorties trop basses, recherche d'une adresse).
-- **En cours, 4d** ([docs/etape-4d.md](docs/etape-4d.md) : sources mesurées, décisions, plan) : « Voir les tarifs » et la
-  pastille « € », « Noter un prix », Paris et Saemes, les autres villes, puis les prix des villes et d'OSM, hors du rectangle
-  de Bordeaux. Une livraison à la fois ; montrer captures, fusions et chiffres avant de commiter. La BNLS (base
-  nationale des lieux de stationnement) est **écartée** : obsolète, hauteurs trop optimistes.
+- **En cours, 4d** ([docs/etape-4d.md](docs/etape-4d.md) : sources mesurées, décisions, plan). Fait : « Voir les tarifs »,
+  « Chercher les tarifs » et la pastille « € » (1re livraison), « Noter un prix » (2e). **Prochaine : la 3e, hauteurs de
+  Paris et de Saemes** ; puis les autres villes, puis les prix des villes et d'OSM, hors du rectangle de Bordeaux. Une
+  livraison à la fois ; montrer captures, fusions et chiffres avant de commiter. La BNLS (base nationale des lieux de
+  stationnement) est **écartée** : obsolète, hauteurs trop optimistes.
 - **Puis 4e** : textes, README et ses captures, version 0.8.0 avec l'accord de l'utilisateur.
 - **À part** : les parkings de France connus seulement par une entrée OSM (540 environ), pas encore affichés.
 
@@ -120,6 +121,8 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
 - **Le moins cher** (pastille bleu plein, jamais une couleur de verdict) : parmi les parkings dont le marqueur est
   entier dans la partie vraiment visible de la carte (hors bandeau du véhicule et fiche du bas), où le véhicule
   passe (vert, orange ; sans véhicule : tous). Tarif inconnu ou douteux, ou réservé à la clientèle : jamais.
+  Seulement si au moins deux parkings visibles ont un tarif connu (gratuits, trop bas et réservés compris) : seul, un
+  prix garde son contour bleu.
   Ex æquo : tous, au plus 3, les plus proches du centre de la partie visible. Priorité quand la place manque :
   hauteur, tarif bleu, autres tarifs, puis nom. La pastille bleue doit être entière à l'écran.
 - **Tri « moins cher (1 h) » de la Liste** : favoris en tête ; avec véhicule, où je passe, puis hauteur inconnue,
@@ -222,6 +225,13 @@ Validées par l'utilisateur ; tests dans `tests/acces.test.ts`, `tests/sens.test
 - **Pastille « € »** (`payantSansPrix`, `src/lib/tarif.ts`) : payant d'après la source, prix d'une heure inconnu ou douteux.
   Petit rond gris, jamais bleu ni allongé comme un tarif. Payant ou non inconnu : pas de pastille. Liste, fiche, et carte à
   partir du zoom 16, placée en dernier : elle ne cache ni hauteur, ni tarif, ni nom, ni marqueur, ni entrée.
+- **Prix noté** (`src/lib/prix.ts`, `src/lib/corrections.ts`, `tests/prix.test.ts`) : prix d'une heure ou « gratuit », dans la
+  correction du parking (`prixHeure`, `prixLe`), jamais envoyé. Avant les sources, « noté par toi le… », compté pour « le
+  moins cher » ; le tableau de la source reste dessous. Au-delà de 18 mois, plus de pastille, la source reprend la main et la
+  fiche propose de le vérifier (« Toujours valable » le remet à la date du jour). « Chercher les tarifs » reste, comme sans
+  prix noté. Prix et hauteur corrigée ont chacun leur date et s'effacent à part (« Effacer la hauteur » emporte sa note, un
+  parking masqué le reste) ; réunir deux corrections (import, parkings fusionnés) garde le plus récent de chacun. Une
+  sauvegarde d'avant les prix n'efface jamais ceux du téléphone, même en remplaçant tout.
 - **Jamais d'exception en dur pour un parking** : passer par les données (OSM, corrigé sur place par
   l'utilisateur) ou par ses corrections.
 

@@ -1,6 +1,6 @@
 // Tarifs : contrôle des incohérences de la source (à la génération des données), résumé du
 // tarif d'une heure pour la bulle de la carte et la liste, et recherche du moins cher à l'écran.
-import type { Parking, Tarif, TarifsAVerifier } from './model.ts';
+import type { Parking, PrixNote, Tarif, TarifsAVerifier } from './model.ts';
 import { aujourdhuiLocal, exclusDuMoinsCher } from './restriction.ts';
 import { dureeLimitee } from './duree.ts';
 import { formatEuros, LIBELLES_SOURCE } from './format.ts';
@@ -144,11 +144,16 @@ export interface ResumeTarif {
   prixHeure: number;
 }
 
+/** « 2,40 €/h » ou « Gratuit », même pour un prix noté il y a longtemps (la fiche le montre encore) */
+export const resumePrixNote = ({ heure }: PrixNote): ResumeTarif => ({ texte: heure === 0 ? 'Gratuit' : `${prixCourt(heure)}/h`, prixHeure: heure });
+
 /**
  * Tarif d'une heure, résumé pour la bulle de la carte et la liste. Null quand il est inconnu ou
- * douteux : jamais « Gratuit » par défaut.
+ * douteux : jamais « Gratuit » par défaut. Un prix noté par l'utilisateur passe avant les sources.
  */
-export function resumeTarif(p: Pick<Parking, 'tarifs' | 'gratuit' | 'tarifsAVerifier'>): ResumeTarif | null {
+export function resumeTarif(p: Pick<Parking, 'tarifs' | 'gratuit' | 'tarifsAVerifier' | 'prixNote'>): ResumeTarif | null {
+  // Noté par l'utilisateur : avant les sources ; trop ancien, il ne compte plus
+  if (p.prixNote && !p.prixNote.ancien) return resumePrixNote(p.prixNote);
   // Le contrôle passe avant tout le reste : un parking « payant » à 0 € partout n'est pas « Gratuit »
   if (p.tarifsAVerifier?.heure) return null;
   const lignes = tarifsParDuree(p.tarifs);
@@ -181,7 +186,7 @@ export const PHRASE_PAYANT_SANS_PRIX = 'Payant, prix d’une heure inconnu';
  * Payant d'après la source, mais prix d'une heure inconnu ou douteux : petite pastille « € ». Jamais quand la source
  * ne dit pas s'il est payant, ni quand elle le dit payant avec tous ses prix à 0 €.
  */
-export function payantSansPrix(p: Pick<Parking, 'tarifs' | 'gratuit' | 'tarifsAVerifier'>): boolean {
+export function payantSansPrix(p: Pick<Parking, 'tarifs' | 'gratuit' | 'tarifsAVerifier' | 'prixNote'>): boolean {
   return p.gratuit === false && (!p.tarifs?.length || p.tarifs.some((t) => t.prix > 0)) && !resumeTarif(p);
 }
 
@@ -212,10 +217,11 @@ export function peutEtreMoinsCher(
 
 /**
  * Le ou les moins chers parmi les candidats : tous les ex æquo, au plus MAX_MOINS_CHERS, les plus
- * proches du centre de la carte visible.
+ * proches du centre de la carte visible. Personne s'il n'y a rien à comparer.
+ * @param tarifsVisibles parkings visibles au tarif connu, gratuits, trop bas et réservés compris
  */
-export function moinsChers(candidats: CandidatPrix[], centre: { x: number; y: number }, max = MAX_MOINS_CHERS): string[] {
-  if (!candidats.length) return [];
+export function moinsChers(candidats: CandidatPrix[], centre: { x: number; y: number }, tarifsVisibles = candidats.length, max = MAX_MOINS_CHERS): string[] {
+  if (!candidats.length || tarifsVisibles < 2) return [];
   const min = Math.min(...candidats.map((c) => centimes(c.prixHeure)));
   const d = (c: CandidatPrix) => (c.x - centre.x) ** 2 + (c.y - centre.y) ** 2;
   return candidats
@@ -232,7 +238,7 @@ export const clePrix = (r: ResumeTarif | null) => (r ? r.prixHeure : Infinity);
  * Ligne sous le tableau des tarifs : « Tarifs selon Bordeaux Métropole (fiche mise à jour en mars
  * 2026), à titre indicatif ». La date est celle de la dernière mise à jour de la fiche de la source,
  * pas forcément celle des prix : la phrase le dit. Payant sans aucun prix : « Payant selon OpenStreetMap (fiche mise à
- * jour en janvier 2025) », car il n'y a pas de tarif. Null si la source ne dit rien.
+ * jour en janvier 2025) », car il n'y a pas de tarif ; gratuit : « Gratuit selon… ». Null si la source ne dit rien.
  */
 export function sourceDesTarifs(p: Pick<Parking, 'sourceTarifs' | 'sources' | 'tarifs' | 'gratuit'>): string | null {
   if (!p.sourceTarifs || (!p.tarifs?.length && p.gratuit == null)) return null;
@@ -240,7 +246,7 @@ export function sourceDesTarifs(p: Pick<Parking, 'sourceTarifs' | 'sources' | 't
   const d = date ? new Date(date) : null;
   const mois = d && !isNaN(+d) ? ` (fiche mise à jour en ${d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })})` : '';
   const selon = `selon ${LIBELLES_SOURCE[p.sourceTarifs]}${mois}`;
-  return p.gratuit === false && !p.tarifs?.length ? `Payant ${selon}` : `Tarifs ${selon}, à titre indicatif`;
+  return p.tarifs?.length ? `Tarifs ${selon}, à titre indicatif` : `${p.gratuit ? 'Gratuit' : 'Payant'} ${selon}`;
 }
 
 /** Ce que le tri « moins cher (1 h) » de la liste compare pour un parking */

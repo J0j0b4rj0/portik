@@ -65,13 +65,14 @@ export interface ActionTarifs {
 
 /**
  * Bouton de la fiche, sous les tarifs : le lien du parking s'il n'est pas mort ; sinon, sans prix sûr et si le
- * parking n'est pas gratuit, une recherche web. Null : pas de bouton.
+ * parking n'est pas gratuit, une recherche web. Un prix noté par l'utilisateur ne change rien : il peut vouloir revoir le
+ * prix de 2 h, ou vérifier s'il a changé. Null : pas de bouton.
  */
 export function actionTarifs(p: Parking): ActionTarifs | null {
   const url = p.lien === 'mort' ? null : urlSure(p.url);
   if (url) return p.lien === 'tarifs' && p.gratuit !== true ? { type: 'tarifs', libelle: 'Voir les tarifs', url } : { type: 'site', libelle: 'Site du parking', url };
   const sansPrix = !p.tarifs?.length || !!p.tarifsAVerifier?.heure;
-  if (!sansPrix || p.gratuit === true || resumeTarif(p)) return null;
+  if (!sansPrix || p.gratuit === true || resumeTarif({ ...p, prixNote: undefined })) return null;
   const texte = texteRecherche(p);
   return texte ? { type: 'recherche', libelle: 'Chercher les tarifs', url: MOTEUR.recherche(texte) } : null;
 }

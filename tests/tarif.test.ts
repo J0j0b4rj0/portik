@@ -204,7 +204,15 @@ describe('moins cher parmi les parkings visibles', () => {
     expect(moinsChers(l, centre)).toEqual(['pres', 'proche', 'moyen']);
   });
 
+  it('un seul tarif visible : rien à comparer, personne', () => {
+    expect(moinsChers([c('a', 2.4)], centre)).toEqual([]);
+    expect(moinsChers([c('a', 0)], centre, 1)).toEqual([]);
+    // Un autre tarif connu est visible, même d'un parking trop bas ou réservé
+    expect(moinsChers([c('a', 2.4)], centre, 2)).toEqual(['a']);
+  });
+
   it('aucun candidat : personne', () => {
+    expect(moinsChers([], centre, 3)).toEqual([]);
     expect(moinsChers([], centre)).toEqual([]);
   });
 
@@ -249,7 +257,7 @@ describe('sourceDesTarifs', () => {
       'Tarifs selon Bordeaux Métropole (fiche mise à jour en mars 2026), à titre indicatif',
     );
     expect(sourceDesTarifs({ sourceTarifs: 'osm', sources, tarifs: [], gratuit: true })).toBe(
-      'Tarifs selon OpenStreetMap (fiche mise à jour en décembre 2024), à titre indicatif',
+      'Gratuit selon OpenStreetMap (fiche mise à jour en décembre 2024)',
     );
   });
   it('payant sans aucun prix : « Payant selon », pas « Tarifs selon »', () => {
@@ -258,7 +266,7 @@ describe('sourceDesTarifs', () => {
   });
   it('sans date : la source seule ; sans tarif : rien', () => {
     expect(sourceDesTarifs({ sourceTarifs: 'osm', sources: [{ id: 'osm', ref: 'way/1', date: null }], tarifs: [], gratuit: true })).toBe(
-      'Tarifs selon OpenStreetMap, à titre indicatif',
+      'Gratuit selon OpenStreetMap',
     );
     expect(sourceDesTarifs({ sourceTarifs: null, sources, tarifs: [], gratuit: null })).toBeNull();
   });

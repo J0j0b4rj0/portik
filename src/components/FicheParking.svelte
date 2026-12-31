@@ -15,7 +15,9 @@
   import { entreeChoisie } from '../lib/entree.svelte.ts';
   import { positionRecente } from '../lib/position.svelte.ts';
   import { dureeLimitee } from '../lib/duree.ts';
-  import { payantSansPrix, sourceDesTarifs } from '../lib/tarif.ts';
+  import { payantSansPrix, resumePrixNote, sourceDesTarifs } from '../lib/tarif.ts';
+  import { MOIS_PRIX } from '../lib/prix.ts';
+  import PrixParking from './PrixParking.svelte';
   import { actionTarifs, MOTEUR, texteRecherche } from '../lib/liens.ts';
   import {
     CONSEIL_NON_PRECISE,
@@ -56,6 +58,8 @@
   const comptage = $derived(totalComptageDifferent(p.capacite, etat));
   /** « Tarifs selon Bordeaux Métropole (fiche mise à jour en mars 2026), à titre indicatif » */
   const sourceTarifs = $derived(sourceDesTarifs(p));
+  /** Prix noté par l'utilisateur et encore bon : il remplace « Payant, prix inconnu » ou « Gratuit » */
+  const prixAJour = $derived(!!p.prixNote && !p.prixNote.ancien);
   /** « Voir les tarifs », « Site du parking » ou « Chercher les tarifs » */
   const action = $derived(actionTarifs(p));
   /** Qui peut entrer (abonnés, fermé…), d'après la date du jour */
@@ -180,12 +184,23 @@
   </dl>
 
   <h3>Tarifs</h3>
+  {#if p.prixNote}
+    {@const r = resumePrixNote(p.prixNote)}
+    {#if prixAJour}
+      <p class="prix-note"><span class="pastille-tarif" class:gratuit={r.prixHeure === 0}>{r.texte}</span> noté par toi le {formatDate(p.prixNote.le)}</p>
+    {:else}
+      <!-- Trop ancien : plus de pastille nulle part, la source reprend la main -->
+      <p class="a-verifier">
+        ⚠ {r.texte}, noté par toi le {formatDate(p.prixNote.le)} : plus de {MOIS_PRIX} mois. Vérifie s’il est toujours valable.
+      </p>
+    {/if}
+  {/if}
   {#if p.tarifsAVerifier}
     <!-- Incohérence de la source, repérée à la génération : rien n'est corrigé -->
     <p class="a-verifier">⚠ Tarif à vérifier : {p.tarifsAVerifier.raison}.</p>
   {/if}
   {#if p.gratuit && !p.tarifsAVerifier}
-    <p>Gratuit</p>
+    {#if !prixAJour}<p>Gratuit</p>{/if}
   {:else if p.tarifs?.length}
     <table class="tarifs">
       <tbody>
@@ -202,8 +217,8 @@
       </tbody>
     </table>
   {:else if p.gratuit === false}
-    <p class="payant">{#if payantSansPrix(p)}<span class="pastille-payant" aria-hidden="true">€</span>{/if} Payant, prix inconnu.</p>
-  {:else}
+    {#if !prixAJour}<p class="payant">{#if payantSansPrix(p)}<span class="pastille-payant" aria-hidden="true">€</span>{/if} Payant, prix inconnu.</p>{/if}
+  {:else if !p.prixNote}
     <p class="doux">Non renseignés.</p>
   {/if}
   {#if sourceTarifs}
@@ -219,6 +234,8 @@
       <p class="source-tarifs">Recherche {MOTEUR.nom} : « {texteRecherche(p)} ».</p>
     {/if}
   {/if}
+  <!-- Un formulaire ouvert ne passe pas d'un parking à l'autre -->
+  {#key p.id}<PrixParking parking={p} {onagrandir} />{/key}
 
   {#if p.infos}
     <!-- Liens bruts des données remplacés par des liens courts, chacun sur sa ligne : rien ne déborde -->
@@ -247,7 +264,7 @@
   </p>
 
   <div class="pied">
-    <CorrectionParking parking={p} {correction} {onmasque} {onagrandir} />
+    {#key p.id}<CorrectionParking parking={p} {correction} {onmasque} {onagrandir} />{/key}
   </div>
 </div>
 
@@ -375,6 +392,13 @@
     align-items: center;
     gap: 8px;
     color: var(--texte-doux);
+  }
+  .prix-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
   }
   .source-tarifs {
     color: var(--texte-doux);

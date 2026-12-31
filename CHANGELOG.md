@@ -42,18 +42,26 @@ n'apparaît que sur GitHub.
   trouvé de prix. Sans prix ni site, « Chercher les tarifs » ouvre une recherche web déjà remplie avec le nom du parking et
   sa ville, seulement quand tu appuies, jamais avec ta position.
 - Petit « € » dans un rond gris : parking payant dont le prix n'est pas connu (Liste, fiche, et carte de près).
+- « Noter un prix », dans la fiche : le prix d'une heure que tu as vu, ou « gratuit ». Il s'affiche comme les autres prix,
+  passe avant ceux des sources et compte pour le moins cher. Tu peux le modifier ou l'effacer, et le retrouver dans
+  Paramètres › Mes corrections et dans la sauvegarde. Il reste sur ton téléphone. Après 18 mois, il n'est plus affiché
+  sur la carte ni dans la Liste, et la fiche te propose de le vérifier. « Chercher les tarifs » reste dans la fiche.
 
 ### Modifié
 
 - Tri « ça passe d'abord » : les parkings réservés ou fermés, les arrêts minute et les durées de moins d'une heure passent
   en bas de leur groupe.
 - Un arrêt minute ou une durée de moins d'une heure n'est plus jamais « le moins cher ».
+- Carte : le moins cher n'est en bleu plein que si au moins deux parkings visibles ont un prix connu (gratuit compris).
+- Mes corrections : « Effacer la hauteur » remplace « Annuler la correction ». Un parking masqué le reste : « Réafficher »
+  le fait revenir.
 - Durées maximales écrites en français (« max 2 h » au lieu de « max 2 hours »).
 
 ### Corrigé
 
 - Le point d'une entrée ne cache plus un bout de son étiquette ni de celle d'une entrée voisine (on lisait
   « 1 90 m » au lieu de « 1,90 m »).
+- Fiche : une hauteur en cours de saisie ne reste plus ouverte quand tu touches un autre parking sur la carte.
 
 ### Technique
 

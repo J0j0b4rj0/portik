@@ -1,7 +1,7 @@
 # Étape 4d : hauteurs et tarifs hors de Bordeaux
 
-État au 31/12/2026. Les sources sont mesurées, le plan et les cinq réponses de l'utilisateur sont notés plus bas. La
-1re livraison est en cours. Règles générales du projet : [CLAUDE.md](../CLAUDE.md).
+État au 31/12/2026. Les sources sont mesurées, le plan et les cinq réponses de l'utilisateur sont notés plus bas. Les
+livraisons 1 et 2 sont sur `main`. **Prochaine : la 3e, hauteurs de Paris et de Saemes**, pas commencée. Règles générales du projet : [CLAUDE.md](../CLAUDE.md).
 
 Les étapes 4a (données de France), 4b (carte) et 4c (villes, « Autour de moi », adresses) sont en ligne sur `main`, sans
 tag. Dernière version publiée : 0.7.1. La 0.8.0 viendra à la fin de l'étape 4, avec l'accord de l'utilisateur.
@@ -129,15 +129,15 @@ Décidé avec l'utilisateur le 31/12/2026, pour ces raisons :
 Une livraison à la fois : captures avant chaque commit, push sur `main` seulement avec l'accord de l'utilisateur, sans
 tag, puis test sur son téléphone (Redmi). Le partage OSM reste sur sa branche `partage-osm`.
 
-1. « Voir les tarifs », « Chercher les tarifs » et la pastille « € ».
-2. Noter soi-même un prix.
-3. Paris et Saemes.
+1. « Voir les tarifs », « Chercher les tarifs » et la pastille « € ». **Fait.**
+2. Noter soi-même un prix. **Fait.**
+3. Paris et Saemes. **Prochaine.**
 4. Les autres villes : Nantes, Toulouse, Lyon, Orléans.
 5. Prix des villes et d'OSM, avec source et date.
 
 Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 
-### 1re livraison : liens, recherche, pastille « € »
+### 1re livraison : liens, recherche, pastille « € » (faite)
 
 - **Liens** vérifiés chaque lundi. Page introuvable ou site disparu : dès la première vérification, « Chercher les tarifs »
   remplace le bouton. Le lien reste dans les données jusqu'à la deuxième vérification, une semaine plus tard, et le bouton
@@ -149,12 +149,18 @@ Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 - **Pastille « € »** : payant, prix inconnu. Impossible à confondre avec un prix ou avec « gratuit ». Si on ne sait pas que
   c'est payant, pas de pastille. Liste et fiche ; sur la carte de près seulement, en dernière priorité, sans jamais cacher une
   hauteur ni un prix.
+- **En ligne le 31/12/2026** : 5 083 parkings sur 5 230 ont leur commune ; 191 « Voir les tarifs », 287 « Site du parking »,
+  91 liens introuvables (dont la page des tarifs de Poitiers). La deuxième vérification, le lundi au moins 6 jours plus tard,
+  retire des données ceux qui le sont encore. Rapport dans le résumé du workflow de déploiement.
 
-### 2e livraison : noter un prix
+### 2e livraison : noter un prix (faite)
 
 - Le prix d'une heure, ou « gratuit » ; on peut le modifier, l'effacer, et le retrouver dans « Mes corrections ».
 - Gardé sur le téléphone et dans la sauvegarde, avant les sources, « noté par toi le… », compté pour « le moins cher » ; après
-  18 mois, plus de pastille et la fiche propose de le vérifier.
+  18 mois, plus de pastille et la fiche propose de le vérifier. Le prix de la source, s'il y en a un, revient alors.
+- « Chercher les tarifs » reste dans la fiche quand un prix est noté, pour revoir le prix de 2 h ou vérifier s'il a changé.
+- Le bleu plein du moins cher demande au moins deux parkings visibles au tarif connu, gratuits compris.
+- « Mes corrections » : « Effacer la hauteur » et « Effacer le prix », chacun à part.
 
 ### Hauteurs des villes (3e et 4e livraisons)
 
