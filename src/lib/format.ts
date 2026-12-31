@@ -31,22 +31,30 @@ export const LIBELLES_TYPE: Record<string, string> = {
   mixte: 'Mixte',
   enclos: 'Enclos',
   toit: 'Sur le toit',
+  couvert: 'Couvert',
   inconnu: 'Parking',
 };
 
 export const LIBELLES_SOURCE: Record<string, string> = {
   'bordeaux-metropole': 'Bordeaux Métropole',
   osm: 'OpenStreetMap',
+  paris: 'Ville de Paris',
+  saemes: 'Saemes',
   'transport-data-gouv': 'transport.data.gouv.fr',
   bnls: 'BNLS',
   utilisateur: 'Ta correction',
 };
+
+/** « selon OpenStreetMap », « selon la Ville de Paris » */
+export const selonSource = (id: string) => `selon ${id === 'paris' ? 'la ' : ''}${LIBELLES_SOURCE[id] ?? id}`;
 
 /** Lien vers l'objet dans sa source, quand il existe */
 export function lienSource(id: string, ref: string): string | null {
   if (id === 'osm') return `https://www.openstreetmap.org/${ref}`;
   if (id === 'bordeaux-metropole')
     return `https://opendata.bordeaux-metropole.fr/explore/dataset/st_park_p/table/?q=ident%3D${encodeURIComponent(ref)}`;
+  if (id === 'paris') return `https://opendata.paris.fr/explore/dataset/stationnement-en-ouvrage/table/?q=id%3D${encodeURIComponent(ref)}`;
+  if (id === 'saemes') return `https://opendata.saemes.fr/explore/dataset/referentiel-parkings-saemes/table/?q=code_parking%3D${encodeURIComponent(ref)}`;
   return null;
 }
 

@@ -119,7 +119,7 @@ export function endroitCharge(p: Point, index: IndexFrance | null, charges: Read
 // ---------------------------------------------------------------------------------------------
 // Parkings lus
 
-const COUVERTS: ReadonlySet<TypeParking> = new Set(['souterrain', 'silo', 'mixte']);
+const COUVERTS: ReadonlySet<TypeParking> = new Set(['souterrain', 'silo', 'mixte', 'couvert']);
 
 /**
  * Parking couvert avec une seule hauteur, au-dessus de 2 m : elle ne vaut peut-être que pour une partie du

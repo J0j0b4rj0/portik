@@ -104,11 +104,11 @@ jobs:
           git archive FETCH_HEAD | tar -x -C public/data/france
 
       # Bordeaux vient d'être régénéré : ses communes et l'état de ses liens, d'après la dernière visite (sans réseau).
-      # Cette mémoire ne sert pas à l'appli : elle n'est pas publiée avec elle.
+      # Cette mémoire et celle des villes (villes.json) ne servent pas à l'appli : elles ne sont pas publiées avec elle.
       - name: Communes et liens (dernière visite)
         run: |
           node scripts/liens/index.ts --hors-ligne
-          rm -f public/data/france/suivi.json
+          rm -f public/data/france/suivi.json public/data/france/villes.json
 
       # Fusion des hauteurs de data/voitures-complements.csv, sans réseau.
       # Échoue si une hauteur remplie n'a pas de source.

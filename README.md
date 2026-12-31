@@ -62,6 +62,8 @@ dans un fichier pour les garder ou les passer sur un autre appareil.
 |---|---|---|
 | Parkings de Bordeaux Métropole (hauteur, tarifs, capacité, services) et places libres en direct | [Bordeaux Métropole — Parkings hors voirie](https://opendata.bordeaux-metropole.fr/explore/dataset/st_park_p/) | [Licence Ouverte / Etalab](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | Parkings couverts, hauteurs (`maxheight`), entrées (`amenity=parking_entrance`), durée max (`maxstay`), horaires, paiement par carte, bornes de recharge | [OpenStreetMap](https://www.openstreetmap.org) via [Overpass API](https://overpass-api.de) | [ODbL](https://opendatacommons.org/licenses/odbl/) — © contributeurs OpenStreetMap |
+| Hauteurs de parkings publics de Paris | [Ville de Paris — Parcs de stationnement concédés](https://opendata.paris.fr/explore/dataset/stationnement-en-ouvrage/) | [ODbL](https://opendatacommons.org/licenses/odbl/) |
+| Hauteurs des parkings Saemes (Paris et banlieue) | [Saemes — Référentiel des parkings](https://opendata.saemes.fr/explore/dataset/referentiel-parkings-saemes/) | [Licence Ouverte / Etalab](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | Recherche d'une adresse, sur demande | [Géoplateforme (IGN)](https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/), Base Adresse Nationale | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | Fond de carte | [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org) | © OpenMapTiles, données © contributeurs OpenStreetMap |
 | Hauteurs des véhicules | [Wikidata](https://www.wikidata.org) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -104,7 +106,8 @@ Le script interroge Bordeaux Métropole et Overpass, rapproche les deux sources 
 prime, OSM complète) et écrit un JSON statique. Le téléphone n'interroge jamais Overpass : seul le flux des places
 libres est appelé en direct. Si une source est indisponible, l'instantané existant est conservé.
 
-La France, hors du rectangle de Bordeaux Métropole, vient d'OpenStreetMap (France métropolitaine) et est découpée
+La France, hors du rectangle de Bordeaux Métropole, vient d'OpenStreetMap (France métropolitaine), complété par la Ville
+de Paris et Saemes pour les hauteurs (la plus basse l'emporte), et est découpée
 en carreaux de 1° : `public/data/france/index.json` les décrit, `46_0.json` va de 46 à 47° N et de 0 à 1° E. Ces
 fichiers ne sont pas dans `main` : GitHub Actions les régénère le lundi ou à la main, et les garde dans la
 branche `donnees-france`, réduite à un seul commit. Une réponse vide ou incomplète ne remplace jamais les

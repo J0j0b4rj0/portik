@@ -201,7 +201,7 @@ export function toucheRectangle(contour: Point[], bbox: Bbox): boolean {
 
 /** Accès piéton saisi comme une entrée de voiture */
 const PIETON = /pi[ée]ton|pedestrian/i;
-const SORTIE_NOMMEE = /\bsortie\b/i;
+export const SORTIE_NOMMEE = /\bsortie\b/i;
 
 export interface ResultatFrance {
   parkings: Parking[];
@@ -211,6 +211,8 @@ export interface ResultatFrance {
   refsBordeaux: string[];
   /** Entrées dont le parking n'est pas dans les données */
   entreesLibres: EntreeOSM[];
+  /** Contour de chaque élément OSM, par référence : pour rapprocher les fiches des villes */
+  contours: Map<string, Point[]>;
 }
 
 /**
@@ -269,6 +271,7 @@ export function construireFrance(osm: DonneesOSM, rectangleBordeaux: Bbox): Resu
     deplacements: deplacements.filter((d) => !idsBordeaux.has(d.vers.id)),
     refsBordeaux: [...bordeaux].flatMap((p) => p.sources.map((s) => s.ref)),
     entreesLibres: libres.filter((e) => !rattachees.has(e.ref)),
+    contours,
   };
 }
 

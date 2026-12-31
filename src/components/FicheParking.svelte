@@ -267,7 +267,7 @@
       {@const libelle = libelleFicheSource(s, p.sources)}
       <li>
         {#if lien}<a href={lien} target="_blank" rel="noopener">{libelle}</a>{:else}{libelle}{/if}
-        · modifié le {formatDate(s.date)}
+        {#if s.date}· modifié le {formatDate(s.date)}{/if}
       </li>
     {/each}
   </ul>

@@ -3,7 +3,7 @@
 // simplifié pour l'affichage. Partagé entre l'appli et les scripts de données.
 
 /** « utilisateur » : correction saisie sur le téléphone, jamais publiée */
-export type SourceId = 'bordeaux-metropole' | 'osm' | 'transport-data-gouv' | 'bnls' | 'utilisateur';
+export type SourceId = 'bordeaux-metropole' | 'osm' | 'paris' | 'saemes' | 'transport-data-gouv' | 'bnls' | 'utilisateur';
 
 export interface SourceRef {
   id: SourceId;
@@ -124,7 +124,8 @@ export interface Services {
 /** Lien d'un parking : vers une page de tarifs, vers son site seulement, ou mort (jamais montré) */
 export type GenreLien = 'tarifs' | 'site' | 'mort';
 
-export type TypeParking ='souterrain' | 'silo' | 'surface' | 'mixte' | 'enclos' | 'toit' | 'inconnu';
+/** « couvert » : un ouvrage, sans savoir s'il est souterrain ou en étages (données des villes) */
+export type TypeParking = 'souterrain' | 'silo' | 'surface' | 'mixte' | 'enclos' | 'toit' | 'couvert' | 'inconnu';
 
 export interface Parking {
   /** Identifiant stable Portik : « bm:245 » (gid Bordeaux), « osm:way/123 » */

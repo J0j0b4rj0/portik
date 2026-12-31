@@ -3,7 +3,7 @@
 // des règles prudentes : seules des formules explicites donnent une étiquette ; un texte ambigu n'en donne
 // pas et part dans la liste à vérifier sur le terrain. Les dates de réouverture sont recalculées chaque jour sur
 // le téléphone, avec les mêmes fonctions qu'à la génération.
-import { LIBELLES_SOURCE, remarqueLisible } from './format.ts';
+import { remarqueLisible, selonSource } from './format.ts';
 import type { Apparence, Statut } from './compatibilite.ts';
 import type { Parking, Restriction, TypeRestriction } from './model.ts';
 
@@ -102,11 +102,11 @@ export function phraseRestriction(r: Restriction, etat: 'active' | 'a-verifier')
 
 /**
  * Source de la fiche : « Selon Bordeaux Métropole : « Abonnés seulement » », ou, pour un champ ou un tag,
- * « Selon OpenStreetMap (access=customers) »
+ * « Selon OpenStreetMap (access=customers) », « Selon la Ville de Paris (type d’usagers « abonnés ») »
  */
 export function sourceRestriction(r: Restriction): string {
-  const source = `Selon ${LIBELLES_SOURCE[r.source]}`;
-  return /^type de tarif|=/.test(r.texte) ? `${source} (${r.texte})` : `${source} : « ${remarqueLisible(r.texte)} »`;
+  const source = selonSource(r.source).replace('selon', 'Selon');
+  return /^type d|=/.test(r.texte) ? `${source} (${r.texte})` : `${source} : « ${remarqueLisible(r.texte)} »`;
 }
 
 /**

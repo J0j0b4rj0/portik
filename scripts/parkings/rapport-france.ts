@@ -1,9 +1,13 @@
 // Rapport de la génération France, en Markdown : à relire en local, ou dans le résumé de GitHub Actions.
 import { distance } from '../../src/lib/geo.ts';
-import type { Parking, ParkingDataset } from '../../src/lib/model.ts';
+import type { Hauteur, Parking, ParkingDataset } from '../../src/lib/model.ts';
+import { formatHauteur, hauteurReference } from '../../src/lib/hauteur.ts';
+import { lienSource } from '../../src/lib/format.ts';
 import { memeNom } from './merge.ts';
 import type { ResumeCarreau } from '../../src/lib/carreaux.ts';
 import { hauteurConnue, type ResultatFrance } from './france.ts';
+import type { ResultatVilles } from './rapprocher.ts';
+import type { FicheVille } from './sources/villes.ts';
 
 const cellule = (s: string) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
 const ko = (n: number) => `${(n / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Ko`;
@@ -12,12 +16,13 @@ const lien = (id: string) => `[${id.slice(4)}](https://www.openstreetmap.org/${i
 
 export function rapportFrance(
   r: ResultatFrance,
+  v: ResultatVilles,
   carreaux: ResumeCarreau[],
   poids: { nom: string; brut: number; gzip: number }[],
   bordeaux: ParkingDataset | null,
   ancien: { nb: number; nbHauteur: number; genere: string } | null,
 ): string {
-  const ps = r.parkings;
+  const ps = v.parkings;
   const nb = (f: (p: Parking) => boolean) => ps.filter(f).length;
   const l: string[] = ['# Données France', ''];
   l.push(
@@ -65,5 +70,43 @@ export function rapportFrance(
   l.push('', `## Entrées rattachées d'après leur nom (${r.deplacements.length})`, '', '| Entrée | Avant | Parking | Distance |', '|---|---|---|---|');
   for (const d of r.deplacements)
     l.push(`| ${cellule(d.entree.nom)} (${lien(`osm:${d.entree.ref}`)}) | ${d.de ? cellule(d.de.nom) : 'sans parking'} | ${cellule(d.vers.nom)} (${lien(d.vers.id)}) | ${d.distanceM} m |`);
+  l.push(...rapportVilles(v));
   return l.join('\n') + '\n';
+}
+
+/** « osm:node/1 » ou « paris:75104-P-010 » en lien vers sa source */
+const lienId = (id: string) => {
+  const [source, ref] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)];
+  return `[${cellule(ref)}](${lienSource(source, ref)})`;
+};
+const dite = (h: Hauteur | null) => (!h ? 'inconnue' : h.sansLimite ? 'sans limite' : formatHauteur(hauteurReference(h)));
+const ecart = (a: Hauteur | null, b: Hauteur | null) => (hauteurReference(b) ?? 0) - (hauteurReference(a) ?? 0);
+
+/** Rapprochement avec les données des villes : les cas à relire d'abord */
+function rapportVilles(v: ResultatVilles): string[] {
+  const l: string[] = [];
+  const fiche = (f: FicheVille) => `${cellule(f.nom)} (${f.sources.map((s) => lienId(`${s.id}:${s.ref}`)).join(', ')}, ${dite(f.hauteur)})`;
+  const tableau = (titre: string, entetes: string[], lignes: string[][]) => {
+    l.push('', `### ${titre} (${lignes.length})`, '');
+    if (lignes.length) l.push(`| ${entetes.join(' | ')} |`, `|${entetes.map(() => '---').join('|')}|`, ...lignes.map((c) => `| ${c.join(' | ')} |`));
+  };
+  const parking = (p: { id: string; nom: string }) => `${cellule(p.nom)} (${lienId(p.id)})`;
+  const ligne = (x: ResultatVilles['rapprochements'][number]) => [fiche(x.fiche), parking(x.parking), x.motif, `${x.distanceM} m`, dite(x.avant), dite(x.apres)];
+  const entetes = ['Fiche', 'Parking OSM', 'Motif', 'Distance', 'Avant', 'Après'];
+  const baisse = v.rapprochements.filter((x) => x.avant && ecart(x.avant, x.apres) < -0.001);
+  const complete = v.rapprochements.filter((x) => !x.avant);
+  const autres = v.rapprochements.filter((x) => !baisse.includes(x) && !complete.includes(x));
+
+  l.push('', '## Données des villes et des gérants');
+  tableau('Hauteurs qui baissent', entetes, baisse.map(ligne));
+  tableau('Douteux : ni complétés, ni ajoutés', ['Fiche', 'Raison', 'Parking le plus proche', 'Distance', 'Sa hauteur'], v.douteux.map((x) => [fiche(x.fiche), x.raison, x.voisin ? parking(x.voisin) : '', x.voisin ? `${x.voisin.distanceM} m` : '', x.voisin ? dite(x.voisin.hauteur) : '']));
+  tableau('Hauteur ajoutée à un parking d’OSM', entetes, complete.map((x) => [...ligne(x).slice(0, 4), x.entreeConnue ? 'à une entrée seulement' : 'inconnue', dite(x.apres)]));
+  tableau('Hauteur égale, ou plus haute dans la fiche : rien ne change', entetes, autres.map(ligne));
+  tableau('Parkings ajoutés', ['Fiche', 'Parking le plus proche'], v.nouveaux.map((x) => [fiche(x.fiche), x.voisin ? `${parking(x.voisin)}, ${x.voisin.distanceM} m` : 'aucun à moins de 200 m']));
+  tableau('Entrées d’OSM rattachées à un parking ajouté', ['Entrée', 'Parking', 'Distance'], v.entrees.map((d) => [`${cellule(d.entree.nom)} (${lienId(`osm:${d.entree.ref}`)})`, cellule(d.vers.nom), `${d.distanceM} m`]));
+  const presents = v.abonnes.filter((x) => x.parking);
+  tableau(`Réservés aux abonnés d’après la source, présents dans Portik d’après OSM : étiquette « abonnés » (sur ${v.abonnes.length}, jamais ajoutés)`, ['Fiche', 'Parking OSM', 'Distance', 'Sa hauteur'], presents.map((x) => [fiche(x.fiche), parking(x.parking!), `${x.distanceM} m`, dite(x.parking!.hauteur)]));
+  const differentes = v.reunies.filter((x) => Math.abs(ecart(x.garde.hauteur, x.absorbe.hauteur)) > 0.001);
+  tableau(`Ville de Paris et Saemes : hauteurs différentes (sur ${v.reunies.length} fiches réunies)`, ['Ville de Paris', 'Saemes', 'Distance'], differentes.map((x) => [fiche(x.garde), fiche(x.absorbe), `${x.distanceM} m`]));
+  return l;
 }

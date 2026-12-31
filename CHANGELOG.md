@@ -48,6 +48,10 @@ n'apparaît que sur GitHub.
   noté). Il passe avant ceux des sources et compte pour le moins cher. Tu peux le modifier ou l'effacer, et le retrouver dans
   Paramètres › Mes corrections et dans la sauvegarde. Il reste sur ton téléphone. Après 18 mois, il n'est plus affiché
   sur la carte ni dans la Liste, et la fiche te propose de le vérifier. « Chercher les tarifs » reste dans la fiche.
+- Paris et banlieue : les hauteurs publiées par la Ville de Paris et par Saemes s'ajoutent à celles d'OpenStreetMap. Au
+  centre de Paris, deux fois plus de parkings ont leur hauteur, et 38 parkings publics qui manquaient apparaissent. Si
+  les sources ne sont pas d'accord, la plus basse compte, et la fiche les donne toutes. Les parkings réservés aux abonnés selon la
+  Ville de Paris ont l'étiquette « abonnés » et le cadenas.
 - Dans la fiche, deux boutons côte à côte : « Chercher » (ou « Voir les tarifs », « Site du parking ») et « Noter ».
 
 ### Modifié
@@ -71,6 +75,9 @@ n'apparaît que sur GitHub.
 
 ### Technique
 
+- Données ouvertes de la Ville de Paris (ODbL) et de Saemes (Licence Ouverte) rapprochées d'OpenStreetMap à la génération de
+  la France : au moindre doute, rien n'est complété ni ajouté, et le cas est dans le rapport. Parkings réservés aux abonnés
+  jamais ajoutés. Source en panne : ses dernières fiches valides servent (`villes.json`, branche `donnees-france`).
 - Liens des parkings visités chaque lundi (`npm run data:liens`) : plus de bouton dès qu'un lien est mort (404, 410, site
   disparu), retiré des données s'il l'est deux semaines de suite ; un site qui refuse les robots garde le sien. Commune de chaque parking par géocodage
   inverse (Géoplateforme, IGN). Seuls les liens http et https venant des sources sont ouverts.

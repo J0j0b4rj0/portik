@@ -1,7 +1,7 @@
 # Étape 4d : hauteurs et tarifs hors de Bordeaux
 
 État au 31/12/2026. Les sources sont mesurées, le plan et les cinq réponses de l'utilisateur sont notés plus bas. Les
-livraisons 1 et 2 sont sur `main`. **Prochaine : la 3e, hauteurs de Paris et de Saemes**, pas commencée. Règles générales du projet : [CLAUDE.md](../CLAUDE.md).
+livraisons 1 et 2 sont sur `main`, la 3e (hauteurs de Paris et de Saemes) est codée. **Prochaine : la 4e, Indigo**, pas commencée. Règles générales du projet : [CLAUDE.md](../CLAUDE.md).
 
 Les étapes 4a (données de France), 4b (carte) et 4c (villes, « Autour de moi », adresses) sont en ligne sur `main`, sans
 tag. Dernière version publiée : 0.7.1. La 0.8.0 viendra à la fin de l'étape 4, avec l'accord de l'utilisateur.
@@ -234,8 +234,8 @@ tag, puis test sur son téléphone (Redmi). Le partage OSM reste sur sa branche 
 
 1. « Voir les tarifs », « Chercher les tarifs » et la pastille « € ». **Fait.**
 2. Noter soi-même un prix. **Fait.**
-3. Paris et Saemes. **Prochaine.**
-4. Indigo, en deux temps : les parkings gris, puis les nouveaux.
+3. Paris et Saemes, hauteurs. **Codée le 31/12/2026.**
+4. Indigo, en deux temps : les parkings gris, puis les nouveaux. **Prochaine.**
 5. Nantes, Toulouse, Lyon, Orléans.
 6. Prix des villes et d'OSM, avec source et date.
 7. Les petites villes : hauteurs et prix.
@@ -277,6 +277,41 @@ Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 - Partout hors de Bordeaux, une seule hauteur de plus de 2 m dans un parking couvert reste orange au mieux au-dessus de
   1,80 m, quelle que soit la source. La correction de l'utilisateur reste prioritaire.
 
+### 3e livraison : Paris et Saemes (codée le 31/12/2026)
+
+- **Résultat** : 5 139 parkings hors de Bordeaux (5 101 avant), dont 2 311 avec une hauteur (2 249 avant). À moins de 6 km
+  du centre de Paris : 107 parkings avec hauteur sur 250, contre 49 sur 213.
+- **44 parkings d'OSM rapprochés** sûrement, **38 ajoutés**, **13 fiches douteuses**, ni complétées ni ajoutées.
+- **Deux hauteurs baissent** : Hôtel de Ville, de 1,85 à 1,80 m ; Alban Satragne - Magenta, de 1,90 à 1,85 m.
+- **Saemes seul suffit** : son type « résidentiel » désigne ses parkings réservés aux abonnés, comme son fichier au format
+  national. Porte d'Orléans y est placé dans le 9e arrondissement : fiche écartée, celle de la Ville est bonne.
+- **Vérifiés par l'adresse** : Joffre, à 196 m du centre du parking OSM (4 des 5 entrées de la Ville à moins de 35 m d'une
+  entrée OSM), et Wagram Courcelles, sans nom dans OSM (103 ter et 107 rue Jouffroy d'Abbans, entrée OSM à 17 m, 1,90 m aussi).
+- **Parkings réservés aux abonnés déjà dans Portik** d'après OSM : Saint-Placide, Suffren, Gouraud, Récollets, Hector Malot,
+  Charléty Thomire, Frémicourt et Mairie du 19e. Étiquette « abonnés » et cadenas, « selon la Ville de Paris ». Leur hauteur
+  n'est pas reprise.
+- **Dates** : aucune des deux sources ne date ses hauteurs, la fiche ne donne donc pas de date pour elles.
+- **Prix** : pas lus, ils viendront avec la 6e livraison.
+- **Les 13 douteux**, laissés de côté (décidé avec l'utilisateur) :
+
+| Fiche | Hauteur | Parking voisin dans Portik | Distance | Remarque |
+|---|---|---|---|---|
+| Bercy Relais Mercure | 1,90 m | Parking Public Bercy (Novotel - Ibis) | 1 m | Même adresse, 69 rue de Bercy |
+| Bercy Seine Véhicules Légers | 1,90 m | Paris Bercy Seine | 18 m | Lui, ou la fiche suivante |
+| Gare Bercy Seine | 4,00 m | Paris Bercy Seine | 0 m | Hauteur suspecte |
+| Bords de Seine Freyssinet | 1,90 m | Parc Vincent Auriol - Bibliothèque | 8 m | Peut-être le même |
+| Odéon | 1,90 m | Parking École de Médecine | 58 m | Sans doute deux parkings |
+| Lyon Diderot | 1,90 m | Parc Paris-Lyon | 97 m | Sans doute deux parkings |
+| Rond Point des Champs Élysées | 1,90 m | Zenpark Champs-Elysées - Roosevelt | 97 m | Sans doute deux parkings |
+| Bibliothèque F. Mitterrand | 1,90 m | Zenpark Bibliothèque François Mitterrand | 39 m | 1 012 et 12 places : deux parkings |
+| Maine Basch Alésia | 1,90 m | Parking (sans nom) | 44 m | Rien ne le confirme |
+| Alma George V | 1,90 m | Alma Georges V | 156 m | Déjà à 1,90 m |
+| Marceau Étoile | 1,90 m | Q-Park Marceau - Champs-Elysées | 21 m | Déjà à 1,90 m |
+| Gare de Houilles | 1,90 m | Parc de stationnement régional | 6 m | Déjà à 1,90 m |
+| Porte d'Orléans (Saemes) | 1,85 m | aucun | | Mal placée, à 6,6 km de la fiche de la Ville |
+
+  Un nom corrigé dans OpenStreetMap suffit pour qu'une fiche soit reconnue à la génération suivante.
+
 ### 4e livraison : Indigo (décidé le 31/12/2026, pas commencée)
 
 - **En deux temps** : d'abord compléter les 111 parkings gris ; ensuite ajouter les nouveaux, une fois triés les 79 doublons
@@ -286,7 +321,9 @@ Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 - **Plus de 2 m** : jamais utilisée ni affichée. Le parking reste gris s'il n'a rien d'autre.
 - **Fiche** : « selon Indigo, hauteur non datée ». Pour un nouveau parking, elle précise que l'accès est à vérifier, car il est
   peut-être réservé aux abonnés.
-- **Bordeaux** : rien n'est intégré. Hauteurs d'Indigo différentes des nôtres (Bordeaux Métropole), au 31/12/2026 :
+- **Bordeaux** (précisé par l'utilisateur) : une hauteur d'Indigo de 2 m ou moins est prise seulement si elle est plus basse
+  que la nôtre. Aujourd'hui, seulement les trois Belcier : l'utilisateur a lu 1,85 m sur leur panneau, comme Indigo. Les autres
+  écarts ne changent rien, et aucun parking n'est ajouté ni complété. Hauteurs d'Indigo différentes des nôtres (Bordeaux Métropole), au 31/12/2026 :
 
 | Parking | Chez nous | Indigo |
 |---|---|---|
