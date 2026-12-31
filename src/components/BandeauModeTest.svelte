@@ -5,21 +5,20 @@
     deconnecter,
     effacerMessage,
     quitterModeTest,
-    serveurOsm,
   } from '../lib/osm/compteOsm.svelte.ts';
 </script>
 
 {#if compteOsm.modeTest}
   <section class="bandeau" aria-label="Mode test OpenStreetMap">
     <div class="ligne">
-      <strong class="etiquette">MODE TEST</strong>
+      <strong class="etiquette" title="Serveur de test d’OpenStreetMap">MODE TEST</strong>
       <span class="etat" role="status" aria-live="polite">
         {#if compteOsm.enCours}
           Un instant…
         {:else if compteOsm.connecte}
-          Connecté au {serveurOsm.nom}
+          Connecté{compteOsm.pseudo ? ` : ${compteOsm.pseudo}` : ''}
         {:else}
-          Non connecté ({serveurOsm.nom})
+          Non connecté
         {/if}
       </span>
       <div class="actions">

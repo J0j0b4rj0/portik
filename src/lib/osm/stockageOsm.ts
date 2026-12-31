@@ -3,11 +3,12 @@
 // test. Le mode test lui-même n'est qu'un réglage, pour que la base ne soit créée qu'une fois activé.
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { DemandeConnexion, JetonOsm } from './connexion.ts';
+import type { EnvoiIncertain, Journal } from './envoi.ts';
 import { ecrireReglage, lireReglage } from '../stockage.ts';
 
 interface SchemaOsm extends DBSchema {
-  /** Clés « jeton » et « demande » */
-  compte: { key: string; value: JetonOsm | DemandeConnexion };
+  /** Clés « jeton », « demande », « envoi » (envoi incertain) et « pseudo » */
+  compte: { key: string; value: JetonOsm | DemandeConnexion | EnvoiIncertain | string };
 }
 
 /** Base du serveur de test : celle du vrai serveur portera un autre nom */
@@ -50,3 +51,16 @@ export async function prendreDemande(): Promise<DemandeConnexion | undefined> {
   await db.delete('compte', 'demande');
   return d;
 }
+
+/** Pseudo du compte, lu dans le premier groupe de modifications relu après un envoi */
+export const lirePseudo = async () => (await (await ouvrir()).get('compte', 'pseudo')) as string | undefined;
+export const ecrirePseudo = async (p: string | null) =>
+  void (p ? await (await ouvrir()).put('compte', p, 'pseudo') : await (await ouvrir()).delete('compte', 'pseudo'));
+
+/** Envoi dont on ne sait pas s'il a abouti, à vérifier en relisant l'objet */
+export const lireEnvoiIncertain = async () => (await (await ouvrir()).get('compte', 'envoi')) as EnvoiIncertain | undefined;
+
+export const journalEnvoi: Journal = {
+  noter: async (e) => void (await (await ouvrir()).put('compte', e, 'envoi')),
+  effacer: async () => (await ouvrir()).delete('compte', 'envoi'),
+};

@@ -20,6 +20,12 @@ export const SERVEUR_TEST: ServeurOsm = {
   identifiantClient: '7jHG1VGOPGtjf7Tf6xbPIBejQrt_qugLxSxzf9WcSQQ',
 };
 
+/**
+ * Parkings de test dessinés sur le serveur de test (« way/123 », « node/456 ») : les objets des données de
+ * Bordeaux n'y existent pas. Ajoutés à la carte en mode test seulement.
+ */
+export const OBJETS_TEST: string[] = [];
+
 /** Droits demandés : modifier la carte, rien d'autre (ni préférences, ni messages, ni traces) */
 export const DROITS = 'write_api';
 

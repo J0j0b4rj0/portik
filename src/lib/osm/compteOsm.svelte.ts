@@ -16,6 +16,8 @@ import {
 import {
   activerModeTest,
   ecrireDemande,
+  ecrirePseudo,
+  lirePseudo,
   ecrireJeton,
   effacerJeton,
   effacerModeTest,
@@ -27,6 +29,8 @@ import {
 export const compteOsm = $state({
   modeTest: false,
   connecte: false,
+  /** Pseudo OSM, connu après le premier envoi (lu dans le groupe de modifications) */
+  pseudo: null as string | null,
   enCours: false,
   message: null as string | null,
   erreur: false,
@@ -49,6 +53,7 @@ export const effacerMessage = () => afficher(null);
  * nettoie l'adresse aussitôt (avant toute attente) pour que le code n'y reste pas.
  */
 export async function initialiserCompteOsm(): Promise<void> {
+  addEventListener('pageshow', pageRestauree);
   const page = location.href;
   const activer = demandeModeTest(page);
   const retour = lireRetour(page);
@@ -59,6 +64,7 @@ export async function initialiserCompteOsm(): Promise<void> {
     compteOsm.modeTest = true;
     if (retour) await terminerConnexion(retour);
     compteOsm.connecte = !!(await lireJeton());
+    compteOsm.pseudo = (compteOsm.connecte && (await lirePseudo())) || null;
   } catch (e) {
     console.error('Mode test OSM', e);
   }
@@ -77,6 +83,21 @@ async function terminerConnexion(retour: Retour): Promise<void> {
   } finally {
     compteOsm.enCours = false;
   }
+}
+
+/**
+ * Page restaurée telle quelle par le navigateur (bouton Retour d'Android depuis la page d'OSM, cache
+ * « back/forward ») : la connexion n'a pas eu lieu, le bouton « Se connecter » doit redevenir utilisable.
+ */
+export function pageRestauree(e: { persisted: boolean }): void {
+  if (e.persisted) compteOsm.enCours = false;
+}
+
+/** Retient le pseudo lu dans le groupe de modifications après un envoi */
+export async function retenirPseudo(pseudo: string | null): Promise<void> {
+  if (!pseudo) return;
+  compteOsm.pseudo = pseudo;
+  await ecrirePseudo(pseudo);
 }
 
 /** Ouvre la page de connexion d'OSM dans la même fenêtre */
@@ -101,7 +122,9 @@ export async function deconnecter(): Promise<void> {
     const jeton = await lireJeton();
     const revoque = jeton ? await revoquerJeton(serveurOsm, jeton) : true;
     await effacerJeton();
+    await ecrirePseudo(null);
     compteOsm.connecte = false;
+    compteOsm.pseudo = null;
     if (revoque) afficher('Déconnecté : l’accès de Portik est révoqué.');
     else
       afficher(
