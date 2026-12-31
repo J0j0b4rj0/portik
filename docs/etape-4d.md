@@ -72,7 +72,7 @@ seulement :
 | **Total sans doublons** | **61** | **96** (50 en ouvrage, 46 en enclos ou en surface) | **9** |
 
 - Environ 7 % de hauteurs en plus. Gain le plus net à Paris : dans un rayon de 6 km, 49 parkings sur 214 ont une hauteur.
-- Rien pour Poitiers ni Périgueux.
+- Rien pour Poitiers ni Périgueux dans ces six villes (un parking de Périgueux chez Indigo, voir plus bas).
 - 8 rapprochements restent douteux, à trancher à la main ou à laisser de côté.
 - Nantes : 16 ouvrages publics sur 25 dépassent 2 m. Garder la règle « hauteur peut-être partielle » (orange au mieux
   au-dessus de 1,80 m).
@@ -116,6 +116,106 @@ Décidé avec l'utilisateur le 31/12/2026, pour ces raisons :
 - **Payants sans prix** : 1 693 parkings payants aujourd'hui, dont environ 1 550 resteraient sans prix.
 - **Liens** : 420 payants ont déjà un site. Sur un échantillon de 60, 11 liens répondent 404 ou 410 et un site n'existe plus.
 
+## Autres données ouvertes, mesurées le 31/12/2026
+
+Cherchées sur data.gouv.fr, transport.data.gouv.fr et les portails des villes, dans les fichiers eux-mêmes. Même méthode de
+mesure que plus haut, refaite ce jour (six villes prévues : 60 gris complétés et 100 nouveaux, au lieu de 61 et 96). « Gris » :
+parking de Portik sans hauteur qui en aurait une. « Nouveau » : parking public avec hauteur, absent de Portik ou pas rapproché
+avec certitude. Chiffres automatiques, pas vérifiés un par un. Hauteurs et prix d'une heure : nombre dans le fichier.
+
+### À garder, par gain réel
+
+| Rang | Source | Licence | Date réelle | Parkings | Hauteurs | Prix 1 h | Gris | Nouveaux | Portik gagnerait un prix |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | [Indigo, NeTEx](https://www.data.gouv.fr/datasets/indigo-open-data-parkings) | ODbL | republié chaque jour, hauteurs non datées | 619 | 578, dont 491 de 2 m ou moins | 0 | 111 | 214 | 0 |
+| 2 | [Montpellier](https://www.data.gouv.fr/datasets/5f3f9612a0ca851af8d8aef0) | ODbL | 03/11/2026 | 39 | 31 | 0 | 5 | 14 | 0 |
+| 3 | [Grand Paris Seine Ouest](https://data.seineouest.fr/explore/dataset/parkings/) (Boulogne, Issy, Meudon…) | Licence Ouverte | 31/12/2026 | 51 | 30 | 0 | 7 | 17 | 0 |
+| 4 | [Saint-Étienne](https://transport.data.gouv.fr/datasets/lieux-de-stationnement-de-saint-etienne-metropole) | ODbL | 22/10/2026 | 53 | 7 | 19, surtout des parcs relais | 6 | 0 | 0 |
+| 5 | [Strasbourg](https://data.strasbourg.eu/explore/dataset/parkings/) | Licence Ouverte | fiches d'octobre à décembre 2026 | 39 | 14, dans le texte | 0 | 5 | 0 | 0 |
+| 6 | [Angers](https://data.angers.fr/explore/dataset/angers_stationnement/) | ODbL | 24/02/2026 | 18 | 18 | 18, dont 12 à 0 € alors que le parking est payant | 0 | 3 | 12 |
+| 7 | [La Rochelle, tarifs](https://www.data.gouv.fr/datasets/6088a69631d514e2fa9bacce) et [lieux](https://www.data.gouv.fr/datasets/6088a6981f75adef6b9bacd1) | Licence Ouverte | 31/12/2026, prix non datés | 19 | 10 | 10 | 0 | 1 | 8 |
+| 8 | [Rennes, Citédia](https://data.rennesmetropole.fr/explore/dataset/export-api-parking-citedia/) | ODbL | flux en direct, prix non datés | 10 | 0 | 10 | 0 | 0 | 6 |
+
+Petits compléments sans enjeu : Mont-Saint-Michel (Licence Ouverte 2.0, 27/03/2026, 12 hauteurs sur 16),
+Caen (domaine public, 30/06/2026, 3 sur 3), Bons-en-Chablais (Licence Ouverte 2.0, 15/07/2026, 2 sur 2).
+
+Lyon : le jeu « [Parkings des opérateurs](https://www.data.gouv.fr/datasets/66a17a1773cf77f5339e2653) » (Licence Ouverte 2.0,
+décembre 2026) a 193 parkings, mais 135 réservés aux abonnés, et n'ajoute aucune hauteur à celui de Lyon Parc Auto.
+
+### Indigo : ce que valent les hauteurs
+
+Deux fichiers. L'**APDS** (552 parkings) n'a ni hauteur ni prix : sa grille tarifaire (`rateTables`) est vide. Le **NeTEx** a la
+hauteur (`MaximumHeight`, en mètres, alors que le profil français montre des centimètres), sans prix.
+
+Hauteurs comparées à OSM, à Bordeaux Métropole et aux villes, sur les noms communs à moins de 200 m (un parking peut compter deux
+fois ; ces sources ne sont pas toujours indépendantes d'Indigo) :
+
+| Hauteur d'Indigo | Comparées | Égales | Indigo plus bas | Indigo plus haut (dangereux) |
+|---|---|---|---|---|
+| 2 m ou moins, contre OSM, Bordeaux et villes | 139 | 113 | 18 | 8, de 5 à 10 cm |
+| 2 m ou moins, contre Paris | 57 | 52 | 4 | 1, de 5 cm |
+| Plus de 2 m, contre toutes | 22 | 8 | 2 | **12, jusqu'à 1,40 m** |
+
+- **Au-dessus de 2 m : ne pas les prendre.** Van Gogh 2,70 m (Paris : 1,90 m), Du Barry 2,70 m (Toulouse : 1,90 m), Pompidou
+  2,40 m (Metz : 1,90 m), Salinières 2,65 m (Bordeaux Métropole : 2 m). C'est parfois la hauteur du premier niveau
+  seulement : Hautepierre 2,25 m, « autres niveaux : 2,05 m » selon Strasbourg.
+- 37 parkings ont 3,70 m, souvent des enclos : sans doute une valeur par défaut.
+- 1,90 m revient très souvent (350 des 428 hauteurs retenues), mais les comparaisons ne montrent pas de valeur par défaut trompeuse.
+- **Abonnés** : aucun champ ne le dit. Sans moyen de paiement, un parking est écarté (74) ; cela n'attrape pas tout : 4 des
+  46 parkings de Paris avec paiement y sont réservés aux abonnés. À croiser avec Paris.
+- **Rapprochements** : refuser si OSM donne un autre exploitant. 79 des 214 nouveaux ont déjà un parking de Portik à moins de
+  200 m, sans certitude : risque de doublon, liste à relire.
+- **Gain net, en plus des six villes prévues : 98 gris et 189 nouveaux.** Avec Indigo, le total passe de 60 à 158 gris et de 100 à
+  289 nouveaux. Parmi les gris : Paris 20, Marseille 10, Toulouse 4, Nice 2, Lille 2, Périgueux 1.
+- Bordeaux reste à part. Indigo y donne 1,85 m à P3 et P4 Belcier (Bordeaux Métropole : 1,88 m), écart déjà noté dans
+  `data/a-verifier-sur-le-terrain.md`.
+- Licence : ODbL avec les « conditions particulières » de transport.data.gouv.fr, à relire avant d'intégrer. Mention : Indigo Group.
+
+### Bordeaux : le jeu des tarifs de février 2026
+
+[parkings-tarifs-2026-fevrier](https://datahub.bordeaux-metropole.fr/explore/dataset/parkings-tarifs-2026-fevrier/), Licence Ouverte :
+94 parkings communs avec Portik, 81 grilles identiques, 13 différentes, en général un peu plus
+chères chez nous (prix sans doute relevés depuis).
+
+- **Il confirme nos deux doutes** : P3 Belcier Arrêt Minute, 1 h à 8,00 € (chez nous 0,20 €, sans doute 8,20 €) ; P4 Belcier, 2 h à
+  14,00 € (chez nous 144,00 €, sans doute 14,40 €).
+- **Il ne doit pas corriger** : il est plus ancien et a ses propres erreurs (P4, 30 min à 46 € ; Aéroport P0, 2 h à 168 €).
+- Utile comme contrôle : signaler un prix très loin de celui de février. Aujourd'hui, il ne trouve rien que Portik ne signale déjà.
+
+### Prix : à savoir
+
+- **Rennes** : 2,40 € l'heure à Colombier et Hoche, comme sur le site de l'exploitant le 31/12/2026. La date de 2017 affichée par le
+  portail est celle de la création du jeu.
+- **La Rochelle** : première heure gratuite en journée dans les 9 parkings (le 10e est l'aire de camping-cars). Les prix changent
+  entre le jour, la nuit et la soirée : lire la période.
+- **Angers** : 0 € la première heure, puis payant : « 1 h gratuite », à vérifier avant de l'afficher.
+- **Saemes** publie aussi un [fichier au format national](https://www.data.gouv.fr/datasets/67ae08f94acdf77e659ca077) (Licence
+  Ouverte, juin 2026) qui dit quels parkings sont réservés aux abonnés (27 sur 64) : utile dès la 3e livraison.
+
+### Écartées
+
+| Source | Contenu | Raison |
+|---|---|---|
+| Metz | 20 parkings, 20 hauteurs, 17 prix | Aucune licence indiquée ; prix dépassés (République : 1,70 €, 1,90 € en novembre 2026) |
+| Roubaix | 107 parkings, 8 hauteurs, 9 prix | Aucune licence indiquée |
+| Grenoble | 68 parkings, 68 hauteurs, 45 prix | Août 2023 ; surtout des parcs relais de surface |
+| Rouen | 9 parkings, 9 hauteurs, 9 prix | Septembre 2024 : prix de plus de 18 mois, un seul gris complété |
+| Toulon | 122 parkings, 15 hauteurs | Hauteurs de 2022, sauf une de 2024, toutes à 1,90 m |
+| Chambéry | 16 parkings, 16 hauteurs, 16 prix | Juillet 2020 |
+| Saint-Louis Agglomération | 28 parkings, 5 hauteurs | Février 2024, aucun gris complété |
+| Aéroport de Beauvais | 6 parkings, 4 hauteurs, 6 prix | Fichier de 2022 |
+| Beauvais (ville), Avignon, Digne | Prix anciens, aucune hauteur dans les deux premiers | 2021, 2019 et 2020 ; fichier de Digne introuvable |
+| Nice | 170 parkings, ni hauteur ni prix | 2014 |
+| Marseille et Aix | 43 parkings, 34 parcs relais, 80 en direct | Ni hauteur ni prix |
+| Lille | 29 parkings en direct, 12 parcs relais | Ni hauteur ni prix |
+| Brest, Le Havre, Annecy, Mulhouse, Clermont-Ferrand, Tours, Poitiers | Lieux ou places libres | Ni hauteur ni prix |
+| Dijon | Fiche de 2022 | Lien mort |
+
+Marseille, Nice et Lille ne gagnent donc des hauteurs que par Indigo.
+
+**Pour plus tard** : rien d'utile sur data.gouv.fr au nom d'Effia, Q-Park, Interparking, Eiffage ou Metpark (seulement des bornes de
+recharge et des véhicules propres).
+
 ## Réponses de l'utilisateur (31/12/2026)
 
 1. **BNLS** : écartée complètement.
@@ -123,6 +223,9 @@ Décidé avec l'utilisateur le 31/12/2026, pour ces raisons :
 3. **Âge d'un prix** : 18 mois au plus pour garder sa pastille, avec la date du prix dans la fiche.
 4. **Toulouse** : prix dans la fiche avec « date inconnue », sans pastille.
 5. **Ordre** : celui du plan ci-dessous.
+6. **Indigo** : 4e livraison, avant les autres villes, avec ses hauteurs de 2 m ou moins seulement (règles plus bas).
+7. **Tarifs de Bordeaux de février 2026** : ils servent à repérer les prix douteux, jamais à les corriger.
+8. **Petites villes** (Montpellier, Grand Paris Seine Ouest, Saint-Étienne, Strasbourg, Angers, La Rochelle, Rennes) : à la fin.
 
 ## Plan validé
 
@@ -132,8 +235,10 @@ tag, puis test sur son téléphone (Redmi). Le partage OSM reste sur sa branche 
 1. « Voir les tarifs », « Chercher les tarifs » et la pastille « € ». **Fait.**
 2. Noter soi-même un prix. **Fait.**
 3. Paris et Saemes. **Prochaine.**
-4. Les autres villes : Nantes, Toulouse, Lyon, Orléans.
-5. Prix des villes et d'OSM, avec source et date.
+4. Indigo, en deux temps : les parkings gris, puis les nouveaux.
+5. Nantes, Toulouse, Lyon, Orléans.
+6. Prix des villes et d'OSM, avec source et date.
+7. Les petites villes : hauteurs et prix.
 
 Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 
@@ -167,10 +272,32 @@ Ensuite, la 4e : textes, README et ses captures, version 0.8.0.
 - Le bleu plein du moins cher demande au moins deux parkings visibles au tarif connu, gratuits compris.
 - « Mes corrections » : « Effacer la hauteur » et « Effacer le prix », chacun à part.
 
-### Hauteurs des villes (3e et 4e livraisons)
+### Hauteurs des villes et d'Indigo (3e à 5e livraisons)
 
 - Partout hors de Bordeaux, une seule hauteur de plus de 2 m dans un parking couvert reste orange au mieux au-dessus de
   1,80 m, quelle que soit la source. La correction de l'utilisateur reste prioritaire.
+
+### 4e livraison : Indigo (décidé le 31/12/2026, pas commencée)
+
+- **En deux temps** : d'abord compléter les 111 parkings gris ; ensuite ajouter les nouveaux, une fois triés les 79 doublons
+  possibles. Dans le doute, on n'ajoute pas.
+- **La plus basse l'emporte** : si une autre source donne une hauteur plus basse, c'est elle qui compte. La correction de
+  l'utilisateur reste prioritaire.
+- **Plus de 2 m** : jamais utilisée ni affichée. Le parking reste gris s'il n'a rien d'autre.
+- **Fiche** : « selon Indigo, hauteur non datée ». Pour un nouveau parking, elle précise que l'accès est à vérifier, car il est
+  peut-être réservé aux abonnés.
+- **Bordeaux** : rien n'est intégré. Hauteurs d'Indigo différentes des nôtres (Bordeaux Métropole), au 31/12/2026 :
+
+| Parking | Chez nous | Indigo |
+|---|---|---|
+| P3 Belcier, P3 Belcier Arrêt Minute, P4 Belcier | 1,88 m | **1,85 m, plus bas** |
+| CHU Groupe Hospitalier Pellegrin | 4,00 m | 3,70 m, sans doute une valeur par défaut |
+| Tourny | 1,85 m | 1,90 m |
+| Les Bassins | 1,85 m | 1,90 m |
+| Ars - Belcier | 1,90 m | 2,00 m |
+| Bourse - Jaurès | 2,00 m, 2,60 m dans une partie | 2,65 m |
+| Salinières | 2,00 m | 2,65 m |
+| Aéroport P1 Proxi | 2,30 m | 3,70 m, sans doute une valeur par défaut |
 
 ## Données en local
 
